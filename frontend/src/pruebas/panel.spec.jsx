@@ -240,9 +240,9 @@ describe("Panel (Kanban)", () => {
   it("el evaluador ve el tablero pero sin botones de gestión", async () => {
     await abrirPanel(USUARIOS.evaluador);
 
-    expect(
-      screen.queryAllByRole("button").length
-    ).toBe(0);
+    const filtros = screen.getByRole("button", { name: "Buscar y filtrar solicitudes" });
+    expect(filtros.getAttribute("aria-controls")).toBe("panel-filtros");
+    expect(screen.queryAllByRole("button")).toEqual([filtros]);
 
     expect(
       screen.queryByRole("link", {

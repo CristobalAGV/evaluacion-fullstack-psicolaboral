@@ -121,19 +121,23 @@ describe("SolicitudDetalle: marcado de Bootstrap", () => {
     });
   });
 
-  describe("distribución en columnas", () => {
-    it("el informe y las evaluaciones van en la columna principal; los datos y archivos, en la lateral", async () => {
+  describe("distribución del expediente", () => {
+    it("el índice conduce a datos, documentos, agenda, informe y evaluaciones en el expediente", async () => {
       await abrir(USUARIOS.admin);
 
-      const principal = seccion("Informe psicolaboral").parentElement;
-      const lateral = seccion("Datos de la solicitud").parentElement;
-      expect(principal.classList.contains("col-lg-8")).toBe(true);
-      expect(lateral.classList.contains("col-lg-4")).toBe(true);
-      expect(principal.contains(seccion("Evaluaciones del evaluador"))).toBe(true);
-      expect(lateral.contains(seccion("Expediente del postulante"))).toBe(true);
-      // Ambas columnas ocupan todo el ancho en móvil.
-      expect(principal.classList.contains("col-12")).toBe(true);
-      expect(lateral.classList.contains("col-12")).toBe(true);
+      const indice = screen.getByRole("navigation", { name: "Secciones del expediente" });
+      for (const [enlace, titulo] of [
+        ["Resumen", "Datos de la solicitud"], ["Documentos privados", "Expediente del postulante"],
+        ["Informe y apoyo IA", "Informe psicolaboral"], ["Evaluaciones humanas", "Evaluaciones del evaluador"],
+      ]) {
+        const destino = within(indice).getByRole("link", { name: enlace }).hash;
+        expect(document.querySelector(destino)).toBe(seccion(titulo));
+      }
+      const agenda = within(indice).getByRole("link", { name: "Agenda de entrevista" });
+      expect(document.querySelector(agenda.hash).textContent).toContain("Fecha y hora de evaluación");
+      for (const enlace of within(indice).getAllByRole("link")) {
+        expect(document.querySelector(enlace.hash)).toBeTruthy();
+      }
     });
 
     it("los datos se listan como pares título/valor apilados", async () => {

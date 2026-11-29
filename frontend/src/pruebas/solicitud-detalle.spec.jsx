@@ -304,7 +304,7 @@ describe("SolicitudDetalle", () => {
       },
     });
 
-    expect(screen.getByText("Proceso finalizado. La evaluación y sus antecedentes se muestran en modo de solo lectura.")).toBeTruthy();
+    expect(screen.getByText("Proceso finalizado. La agenda, la preselección y las evaluaciones están cerradas para cambios. Puedes consultar los antecedentes. Las acciones sobre el resultado final, la asignación y los documentos dependen de tus permisos.")).toBeTruthy();
     for (const texto of [
       "Informe guardado de prueba", "Resumen guardado de apoyo", "Logística", "Fortaleza publicada de prueba",
       "Aspecto por desarrollar", "Recomendación de prueba", "Primera entrevista",

@@ -139,7 +139,7 @@ describe("Navbar", () => {
     expect(screen.getByRole("link", { name: "Panel" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Nueva solicitud" })).toBeTruthy();
     expect(screen.getByText("Ana Analista")).toBeTruthy();
-    expect(screen.getByText("(analista)")).toBeTruthy();
+    expect(screen.getByText("Analista")).toBeTruthy();
   });
 
   it('al evaluador no le muestra "Nueva solicitud"', () => {

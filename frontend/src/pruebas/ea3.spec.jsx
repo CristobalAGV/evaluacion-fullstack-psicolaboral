@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { OfertasPublicas, DetalleOfertaPublica } from "../pages/OfertasPublicas";
@@ -165,7 +165,8 @@ it("crea y edita ofertas; publica, despublica y archiva desde la gestión", asyn
   await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
   await usuario.click(screen.getByRole("button", { name: "Archivar" }));
   await usuario.click(screen.getByRole("button", { name: "Confirmar archivo" }));
-  expect(await screen.findByText(/Archivada/)).toBeTruthy();
+  expect(await within(screen.getByRole("article")).findByText("Archivada", { exact: true })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toMatch(/movió al archivo/);
   expect(post).toHaveBeenCalledWith("/ofertas", expect.objectContaining({ cupos: 1, cargo: oferta.cargo }));
   expect(get).toHaveBeenCalledWith(`/ofertas/${oferta._id}`);
   expect(put).toHaveBeenCalledWith(`/ofertas/${oferta._id}`, expect.objectContaining({ cupos: 4 }));

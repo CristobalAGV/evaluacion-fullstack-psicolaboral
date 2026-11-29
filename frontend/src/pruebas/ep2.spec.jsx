@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import App from "../App";
 import Modal from "../components/Modal";
@@ -46,7 +46,8 @@ it("EP2 no monta IA ni consulta sus rutas", async () => {
   renderizar(<SolicitudDetalle />, { ruta: "/solicitudes/s1", rutaDelElemento: "/solicitudes/:id" });
   await screen.findByRole("heading", { name: "Candidata" });
   expect(screen.queryByRole("heading", { name: "Informe psicolaboral" })).toBeNull();
-  expect(get.mock.calls.map(([ruta]) => ruta)).toEqual(["/solicitudes/s1", "/solicitudes/s1/evaluaciones", "/solicitudes/s1/carpeta"]);
+  // El expediente pide su carpeta en un efecto: se espera a esa petición y se exige exactamente esta lista.
+  await waitFor(() => expect(get.mock.calls.map(([ruta]) => ruta)).toEqual(["/solicitudes/s1", "/solicitudes/s1/evaluaciones", "/solicitudes/s1/carpeta"]));
 });
 
 it("modal contiene Tab, conserva Escape y devuelve el foco", () => {

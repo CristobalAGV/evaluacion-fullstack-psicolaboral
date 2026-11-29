@@ -119,7 +119,7 @@ describe("Layouts", () => {
       renderizarLayout("/");
 
       expect(within(barraSuperior()).getByText("Eva Evaluadora")).toBeTruthy();
-      expect(within(barraSuperior()).getByText("(evaluador)")).toBeTruthy();
+      expect(within(barraSuperior()).getByText("Evaluador")).toBeTruthy();
       expect(within(barraSuperior()).getByRole("button", { name: "Cerrar sesión" })).toBeTruthy();
     });
   });
