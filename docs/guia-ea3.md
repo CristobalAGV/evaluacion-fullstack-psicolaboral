@@ -278,6 +278,8 @@ En el detalle de la solicitud, sobre **Subir informe de entrevista**, el analist
 
 ## Inventario de entrega
 
+La documentación final reúne el [manual de usuario](manual-usuario-ea3.md), el [documento técnico](documento-tecnico-ea3.md), el [informe de pruebas](cobertura-testing.md) y el [inventario de evidencias](evidencias-pendientes-ea3.md). El listado siguiente corresponde a la incorporación inicial de EA3.
+
 ### Archivos nuevos
 
 - `backend/README.md`

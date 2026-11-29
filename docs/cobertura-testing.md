@@ -1,15 +1,19 @@
-# Cobertura y testing del proyecto real
+# AquaChile EA3 · Informe de pruebas y cobertura
 
 ## Resultado EA3
 
-Medición local con Node.js 24, sin credenciales de producción.
+Medición local del 29 de noviembre de 2026, sobre `0406588`, con Node.js 24.19.0, sin credenciales de producción. El umbral de la rúbrica indicado para EA3 es **85 % de líneas en cada capa**.
 
 | Suite | Baseline EP2 | Resultado EA3 | Cobertura de líneas EA3 |
 | --- | --- | --- | --- |
-| Frontend · Vitest | 339/339, 97,53 % líneas | 379/379 en 23 archivos | **97,10 %** (1140/1174) |
-| Backend · node:test | 57/57, 58,78 % en el informe nativo inicial | 101/101 | **93,06 %** con fuente y scripts de Resend y Calendar |
+| Frontend · Vitest | 339/339, 97,53 % líneas | 373/373 en 23 archivos | **97,34 %** (1136/1167) |
+| Backend · node:test | 57/57, 58,78 % en el informe nativo inicial | 102/102 | **93,07 %** con fuente y scripts de Resend y Calendar |
 
-El informe nativo inicial también cargaba la utilidad frontend de fechas que reutiliza una prueba EP2. La medición EA3 usa el filtro del directorio `backend/src` y el umbral de 85 %. El frontend también aplica un umbral de 85 % de líneas.
+La nueva ejecución coincide con la auditoría de la corrección de agenda. Frente a la medición previa a esa corrección (379 frontend y 101 backend), se retiraron casos que esperaban programar desde el formulario general y se añadieron regresiones sobre permisos, lectura, confirmación y rechazo de escrituras fuera de la agenda.
+
+El cierre de evidencias reprodujo las mismas cifras. [HTML de cobertura frontend](capturas/ea3-final/16-cobertura-frontend.png) · [Extracto de la salida de node:test](capturas/ea3-final/17-cobertura-backend.png). En esa corrida, React emitió avisos de `act(...)` en un caso de informe psicolaboral. Las suites terminaron con código 0 y la advertencia no acredita una prueba fallida.
+
+El informe nativo inicial también cargaba la utilidad frontend de fechas que reutiliza una prueba EP2. La medición EA3 incluye `backend/src` y los dos scripts de proveedores indicados en el comando. Node y Vitest aplican el umbral de 85 % de líneas por separado.
 
 La suite integrada de backend usa Express por HTTP y un replica set temporal de MongoDB. Cubre publicación y filtros, roles, postulaciones concurrentes, lectura del CV desde otra conexión, reversión por fallo de almacenamiento, descarga privada, asignación, evaluaciones y finalización. Gemini se simula con respuestas y fallos predefinidos. Las pruebas de UI usan React Testing Library y `user-event`.
 
@@ -19,11 +23,11 @@ Las preguntas de entrevista cubren los tres estados de preselección, continuida
 
 La auditoría del 25 de noviembre de 2026 añadió dos regresiones de backend. Una comprueba que un fallo interno del controlador devuelve solo el mensaje público. La otra registra tres postulaciones ficticias por HTTP y lee sus preselecciones persistidas: Cumple 100 %, No cumple 80 % y Revisión 80 %. El frontend verificó también la lectura del informe guardado, su edición y cancelación.
 
-La estabilización amplió la prueba HTTP de cierre con rectificación por rol, cambio de fecha y evaluador, reemplazo de adjuntos y comprobación de informes intactos. Las pruebas adicionales validan preflight CORS desde orígenes configurados, correspondencia de rutas Express con OpenAPI, ausencia de JWT en llamadas públicas y orden de tabulación del modal. El responsive se revisó por código y DOM. La comprobación visual por ancho queda pendiente.
+Las regresiones del cierre cubren rectificación de otros campos, cambio de evaluador y reemplazo autorizado de adjuntos. La fecha se cambia únicamente desde la agenda activa con confirmación. Un GET exitoso muestra una confirmación visible y un error conserva el último estado. Las pruebas también validan CORS, correspondencia de Express con OpenAPI y permisos JWT.
 
 La integración de correo verifica solicitudes concurrentes, ausencia de registros ante una postulación inválida o revertida, asignación y reasignación, permisos, confirmación pública sin metadatos de correo, resumen autenticado y escape HTML. Los casos de error y aceptación de Resend inyectan un transporte simulado. La suite comprueba que la simulación y los destinatarios fuera de la lista autorizada nunca llaman al proveedor.
 
-El script de Resend se verificó con peticiones simuladas y archivos temporales. Las pruebas cubren configuración inválida, simulación sin red, aceptación, HTTP 401/403/429/500, timeout, respuesta malformada e idempotencia concurrente. El script alcanzó 93,55 % de líneas en la medición ampliada.
+El script de Resend se verifica con peticiones simuladas y archivos temporales. Las pruebas cubren configuración inválida, simulación sin red, aceptación, HTTP 401/403/429/500, timeout, respuesta malformada e idempotencia concurrente.
 
 La agenda se prueba por HTTP en el replica set temporal de la suite. Se comprueban fechas y duración, roles, cierre, confirmación concurrente, persistencia al recargar, reprogramación, cancelación, reactivación e independencia de informes. Cada transición confirmada registra un aviso simulado al evaluador, incluso con la red externa bloqueada en la prueba. El adaptador Calendar usa peticiones simuladas para verificar métodos, fecha RFC3339, ausencia de invitados y conciliación por ID. La prueba React usa `user-event` para verificar la confirmación y el foco, el bloqueo durante la petición y la recuperación ante un error. La revisión en Edge con MongoDB efímero verificó los anchos de 390, 768 y 1440 px, el recorrido por teclado en la confirmación y la persistencia tras recargar.
 
@@ -31,22 +35,27 @@ OAuth Calendar se prueba con Express en loopback y un proveedor simulado. Se com
 
 El ensayo de un solo evento usa Google simulado y registros temporales. Cubre la confirmación de la CLI, lectura de permisos, rechazo de destinos no autorizados, reserva concurrente, conciliación tras timeout o 409 y ausencia de datos privados e invitados. El registro técnico y las rutas de prueba no dependen de MongoDB.
 
-Usa estos comandos desde la raíz del repositorio en PowerShell. La variable de caché de MongoDB se puede ajustar a un directorio local existente. Las variables de IA se asignan al proceso de PowerShell para estas ejecuciones.
+## Reproducir EA3 en Windows PowerShell
+
+Usa estos comandos desde la raíz del repositorio. Con Node 24 y dependencias por instalar, ejecuta primero `npm.cmd --prefix backend ci` y `npm.cmd --prefix frontend ci`. Para una ejecución sin descarga en tiempo de prueba, prepara el binario de MongoDB en el caché indicado o configura `MONGOMS_SYSTEM_BINARY` con un binario local compatible. Las variables de ejemplo se asignan al proceso de PowerShell.
 
 ```powershell
 $env:MONGOMS_DOWNLOAD_DIR = Join-Path $env:TEMP 'aquachile-mongodb-bin'
-npm.cmd --prefix backend test
+$env:MONGOMS_RUNTIME_DOWNLOAD = 'false'
+foreach ($variable in @('MONGO_URI', 'GEMINI_API_KEY', 'RESEND_API_KEY', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_CALENDAR_ID')) {
+  Remove-Item "Env:$variable" -ErrorAction SilentlyContinue
+}
 npm.cmd --prefix backend run test:cobertura -- --test-coverage-include=scripts/prueba-correo-resend.js --test-coverage-include=scripts/prueba-google-calendar.js
 $env:VITE_IA_HABILITADA = 'false'
-npm.cmd --prefix frontend test -- --maxWorkers=2
 npm.cmd --prefix frontend run test:cobertura -- --maxWorkers=2 --testTimeout=15000
 npm.cmd --prefix frontend run lint
 $env:VITE_IA_HABILITADA = 'true'
+$env:VITE_API_URL = 'https://api-aquachile.example.invalid/api'
 npm.cmd --prefix frontend run build
 git diff --check
 ```
 
-El build de Vite con IA activa pasó. El lint frontend pasó con dos avisos de Fast Refresh existentes. El backend pasó la revisión de sintaxis y las pruebas HTTP. Lee los comandos y requisitos del [entorno de pruebas EA3](guia-ea3.md#pruebas-y-cobertura).
+Los comandos de cobertura ejecutan las suites completas. Vite genera `frontend/coverage/index.html` y `frontend/coverage/coverage-summary.json`. Node presenta el reporte de backend en consola. El lint frontend pasó con dos avisos de Fast Refresh existentes y el build de producción pasó con IA activa y URL ficticia. El backend carece de scripts propios de lint y build. Las suites no validan el funcionamiento de la revisión alojada ni implican un ensayo real de proveedores.
 
 ## Referencia histórica de EP2
 
@@ -56,7 +65,7 @@ no de una copia de auditoría.
 339 pruebas frontend aprobadas en 22 archivos. Cobertura: **96,66 % statements,
 90,52 % branches, 98,83 % functions y 97,53 % lines**.
 
-## Reproducir
+### Reproducción histórica
 
 Desde `frontend/`: `npm.cmd test`, `npm.cmd run test:cobertura`,
 `npm.cmd run build` y `npm.cmd run lint`. Los cuatro finalizaron con código 0.
@@ -66,7 +75,7 @@ El reporte HTML queda en
 `frontend/coverage/index.html`; los totales y esta tabla se obtuvieron de
 `frontend/coverage/coverage-summary.json`. Vitest ejecuta en orden aleatorio.
 
-## Alcance
+### Alcance histórico
 
 - Registro interno: solo admin abre `/registro`; conserva token y usuario del administrador.
 - El candidato utiliza `/postular` sin cuenta; `/login` permanece público.
@@ -89,7 +98,7 @@ El reporte HTML queda en
 - Mensaje adicional: opcional, límite de 800 caracteres, sanitización y saltos
   de línea; envío por FormData y visualización como texto en el detalle.
 
-## Backend reproducible
+### Backend histórico
 
 `cd backend` y `npm.cmd test`: **57 pruebas aprobadas**. `servicioIa.test.js`
 simula Gemini; `ep2.test.js` verifica JWT/roles, rechazo de crear admin, respuesta
@@ -97,8 +106,8 @@ simula Gemini; `ep2.test.js` verifica JWT/roles, rechazo de crear admin, respues
 También comprueba que permanecen registradas entrevista y evaluaciones manuales.
 `solicitud-campos.test.js` verifica los campos nuevos, permisos, fechas imposibles,
 conversión horaria y preservación de fecha, resultado, mensaje y archivos al hacer PUT.
-El test de registro simula persistencia. No se mide cobertura backend ni se
-atribuyen resultados a scripts externos que no están en este repositorio.
+El test de registro simula persistencia. El comando histórico `npm.cmd test`
+ejecuta los casos y la medición nativa inicial se indica en la tabla de referencia.
 Los tests conservan avisos de deprecación de `validateSync()` de Mongoose.
 
 Comprobación histórica del 1 de noviembre (no repetida en este cierre):
@@ -106,20 +115,16 @@ Comprobación histórica del 1 de noviembre (no repetida en este cierre):
 sandbox; el primer intento tuvo timeout DNS. Health 200 y consultas autenticadas
 a informe IA/evaluación IA 404. Credenciales originales conservadas.
 
-## Límites
+### Límites históricos
 
 Las pruebas frontend usan jsdom y axios simulado: no acreditan integración completa
 con MongoDB, apariencia final ni una auditoría exhaustiva de accesibilidad.
 No se realizaron pruebas de carga ni llamadas a Gemini real. Los caminos sin
 cubrir pueden revisarse en el HTML; alcanzar cobertura no garantiza ausencia de errores.
 
-La revisión básica de archivos versionables no detectó claves privadas ni tokens
-reales; los `.env` reales están ignorados y el índice está vacío. Se detectó que
-el JWT local conserva el valor de ejemplo de la plantilla histórica. Debe
-reemplazarse por un secreto propio antes de usar datos reales o desplegar;
-no se modificó durante este cierre para no invalidar las sesiones existentes.
+Los archivos `.env` reales se excluyen de Git. Usa un secreto JWT propio por entorno.
 
-## Cobertura por archivo
+### Cobertura histórica por archivo
 
 | Archivo | Statements | Branches | Functions | Lines |
 | --- | ---: | ---: | ---: | ---: |
