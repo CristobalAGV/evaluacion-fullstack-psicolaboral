@@ -86,7 +86,7 @@ const postulacion = objeto({
 }, ["nombre", "correo", "telefono", "cv"]);
 const datosSolicitud = objeto({
   candidatoNombre: texto, candidatoCorreo: texto, candidatoTelefono: texto, familiaDeCargo: id, cargo: texto,
-  profesionalResponsable: id, fechaEvaluacion: { ...fecha, nullable: true }, observaciones: texto, cv: archivo,
+  profesionalResponsable: id, observaciones: texto, cv: archivo,
 }, ["candidatoNombre", "candidatoCorreo", "candidatoTelefono", "familiaDeCargo", "cargo", "profesionalResponsable"]);
 const datosEvaluacion = objeto({ fechaEvaluacion: { ...texto, format: "date" }, resultado: texto, estado: estados });
 const seccion = objeto({ titulo: texto, contenido: texto }, ["titulo"]);
@@ -146,7 +146,7 @@ const editarOferta = { body: ref("DatosOferta"), salida: ref("Oferta"), errores:
 const solicitudEjemplo = {
   candidatoNombre: "Persona ficticia", candidatoCorreo: "postulante@example.invalid", candidatoTelefono: "+56 9 0000 0000",
   cargo: ofertaEjemplo.cargo, familiaDeCargo: idEjemplo, profesionalResponsable: idEjemplo,
-  fechaEvaluacion: "2026-11-25T14:00:00.000Z", observaciones: "Ficha académica",
+  observaciones: "Ficha académica",
 };
 const evaluacionEjemplo = { fechaEvaluacion: "2026-11-20", resultado: "Observación ficticia", estado: "Finalizada" };
 const tipoWord = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -261,14 +261,14 @@ export default {
     "/solicitudes": {
       get: operacion("Solicitudes", "Listar solicitudes con candidatos. Evaluador: solo asignadas", { salida: lista(ref("Solicitud")) }),
       post: operacion("Solicitudes", "Crear solicitud y candidato (admin/analista)", {
-        status: 201, media: multipart, body: datosSolicitud, salida: ref("Solicitud"), errores: [400, 404],
+        status: 201, media: multipart, body: datosSolicitud, salida: ref("Solicitud"), errores: [400, 404, 409],
         ejemplo: solicitudEjemplo,
       }),
     },
     "/solicitudes/{id}": {
       get: operacion("Solicitudes", "Consultar solicitud, candidato y metadatos del CV", { ...porId, salida: ref("Solicitud") }),
       put: operacion("Solicitudes", "Editar o asignar responsable (admin/analista)", {
-        ...porId, media: multipart, body: datosSolicitud, salida: ref("Solicitud"), errores: [400, 404],
+        ...porId, media: multipart, body: datosSolicitud, salida: ref("Solicitud"), errores: [400, 404, 409],
         ejemplo: solicitudEjemplo,
       }),
       delete: operacion("Solicitudes", "Eliminar solicitud (admin)", { ...porId, salida: ref("Mensaje") }),
@@ -295,12 +295,12 @@ export default {
       patch: operacion("Agenda", "Programar o reprogramar (admin/analista, solicitud activa)", {
         ...porId, body: objeto({ fechaLocal: { ...texto, description: "AAAA-MM-DDTHH:mm, hora de Chile" },
           duracion: { type: "integer", minimum: 15, maximum: 240, default: 60 },
-          confirmarEntrevista: { type: "boolean", description: "Tras revisión humana, registra el evento y el aviso simulado." } }, ["fechaLocal"]),
+          confirmarEntrevista: { type: "boolean", enum: [true], description: "Tras revisión humana, registra el evento y el aviso simulado." } }, ["fechaLocal", "confirmarEntrevista"]),
         ejemplo: { fechaLocal: "2027-08-25T14:00", duracion: 60, confirmarEntrevista: true }, salida: agendaEntrevista, errores: [400, 404, 409, 500],
       }),
       delete: operacion("Agenda", "Cancelar programación y conservar registro (admin/analista)", {
-        ...porId, bodyOpcional: true, body: objeto({ confirmarEntrevista: { type: "boolean", description: "Si hubo una fecha programada, registra el aviso simulado de cancelación." } }),
-        salida: agendaEntrevista, errores: [404, 409, 500],
+        ...porId, body: objeto({ confirmarEntrevista: { type: "boolean", enum: [true], description: "Si hubo una fecha programada, registra el aviso simulado de cancelación." } }, ["confirmarEntrevista"]),
+        salida: agendaEntrevista, errores: [400, 404, 409, 500],
       }),
     },
     "/solicitudes/{id}/calendario/simular": { post: operacion("Agenda", "Preparar evento simulado (admin/analista)", {

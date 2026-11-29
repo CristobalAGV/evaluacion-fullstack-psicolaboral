@@ -86,6 +86,9 @@ export async function crearSolicitud(req, res) {
     if (fechaEvaluacion.error) {
       return res.status(400).json({ mensaje: fechaEvaluacion.error });
     }
+    if (fechaEvaluacion.fecha) {
+      return res.status(409).json({ mensaje: "Crea la solicitud sin fecha y confirma la programación desde la agenda." });
+    }
 
     if (!mongoose.isValidObjectId(familiaDeCargo)) {
       return res.status(400).json({ mensaje: "familiaDeCargo inválida" });
@@ -132,7 +135,6 @@ export async function crearSolicitud(req, res) {
         cargo,
         observaciones: observaciones || "",
         profesionalResponsable,
-        fechaEvaluacion: fechaEvaluacion.fecha ?? null,
         analistaId: req.usuario.id,
       });
     } catch (errorGuardar) {
@@ -246,6 +248,13 @@ export async function actualizarSolicitud(req, res) {
       return res.status(404).json({ mensaje: "Solicitud no encontrada" });
     }
 
+    if (!fechaEvaluacion.omitida && (fechaEvaluacion.fecha?.getTime() ?? null) !== (solicitud.fechaEvaluacion?.getTime() ?? null)) {
+      const mensaje = solicitud.estado === "Finalizada"
+        ? "La agenda de una solicitud finalizada es de solo lectura."
+        : "Para cambiar o quitar la fecha, confirma la operación desde la agenda.";
+      return res.status(409).json({ mensaje });
+    }
+
     const familia = await FamiliaDeCargo.findById(familiaDeCargo);
     if (!familia) {
       return res.status(404).json({ mensaje: "Familia de cargo no encontrada" });
@@ -273,7 +282,6 @@ export async function actualizarSolicitud(req, res) {
     if (req.file && (solicitud.oferta || solicitud.cvPostulacion)) {
       const cambios = { observaciones: observaciones || "", profesionalResponsable };
       if (!solicitud.oferta) Object.assign(cambios, { familiaDeCargo, cargo });
-      if (!fechaEvaluacion.omitida) cambios.fechaEvaluacion = fechaEvaluacion.fecha;
       const archivo = await reemplazarAdjuntoSolicitud({
         solicitudId: solicitud._id, candidato, archivo: req.file, tipo: "cv", usuarioId: req.usuario.id, cambios,
         alAsignar: (actualizada) => notificarAsignacion(actualizada, candidato, evaluador),
@@ -314,8 +322,6 @@ export async function actualizarSolicitud(req, res) {
       solicitud.cargo = cargo;
     }
     solicitud.observaciones = observaciones || "";
-    // Si la petición no trae la fecha (clientes anteriores), la guardada no se toca.
-    if (!fechaEvaluacion.omitida) solicitud.fechaEvaluacion = fechaEvaluacion.fecha;
 
     await solicitud.save();
     if (String(solicitud.profesionalResponsable) !== String(profesionalResponsable)) {

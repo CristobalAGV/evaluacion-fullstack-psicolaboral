@@ -10,14 +10,10 @@ import {
 import { useValidacionFormulario } from "../hooks/useValidacionFormulario";
 import { CARGOS_POR_FAMILIA } from "../config/catalogoCargos";
 
-import { aValorDatetimeLocal, desdeValorDatetimeLocal } from "../utils/fechas";
-
 import CampoArchivo from "./CampoArchivo";
 import ArchivoDescargable from "./ArchivoDescargable";
 
 const TELEFONO_REGEX = /^\+?56\s?9\s?\d{4}\s?\d{4}$/;
-
-const MENSAJE_FECHA = "Ingresa una fecha y hora de evaluación válidas";
 
 const MENSAJE_TELEFONO =
   "Ingresa un celular chileno válido: +56 9 1234 5678";
@@ -59,12 +55,6 @@ export default function SolicitudFormulario({
   const [profesionalResponsable, setProfesionalResponsable] = useState(
     solicitud?.profesionalResponsable?._id || ""
   );
-
-  // Fecha y hora de evaluación (opcional), en el formato del input datetime-local.
-  const [fechaEvaluacion, setFechaEvaluacion] = useState(
-    aValorDatetimeLocal(solicitud?.fechaEvaluacion)
-  );
-  const [errorFecha, setErrorFecha] = useState("");
 
   const [cv, setCv] = useState(null);
   const [error, setError] = useState("");
@@ -123,17 +113,6 @@ export default function SolicitudFormulario({
       return;
     }
 
-    // Conserva el instante original si no cambió el input: evita perder segundos y
-    // cambiar de ocurrencia cuando el horario de invierno repite una hora local.
-    const fechaIso = esEdicion && fechaEvaluacion === aValorDatetimeLocal(solicitud.fechaEvaluacion)
-      ? solicitud.fechaEvaluacion || ""
-      : desdeValorDatetimeLocal(fechaEvaluacion);
-
-    if (fechaIso === null) {
-      setErrorFecha(MENSAJE_FECHA);
-      return;
-    }
-
     setCargando(true);
 
     try {
@@ -145,7 +124,6 @@ export default function SolicitudFormulario({
         cargo,
         observaciones,
         profesionalResponsable,
-        fechaEvaluacion: fechaIso,
         cv,
       };
 
@@ -450,48 +428,7 @@ export default function SolicitudFormulario({
             {retroalimentacion("responsable")}
           </div>
 
-          <div className="col-12 col-md-6">
-            <label
-              htmlFor={`${prefijo}-solicitud-fecha`}
-              className="form-label"
-            >
-              Fecha y hora de evaluación (opcional)
-            </label>
-
-            <input
-              id={`${prefijo}-solicitud-fecha`}
-              name="fechaEvaluacion"
-              type="datetime-local"
-              value={fechaEvaluacion}
-              onChange={(e) => {
-                setFechaEvaluacion(e.target.value);
-                setErrorFecha("");
-              }}
-              aria-invalid={Boolean(errorFecha)}
-              aria-describedby={
-                errorFecha
-                  ? `${prefijo}-solicitud-fecha-error`
-                  : `${prefijo}-solicitud-fecha-ayuda`
-              }
-              className={`form-control${errorFecha ? " is-invalid" : ""}`}
-            />
-
-            {errorFecha && (
-              <div
-                id={`${prefijo}-solicitud-fecha-error`}
-                className="invalid-feedback"
-              >
-                {errorFecha}
-              </div>
-            )}
-
-            <div
-              id={`${prefijo}-solicitud-fecha-ayuda`}
-              className="form-text"
-            >
-              Hora local. Puedes dejarla vacía y definirla después.
-            </div>
-          </div>
+          <p className="col-12 small text-secondary mb-0">La fecha de entrevista se gestiona desde la agenda en el detalle de la solicitud.</p>
 
           <div className="col-12">
             <label

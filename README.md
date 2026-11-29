@@ -625,10 +625,9 @@ Authorization: Bearer <token>
 Campos de `POST` y `PUT` de solicitudes: `candidatoNombre`, `candidatoCorreo`,
 `candidatoTelefono`, `familiaDeCargo` (id), `cargo`, `profesionalResponsable`
 (id de un usuario `evaluador`), `observaciones` (opcional) y `cv` (archivo,
-opcional). También admite `fechaEvaluacion` opcional: enviar ISO con `Z` u offset
-explícito; omitirla en PUT conserva la fecha y enviarla vacía o null la quita
-(en multipart, usar texto vacío). PUT conserva resultado, mensaje adicional y
-archivos que no se reemplazan.
+opcional). La programación se realiza desde la agenda de una solicitud activa,
+con confirmación explícita al programar, reprogramar o cancelar. PUT conserva
+la fecha, el resultado, el mensaje adicional y los archivos que no se reemplazan.
 
 ### Postulaciones públicas — `/api/postulaciones`
 

@@ -89,6 +89,53 @@ const subirInformeVisible = () => screen.queryByText(/^(Subir|Reemplazar) inform
 describe("SolicitudDetalle", () => {
   afterEach(() => limpiarSesion());
 
+  it.each([
+    ["analista", USUARIOS.analista, true],
+    ["administrador", USUARIOS.admin, true],
+    ["evaluador asignado", USUARIOS.evaluador, false],
+  ])("aplica permisos de %s en la agenda activa", async (_rol, usuario, puedeGestionar) => {
+    const fechaEvaluacion = "2027-07-10T14:00:00Z";
+    await abrirDetalle(usuario, { solicitud: crearSolicitud({ fechaEvaluacion,
+      calendarioEntrevista: { fechaEvaluacion, duracion: 60, evento: { estado: "simulado", inicio: fechaEvaluacion } },
+    }) });
+    expect(screen.getByRole("button", { name: "Consultar estado del calendario" })).toBeTruthy();
+    for (const accion of ["Cambiar fecha", "Cancelar programación"]) {
+      expect(Boolean(screen.queryByRole("button", { name: accion }))).toBe(puedeGestionar);
+    }
+  });
+
+  it("no muestra la agenda si la API deniega el detalle al evaluador ajeno", async () => {
+    iniciarSesionSimulada(EVALUADOR_AJENO);
+    simularGet({ "/solicitudes/s1": errorAxios(403, "Solicitud no asignada"), "/solicitudes/s1/evaluaciones": [] });
+    renderizar(<SolicitudDetalle />, { ruta: "/solicitudes/s1", rutaDelElemento: "/solicitudes/:id" });
+    expect(await screen.findByText("Solicitud no asignada")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Consultar estado del calendario" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cambiar fecha" })).toBeNull();
+  });
+
+  it.each([USUARIOS.analista, USUARIOS.admin])("permite consultar y recibir confirmación en una agenda finalizada", async (rol) => {
+    const usuario = userEvent.setup();
+    const ruta = "/solicitudes/s1/calendario";
+    const fechaEvaluacion = "2027-07-10T14:00:00Z";
+    const agenda = { modo: "simulation", fechaEvaluacion, duracion: 60, evento: { estado: "simulado", inicio: fechaEvaluacion } };
+    const get = await abrirDetalle(rol, { solicitud: crearSolicitud({
+      estado: "Finalizada", resultado: "Rechazada", calendarioEntrevista: agenda, fechaEvaluacion,
+    }) });
+    get.mockResolvedValueOnce({ data: agenda }).mockRejectedValueOnce({ response: { data: { mensaje: "Agenda no disponible" } } });
+    for (const accion of ["Cambiar fecha", "Programar fecha", "Cancelar programación", "Crear evento de calendario", "Actualizar evento"]) {
+      expect(screen.queryByRole("button", { name: accion })).toBeNull();
+    }
+    expect(screen.getByText("Evento simulado")).toBeTruthy();
+    const consultar = screen.getByRole("button", { name: "Consultar estado del calendario" });
+    await usuario.click(consultar);
+    expect(await screen.findByText("Estado del calendario actualizado.")).toBeTruthy();
+    expect(get).toHaveBeenLastCalledWith(ruta);
+    await usuario.click(consultar);
+    expect(await screen.findByText("Agenda no disponible")).toBeTruthy();
+    expect(screen.queryByText("Estado del calendario actualizado.")).toBeNull();
+    expect(screen.getByText("Evento simulado")).toBeTruthy();
+  });
+
   it("revisa, confirma, reprograma y cancela una entrevista con calendario y correo simulados", async () => {
     const usuario = userEvent.setup();
     const ruta = "/solicitudes/s1/calendario";
@@ -124,6 +171,7 @@ describe("SolicitudDetalle", () => {
     expect(await screen.findByText("Evento simulado")).toBeTruthy();
     expect(screen.getByText("Notificación de entrevista · Simulada")).toBeTruthy();
     await usuario.click(screen.getByRole("button", { name: "Cambiar fecha" }));
+    expect(screen.getByLabelText("Fecha y hora en Chile").value).toBe("2027-07-10T10:00");
     fireEvent.change(screen.getByLabelText("Fecha y hora en Chile"), { target: { value: "2027-07-11T10:00" } });
     await usuario.click(screen.getByRole("button", { name: "Revisar programación" }));
     await usuario.click(screen.getByRole("button", { name: "Confirmar programación" }));

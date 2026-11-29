@@ -103,7 +103,9 @@ function cambiarCalendario(accion) {
           return error(409, "El evento externo requiere conciliación antes de modificar la agenda.");
         }
 
-        const confirmada = req.body?.confirmarEntrevista === true;
+        if (accion !== "simular" && req.body?.confirmarEntrevista !== true) {
+          return error(400, "Confirma explícitamente la operación desde la agenda.");
+        }
         const fechaAnterior = solicitud.fechaEvaluacion;
         const duracionAnterior = duracion(solicitud);
         if (accion === "cancelar") {
@@ -118,7 +120,7 @@ function cambiarCalendario(accion) {
             solicitud.eventoCalendario.versionProgramacion += 1;
           }
           solicitud.fechaEvaluacion = null;
-          if (confirmada && fechaAnterior) {
+          if (fechaAnterior) {
             await registrarConfirmacion(solicitud, "cancelada", req.usuario, session, fechaAnterior);
           }
         } else {
@@ -134,10 +136,8 @@ function cambiarCalendario(accion) {
           }
           if (!solicitud.fechaEvaluacion) return error(409, "Programa la fecha y hora antes de crear el evento.");
           if (+solicitud.fechaEvaluacion <= Date.now()) return error(400, "La entrevista debe programarse para una fecha y hora futuras.");
-          if (accion === "simular" || confirmada || solicitud.eventoCalendario?.estado === "simulado") {
-            guardarEvento(solicitud, req.usuario);
-          }
-          if (accion === "programar" && confirmada) {
+          guardarEvento(solicitud, req.usuario);
+          if (accion === "programar") {
             const evento = solicitud.eventoCalendario;
             if (evento.ultimaConfirmacion?.version !== evento.versionProgramacion) {
               const cambio = fechaAnterior && (+fechaAnterior !== +solicitud.fechaEvaluacion || duracionAnterior !== duracion(solicitud));

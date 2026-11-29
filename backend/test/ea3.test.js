@@ -298,7 +298,9 @@ test("flujo integrado de dos ofertas reutiliza candidato y mantiene separados lo
   assert.equal(headers.get("cache-control"), "private, no-store");
   await pedir(`${ruta}/estado`, { rol: "analista", metodo: "PATCH", datos: { estado: "En proceso" }, estado: 400 });
   const edicion = { candidatoNombre: nombre, candidatoCorreo: correo, candidatoTelefono: telefono, familiaDeCargo: familia.id,
-    cargo: postulacion.cargo, profesionalResponsable: evaluador.id, observaciones: "Prueba ficticia", fechaEvaluacion: "2026-12-02T10:30:00-03:00" };
+    cargo: postulacion.cargo, profesionalResponsable: evaluador.id, observaciones: "Prueba ficticia" };
+  await pedir(ruta, { rol: "analista", metodo: "PUT", estado: 409,
+    datos: { ...edicion, fechaEvaluacion: "2026-12-02T10:30:00-03:00" } });
   await pedir(ruta, { rol: "analista", metodo: "PUT", datos: edicion });
   await pedir(`${ruta}/estado`, { rol: "analista", metodo: "PATCH", datos: { estado: "En proceso" } });
   const asignado = (await pedir(rutaExpediente, { rol: "evaluador" })).resultado;
@@ -380,12 +382,15 @@ test("flujo integrado de dos ofertas reutiliza candidato y mantiene separados lo
   await pedir(`${ruta}/cv`, { rol: "evaluador", metodo: "PUT", datos: cvCerrado, estado: 403 });
   const { resultado: corregidoCv } = await pedir(`${ruta}/cv`, { rol: "analista", metodo: "PUT", datos: cvCerrado });
   await pedir(`/archivos/${corregidoCv.cvArchivo._id}`, { rol: "evaluador" });
-  const { resultado: reasignada } = await pedir(ruta, { rol: "admin", metodo: "PUT", datos: formulario({
+  await pedir(ruta, { rol: "admin", metodo: "PUT", estado: 409, datos: formulario({
     ...edicion, profesionalResponsable: ajeno.id, fechaEvaluacion: "2026-11-25T14:00:00.000Z",
+  }) });
+  const { resultado: reasignada } = await pedir(ruta, { rol: "admin", metodo: "PUT", datos: formulario({
+    ...edicion, profesionalResponsable: ajeno.id,
   }) });
   assert.equal(reasignada.estado, "Finalizada");
   assert.equal(reasignada.resultado, "Rechazada");
-  assert.equal(reasignada.fechaEvaluacion, "2026-11-25T14:00:00.000Z");
+  assert.equal(reasignada.fechaEvaluacion, null);
   await pedir(rutaExpediente, { rol: "evaluador", estado: 403 });
   await pedir(`/archivos/${corregidoCv.cvArchivo._id}`, { rol: "evaluador", estado: 403 });
   await pedir(`/archivos/${corregidoCv.cvArchivo._id}`, { rol: "ajeno" });
@@ -912,7 +917,8 @@ test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva 
   const base = `/solicitudes/${solicitud.id}`;
   const ruta = `${base}/calendario`;
   const anio = new Date().getUTCFullYear() + 1;
-  const programar = (datos, estado = 200, rol = "analista") => pedir(ruta, { metodo: "PATCH", datos, estado, rol });
+  const programar = (datos, estado = 200, rol = "analista") =>
+    pedir(ruta, { metodo: "PATCH", datos: { confirmarEntrevista: true, ...datos }, estado, rol });
   const simular = (rol = "analista", estado = 200) => pedir(`${ruta}/simular`, { metodo: "POST", rol, estado });
   let externas = 0;
   globalThis.fetch = () => { externas++; throw new Error("Red externa bloqueada en la prueba"); };
@@ -922,15 +928,27 @@ test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva 
     await pedir(ruta, { rol: "ajeno", estado: 403 });
     await pedir("/solicitudes/000000000000000000000001/calendario", { rol: "admin", estado: 404 });
     await simular("analista", 409);
+    await pedir(ruta, { rol: "analista", metodo: "PATCH", datos: { fechaLocal: `${anio}-07-10T10:00` }, estado: 400 });
     await programar({}, 400);
     await programar({ fechaLocal: `${anio}-07-10` }, 400);
     await programar({ fechaLocal: "2021-07-10T10:00" }, 400);
     await programar({ fechaLocal: `${anio}-07-10T10:00`, duracion: 0 }, 400);
     await programar({ fechaLocal: `${anio}-07-10T10:00` }, 403, "evaluador");
     const { resultado: previa } = await programar({ fechaLocal: `${anio}-07-10T10:00` });
-    assert.equal(previa.evento, null);
+    assert.equal(previa.evento.estado, "simulado");
+    assert.deepEqual(previa.notificacion, { tipo: "entrevista_programada", estado: "simulada" });
     assert.equal(previa.duracion, 60);
     assert.equal(previa.timeZone, "America/Santiago");
+    const edicionVigente = {
+      candidatoNombre: candidato.nombre, candidatoCorreo: candidato.correo, candidatoTelefono: candidato.telefono,
+      familiaDeCargo: familia.id, cargo: solicitud.cargo, profesionalResponsable: evaluador.id,
+    };
+    await pedir(base, { rol: "admin", metodo: "PUT", estado: 409,
+      datos: { ...edicionVigente, fechaEvaluacion: null } });
+    await pedir(base, { rol: "analista", metodo: "PUT", estado: 409,
+      datos: formulario({ ...edicionVigente, fechaEvaluacion: `${anio}-07-20T14:00:00Z` },
+        { campo: "cv", bytes: pdfReal, mime: "application/pdf", nombre: "cv-ficticio.pdf" }) });
+    assert.deepEqual((await pedir(ruta, { rol: "analista" })).resultado, previa);
     const [a, b] = await Promise.all([simular(), simular("admin")]);
     assert.equal(a.resultado.evento.estado, "simulado");
     assert.deepEqual(a.resultado.evento, b.resultado.evento);
@@ -948,12 +966,15 @@ test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva 
     assert.equal(actualizada.evento.identificador, a.resultado.evento.identificador);
     const ultimaFecha = new Date(`${anio}-07-13T15:00Z`);
     await Solicitud.updateOne({ _id: solicitud._id }, { fechaEvaluacion: ultimaFecha });
-    const cancelacion = (await pedir(ruta, { rol: "admin", metodo: "DELETE" })).resultado;
+    await pedir(ruta, { rol: "admin", metodo: "DELETE", estado: 400 });
+    assert.equal((await pedir(ruta, { rol: "admin" })).resultado.fechaEvaluacion, ultimaFecha.toISOString());
+    const cancelar = () => pedir(ruta, { rol: "admin", metodo: "DELETE", datos: { confirmarEntrevista: true } });
+    const cancelacion = (await cancelar()).resultado;
     assert.equal(cancelacion.fechaEvaluacion, null);
     assert.equal(cancelacion.evento.identificador, a.resultado.evento.identificador);
     assert.equal(cancelacion.evento.estado, "cancelado");
     assert.equal(cancelacion.evento.inicio, ultimaFecha.toISOString());
-    assert.deepEqual((await pedir(ruta, { rol: "admin", metodo: "DELETE" })).resultado, cancelacion);
+    assert.deepEqual((await cancelar()).resultado, cancelacion);
     await programar({ fechaLocal: `${anio}-07-14T10:00` });
     const reactivada = (await simular()).resultado;
     assert.equal(reactivada.evento.identificador, cancelacion.evento.identificador);
@@ -965,7 +986,6 @@ test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva 
     assert.equal(integrada.estadoEntrevista, "reprogramada");
     assert.deepEqual(integrada.notificacion, { tipo: "entrevista_reprogramada", estado: "simulada" });
     assert.equal(integrada.evento.identificador, reactivada.evento.identificador);
-    const cancelar = () => pedir(ruta, { rol: "admin", metodo: "DELETE", datos: { confirmarEntrevista: true } });
     const cancelada = (await cancelar()).resultado;
     assert.deepEqual((await cancelar()).resultado, cancelada);
     assert.equal(cancelada.estadoEntrevista, "cancelada");
@@ -975,7 +995,7 @@ test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva 
     assert.equal(nueva.notificacion.tipo, "entrevista_programada");
     assert.deepEqual((await pedir(base, { rol: "evaluador" })).resultado.calendarioEntrevista, nueva);
     const avisos = await NotificacionEmail.find({ solicitud: solicitud._id });
-    assert.equal(avisos.length, 3);
+    assert.equal(avisos.length, 7);
     assert.ok(avisos.every((aviso) => String(aviso.evaluadorId) === evaluador.id && aviso.destinatario === evaluador.correo));
     const crearAviso = NotificacionEmail.create;
     NotificacionEmail.create = async () => { throw new Error("Fallo de escritura simulado"); };
@@ -988,11 +1008,11 @@ test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva 
     await Solicitud.updateOne({ _id: solicitud._id }, { estado: "Finalizada", resultado: "Rechazada" });
     await simular("admin", 409);
     await programar({ fechaLocal: `${anio}-07-15T10:00` }, 409);
-    await pedir(ruta, { rol: "analista", metodo: "DELETE", estado: 409 });
+    await pedir(ruta, { rol: "analista", metodo: "DELETE", datos: { confirmarEntrevista: true }, estado: 409 });
     assert.equal((await pedir(base, { rol: "evaluador" })).resultado.resultado, "Rechazada");
     assert.ok(await Informe.exists({ _id: notas._id }));
     assert.equal((await Evaluacion.findById(evaluacion._id)).resultado, "Prueba ficticia");
-    assert.equal(await NotificacionEmail.countDocuments(), registrosCorreo + 3);
+    assert.equal(await NotificacionEmail.countDocuments(), registrosCorreo + 7);
     assert.equal(externas, 0);
   } finally {
     globalThis.fetch = realFetch;

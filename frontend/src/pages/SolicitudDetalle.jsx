@@ -334,15 +334,6 @@ export default function SolicitudDetalle() {
                   ) : (
                     <span className="text-secondary">Sin programar</span>
                   )}{" "}
-                  {puedeGestionarSolicitud && (
-                    <button
-                      type="button"
-                      onClick={() => setEditandoSolicitud(true)}
-                      className="btn btn-link btn-sm p-0 align-baseline"
-                    >
-                      {solicitud.fechaEvaluacion ? "Cambiar fecha" : "Programar fecha"}
-                    </button>
-                  )}
                   </>}
                   {solicitud.calendarioEntrevista && (
                     <AgendaEntrevista key={id} id={id} agenda={{ ...solicitud.calendarioEntrevista, fechaEvaluacion: solicitud.fechaEvaluacion }}
