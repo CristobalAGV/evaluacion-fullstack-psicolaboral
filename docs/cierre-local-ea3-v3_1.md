@@ -16,4 +16,4 @@ Backend: **102/102 pruebas y 93,54 % de líneas** según la validación aislada 
 
 No se usó Atlas ni servicios productivos. Gemini real no está acreditado; IA, Calendar y Resend se verificaron con simulaciones en la validación integrada previa. El estado del despliegue no está confirmado. En esta ronda no se hizo inspección renderizada en escritorio o móvil; la eliminación no cambia la interfaz activa. `frontend/src/main.jsx` conserva la importación de `styles/tema.css`.
 
-El respaldo Etapa 1 y el paquete v3 anterior se conservaron. La nueva edición v3.1 se genera desde el HEAD de cierre, con solo archivos versionados, y sus hashes e integridad de extracción se registran en los archivos de control del paquete.
+El respaldo Etapa 1 y el paquete v3 anterior se conservaron. Los ZIP de código y los documentos versionados se generan desde el HEAD de cierre. Para preservar evidencias existentes, el ZIP documental también incorpora las 36 capturas AquaChile Talent copiadas byte por byte desde el paquete v3 verificado, junto a las 22 capturas académicas. Los hashes e integridad de extracción constan en los archivos de control del paquete.
