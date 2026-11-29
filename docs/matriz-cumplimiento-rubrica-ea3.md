@@ -31,3 +31,8 @@ Ponderaciones transcritas de la rúbrica facilitada para esta auditoría. Situac
 | EA3 individual | 14 % | Lenguaje técnico, participación y aportes Git | PENDIENTE | [Plan y bloque Git](plan-presentacion-ea3.md#aportes-git-y-tiempos-individuales) | Historial local con hashes verificables. | Participación, claridad y aportes personales solo se acreditan en la presentación. | Asignar intervenciones y verificar autoría con `git show` antes de atribuir aportes. |
 
 La [agenda de presentación](plan-presentacion-ea3.md) enlaza cada bloque con los indicadores. El [inventario](evidencias-pendientes-ea3.md) registra las capturas, incluidas las comprobaciones públicas de acceso a Vercel y salud de Render. Esas lecturas no acreditan la revisión desplegada ni el flujo autenticado en producción.
+
+
+## Cierre local v3 Talent
+
+El paquete academico v3 se genero desde el codigo de los commits locales registrados y contiene Frontend, Backend y Documentacion separados. Mantiene las 22 capturas EA3, 36 capturas Talent y las capturas comparativas previas. La integridad ZIP, manifiestos SHA-256 y extraccion limpia se comprobaron. No incluye .git, node_modules, expedientes ni configuraciones .env locales. El estado de despliegue sigue sin verificar y Gemini real sigue pendiente. Vease docs/cierre-local-ea3-v3.md.
