@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { RESULTADOS, MAX_MENSAJE_ADICIONAL } from "../utils/datosSolicitud.js";
+import eventoCalendarioSchema from "./EventoCalendario.js";
 
 const puntaje = { type: Number, min: 0, max: 100 };
 
@@ -90,6 +91,8 @@ const solicitudSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    duracionEntrevista: { type: Number, min: 15, max: 240 },
+    eventoCalendario: { type: eventoCalendarioSchema, select: false },
     // Texto libre que el candidato puede dejar al postular desde /postular. Opcional.
     mensajeAdicional: {
       type: String,

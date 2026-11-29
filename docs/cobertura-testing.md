@@ -6,8 +6,8 @@ Medición local con Node.js 24, sin credenciales de producción.
 
 | Suite | Baseline EP2 | Resultado EA3 | Cobertura de líneas EA3 |
 | --- | --- | --- | --- |
-| Frontend · Vitest | 339/339, 97,53 % líneas | 377/377 en 23 archivos | **97,41 %** (1092/1121) |
-| Backend · node:test | 57/57, 58,78 % en el informe nativo inicial | 81/81 | **92,50 %** en la API backend |
+| Frontend · Vitest | 339/339, 97,53 % líneas | 379/379 en 23 archivos | **97,10 %** (1140/1174) |
+| Backend · node:test | 57/57, 58,78 % en el informe nativo inicial | 101/101 | **93,06 %** con fuente y scripts de Resend y Calendar |
 
 El informe nativo inicial también cargaba la utilidad frontend de fechas que reutiliza una prueba EP2. La medición EA3 usa el filtro del directorio `backend/src` y el umbral de 85 %. El frontend también aplica un umbral de 85 % de líneas.
 
@@ -21,12 +21,22 @@ La auditoría del 25 de noviembre de 2026 añadió dos regresiones de backend. U
 
 La estabilización amplió la prueba HTTP de cierre con rectificación por rol, cambio de fecha y evaluador, reemplazo de adjuntos y comprobación de informes intactos. Las pruebas adicionales validan preflight CORS desde orígenes configurados, correspondencia de rutas Express con OpenAPI, ausencia de JWT en llamadas públicas y orden de tabulación del modal. El responsive se revisó por código y DOM. La comprobación visual por ancho queda pendiente.
 
+La integración de correo verifica solicitudes concurrentes, ausencia de registros ante una postulación inválida o revertida, asignación y reasignación, permisos, confirmación pública sin metadatos de correo, resumen autenticado y escape HTML. Los casos de error y aceptación de Resend inyectan un transporte simulado. La suite comprueba que la simulación y los destinatarios fuera de la lista autorizada nunca llaman al proveedor.
+
+El script de Resend se verificó con peticiones simuladas y archivos temporales. Las pruebas cubren configuración inválida, simulación sin red, aceptación, HTTP 401/403/429/500, timeout, respuesta malformada e idempotencia concurrente. El script alcanzó 93,55 % de líneas en la medición ampliada.
+
+La agenda se prueba por HTTP en el replica set temporal de la suite. Se comprueban fechas y duración, roles, cierre, confirmación concurrente, persistencia al recargar, reprogramación, cancelación, reactivación e independencia de informes. Cada transición confirmada registra un aviso simulado al evaluador, incluso con la red externa bloqueada en la prueba. El adaptador Calendar usa peticiones simuladas para verificar métodos, fecha RFC3339, ausencia de invitados y conciliación por ID. La prueba React usa `user-event` para verificar la confirmación y el foco, el bloqueo durante la petición y la recuperación ante un error. La revisión en Edge con MongoDB efímero verificó los anchos de 390, 768 y 1440 px, el recorrido por teclado en la confirmación y la persistencia tras recargar.
+
+OAuth Calendar se prueba con Express en loopback y un proveedor simulado. Se comprueban permisos JWT, CSRF, caducidad y reutilización del `state`, PKCE, rechazo del calendario principal, renovación, desconexión, errores de Google y retorno sin código ni tokens en la URL de destino. La prueba OAuth no requiere MongoDB.
+
+El ensayo de un solo evento usa Google simulado y registros temporales. Cubre la confirmación de la CLI, lectura de permisos, rechazo de destinos no autorizados, reserva concurrente, conciliación tras timeout o 409 y ausencia de datos privados e invitados. El registro técnico y las rutas de prueba no dependen de MongoDB.
+
 Usa estos comandos desde la raíz del repositorio en PowerShell. La variable de caché de MongoDB se puede ajustar a un directorio local existente. Las variables de IA se asignan al proceso de PowerShell para estas ejecuciones.
 
 ```powershell
 $env:MONGOMS_DOWNLOAD_DIR = Join-Path $env:TEMP 'aquachile-mongodb-bin'
 npm.cmd --prefix backend test
-npm.cmd --prefix backend run test:cobertura
+npm.cmd --prefix backend run test:cobertura -- --test-coverage-include=scripts/prueba-correo-resend.js --test-coverage-include=scripts/prueba-google-calendar.js
 $env:VITE_IA_HABILITADA = 'false'
 npm.cmd --prefix frontend test -- --maxWorkers=2
 npm.cmd --prefix frontend run test:cobertura -- --maxWorkers=2 --testTimeout=15000

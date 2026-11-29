@@ -1,6 +1,4 @@
-node_modules/
-.env
-*.log
+# Archivos privados del backend. Las reglas generales están en la raíz.
 uploads/*
 !uploads/.gitkeep
 candidatos/*

@@ -273,7 +273,7 @@ describe("fecha de evaluación en crear y actualizar solicitud", () => {
     t.mock.method(Candidato, "findById", async () => candidato);
     t.mock.method(FamiliaDeCargo, "findById", async () => ({}));
     t.mock.method(Usuario, "findById", async () => ({ rol: "evaluador" }));
-    const solicitud = solicitudFalsa({ fechaEvaluacion: fecha, estado: "Finalizada", resultado: "Aprobada", mensajeAdicional: "Hola\nEquipo", cvUrl: "cv-antiguo" });
+    const solicitud = solicitudFalsa({ fechaEvaluacion: fecha, estado: "Finalizada", resultado: "Aprobada", mensajeAdicional: "Hola\nEquipo", cvUrl: "cv-antiguo", profesionalResponsable: cuerpoBase.profesionalResponsable });
     await conSolicitud(solicitud, async () => {
       for (const extra of [{}, { fechaEvaluacion: "" }, { fechaEvaluacion: null }]) {
         const respuesta = respuestaFalsa();

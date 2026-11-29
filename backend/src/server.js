@@ -6,6 +6,7 @@ import Archivo from "./models/Archivo.js";
 import Candidato from "./models/Candidato.js";
 import Oferta from "./models/Oferta.js";
 import Solicitud from "./models/Solicitud.js";
+import NotificacionEmail from "./models/NotificacionEmail.js";
 
 const PORT = process.env.PORT || 4000;
 if (!process.env.JWT_SECRET?.trim()) {
@@ -14,7 +15,7 @@ if (!process.env.JWT_SECRET?.trim()) {
 }
 
 connectDB().then(async () => {
-  await Promise.all([Archivo, Candidato, Oferta, Solicitud].map((modelo) => modelo.init()));
+  await Promise.all([Archivo, Candidato, Oferta, Solicitud, NotificacionEmail].map((modelo) => modelo.init()));
   app.listen(PORT, () => {
     console.log(`Servidor escuchando en el puerto ${PORT}`);
   });

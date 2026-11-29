@@ -67,6 +67,18 @@ const ofertaPublicadaEjemplo = {
 const candidatoEjemplo = { _id: idEjemplo, nombre: "Persona ficticia", correo: "postulante@example.invalid", telefono: "+56 9 0000 0000" };
 const archivoEjemplo = { _id: idEjemplo, nombreOriginal: "CV_Ficticio.pdf", mimeType: "application/pdf", tamano: 800, tipo: "cv" };
 const resultadoHumano = { ...texto, enum: ["Aprobada", "Rechazada", null], nullable: true };
+const agendaEntrevista = objeto({
+  modo: { ...texto, enum: ["simulation"] }, fechaEvaluacion: { ...fecha, nullable: true },
+  duracion: { type: "integer", minimum: 15, maximum: 240 }, timeZone: { ...texto, enum: ["America/Santiago"] },
+  estadoEntrevista: { ...texto, enum: ["no_programada", "programada", "reprogramada", "cancelada"] },
+  notificacion: { ...objeto({
+    tipo: { ...texto, enum: ["entrevista_programada", "entrevista_reprogramada", "entrevista_cancelada"] },
+    estado: { ...texto, enum: ["simulada", "pendiente", "enviada", "fallida"] },
+  }), nullable: true },
+  evento: { ...objeto({ identificador: texto, proveedor: texto, inicio: fecha, termino: fecha, timeZone: texto, titulo: texto, descripcion: texto,
+    estado: { ...texto, enum: ["simulado", "pendiente", "sincronizado", "error", "cancelado"] },
+    versionProgramacion: { type: "integer" }, fechaCreacion: fecha, fechaActualizacion: fecha, ultimaCancelacion: fecha }), nullable: true },
+});
 const postulacion = objeto({
   nombre: texto, correo: texto, telefono: texto, ofertaId: id, cargo: texto, familiaDeCargo: id,
   antecedentes: { ...texto, description: "Objeto JSON serializado de AntecedentesPreseleccion. Opcional para postulaciones con ofertaId." },
@@ -158,12 +170,53 @@ export default {
       Solicitud: objeto({ _id: id, cargo: texto, oferta: id, candidato: ref("Candidato"), familiaDeCargo: familia,
         cvPostulacion: referenciaPoblada("Archivo"), informePostulacion: referenciaPoblada("Archivo"),
         profesionalResponsable: referenciaPoblada("Usuario"), preseleccion: ref("Preseleccion"),
+        calendarioEntrevista: agendaEntrevista,
+        notificacionesEmail: lista(objeto({ tipo: { ...texto, enum: ["postulacion", "asignacion"] },
+          estado: { ...texto, enum: ["simulada", "pendiente", "enviada", "fallida"] } })),
         estado: estados, fechaEvaluacion: { ...fecha, nullable: true }, observaciones: texto, mensajeAdicional: texto,
         resultado: resultadoHumano }),
       Evaluacion: objeto({ ...datosEvaluacion.properties, _id: id, solicitud: id, fechaEvaluacion: fecha }),
     },
   },
   paths: {
+    "/calendario/oauth/iniciar": { post: operacion("Agenda", "Iniciar autorización OAuth local (admin)", {
+      descripcion: "Visita la URL devuelta desde el mismo navegador en el que se creó la cookie de intento.",
+      salida: objeto({ url: texto }), errores: [404, 409, 503],
+    }) },
+    "/calendario/oauth/callback": { get: {
+      tags: ["Agenda"], summary: "Retorno OAuth local de Google", security: [],
+      description: "Valida state de un solo uso y la cookie HttpOnly. Redirige a localhost:5173 con un indicador de éxito o error.",
+      parameters: [{ ...consulta("state"), required: true }, consulta("code"), consulta("error")],
+      responses: {
+        303: { description: "Resultado OAuth sin credenciales en la URL de destino", headers: { Location: { schema: texto } } },
+        404: { description: "OAuth local deshabilitado", content: { "application/json": { schema: ref("Mensaje") } } },
+      },
+    } },
+    "/calendario/oauth/estado": { get: operacion("Agenda", "Consultar estado OAuth local (admin)", {
+      salida: objeto({ conectada: siNo, modo: { ...texto, enum: ["simulation"] } }), errores: [404, 503],
+    }) },
+    "/calendario/oauth/conexion": { delete: operacion("Agenda", "Desconectar y revocar autorización OAuth (admin titular)", {
+      salida: objeto({ conectada: siNo, revocada: siNo }), errores: [404, 409, 503],
+    }) },
+    "/calendario/oauth/prueba/verificar": { get: operacion("Agenda", "Verificar destino de prueba (CLI local, admin)", {
+      descripcion: "Solo lectura. Requiere X-EA3-Calendar-Test: cli. Las peticiones de navegador se rechazan.",
+      parametros: [{ in: "header", name: "X-EA3-Calendar-Test", required: true, schema: { ...texto, enum: ["cli"] } }],
+      salida: objeto({ conectada: siNo, modo: texto, accesoComprobado: siNo, calendario: { ...texto, nullable: true }, requisitos: lista(texto) }),
+      errores: [404, 409, 502, 503],
+    }) },
+    "/calendario/oauth/prueba/crear": { post: operacion("Agenda", "Crear un único evento ficticio (CLI local, admin)", {
+      descripcion: "Exige habilitación independiente, confirmación y reserva local. No modifica solicitudes.",
+      parametros: [{ in: "header", name: "X-EA3-Calendar-Test", required: true, schema: { ...texto, enum: ["cli"] } }],
+      body: objeto({ fechaLocal: texto, confirmacion: { ...texto, enum: ["CREAR EVENTO FICTICIO"] } }, ["fechaLocal", "confirmacion"]),
+      salida: objeto({ operacion: texto, eventId: texto, estado: texto, inicio: fecha, termino: fecha }),
+      errores: [400, 404, 409, 502, 503],
+    }) },
+    "/calendario/oauth/prueba/resultado": { get: operacion("Agenda", "Conciliar la prueba por ID (CLI local, admin)", {
+      descripcion: "Solo lectura. El resultado no contiene los datos de un evento ajeno.",
+      parametros: [{ in: "header", name: "X-EA3-Calendar-Test", required: true, schema: { ...texto, enum: ["cli"] } }],
+      salida: objeto({ operacion: texto, eventId: texto, estado: texto, estadoRegistrado: texto, inicio: fecha, termino: fecha }),
+      errores: [404, 409, 502, 503],
+    }) },
     "/health": { get: operacion("Operación", "Comprobar disponibilidad HTTP", { publica: true,
       salida: objeto({ estado: texto }), ejemploSalida: { estado: "ok" } }) },
     "/docs": { get: operacion("Operación", "Abrir Swagger UI", { publica: true, salida: texto, mediaSalida: "text/html" }) },
@@ -236,6 +289,22 @@ export default {
     "/solicitudes/{id}/preseleccion/continuar": { post: operacion("Preselección", "Autorizar continuidad manual sin cambiar el resultado (admin/analista)", {
       ...porId, errores: [400, 404, 409], body: objeto({ motivo: motivoPreseleccion }, ["motivo"]),
       salida: objeto({ preseleccion: ref("Preseleccion") }), ejemplo: { motivo: "Verificar experiencia en entrevista" },
+    }) },
+    "/solicitudes/{id}/calendario": {
+      get: operacion("Agenda", "Consultar agenda (admin, analista o evaluador asignado)", { ...porId, salida: agendaEntrevista }),
+      patch: operacion("Agenda", "Programar o reprogramar (admin/analista, solicitud activa)", {
+        ...porId, body: objeto({ fechaLocal: { ...texto, description: "AAAA-MM-DDTHH:mm, hora de Chile" },
+          duracion: { type: "integer", minimum: 15, maximum: 240, default: 60 },
+          confirmarEntrevista: { type: "boolean", description: "Tras revisión humana, registra el evento y el aviso simulado." } }, ["fechaLocal"]),
+        ejemplo: { fechaLocal: "2027-08-25T14:00", duracion: 60, confirmarEntrevista: true }, salida: agendaEntrevista, errores: [400, 404, 409, 500],
+      }),
+      delete: operacion("Agenda", "Cancelar programación y conservar registro (admin/analista)", {
+        ...porId, bodyOpcional: true, body: objeto({ confirmarEntrevista: { type: "boolean", description: "Si hubo una fecha programada, registra el aviso simulado de cancelación." } }),
+        salida: agendaEntrevista, errores: [404, 409, 500],
+      }),
+    },
+    "/solicitudes/{id}/calendario/simular": { post: operacion("Agenda", "Preparar evento simulado (admin/analista)", {
+      ...porId, salida: agendaEntrevista, errores: [400, 404, 409],
     }) },
     "/solicitudes/{id}/carpeta": { get: operacion("Archivos", "Consultar el expediente privado de la solicitud", {
       ...porId, salida: objeto({

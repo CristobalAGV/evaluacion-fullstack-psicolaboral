@@ -5,13 +5,14 @@ import Solicitud from "../models/Solicitud.js";
 import Archivo from "../models/Archivo.js";
 import { crearContenedorCv, guardarArchivo } from "../utils/validarArchivo.js";
 import { calcularPreseleccion } from "../utils/preseleccion.js";
+import { registrarNotificacion } from "./notificacionesEmail.js";
 
 export async function registrarPostulacionOferta({ ofertaId, nombre, correo, telefono, mensajeAdicional, archivo, antecedentes }) {
   // Un registro de postulación equivale a una solicitud pendiente sin evaluador.
   // La transacción conserva juntas la solicitud y los bytes del CV.
   for (let intento = 0; intento < 2; intento += 1) {
     try {
-      return await mongoose.connection.transaction(async (session) => {
+      const resultado = await mongoose.connection.transaction(async (session) => {
         const oferta = await Oferta.findOne({ _id: ofertaId, estado: "publicada" }).session(session);
         if (!oferta) return 404;
         if (await Solicitud.exists({ oferta: ofertaId, correoPostulacion: correo }).session(session)) return 409;
@@ -44,8 +45,14 @@ export async function registrarPostulacionOferta({ ofertaId, nombre, correo, tel
         });
         solicitud.cvPostulacion = cv._id;
         await solicitud.save({ session });
-        return 201;
+        return { solicitud: solicitud._id, cargo: oferta.cargo, ubicacion: oferta.ubicacion };
       });
+      if (typeof resultado === "number") return resultado;
+      await registrarNotificacion({
+        ...resultado, tipo: "postulacion", nombre, destinatario: correo,
+        claveIdempotencia: `postulacion/${resultado.solicitud}`,
+      });
+      return 201;
     } catch (error) {
       if (error.code === 11000 && error.keyPattern?.oferta) return 409;
       if (error.code !== 11000 || !error.keyPattern?.identidadPostulacion || intento === 1) throw error;
@@ -54,10 +61,11 @@ export async function registrarPostulacionOferta({ ofertaId, nombre, correo, tel
   }
 }
 
-export function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archivo, tipo, usuarioId, cambios }) {
+export async function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archivo, tipo, usuarioId, cambios, alAsignar }) {
   const campo = tipo === "cv" ? "cvPostulacion" : "informePostulacion";
-  return mongoose.connection.transaction(async (session) => {
-    const solicitud = await Solicitud.findById(solicitudId).select(`candidato ${campo}`).session(session);
+  const resultado = await mongoose.connection.transaction(async (session) => {
+    const solicitud = await Solicitud.findById(solicitudId)
+      .select(`candidato ${campo} cargo estado profesionalResponsable`).session(session);
     if (!solicitud) return null;
     const perfil = await Candidato.findById(solicitud.candidato).select("+contenedorCv").session(session);
     if (!perfil) return null;
@@ -74,6 +82,10 @@ export function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archivo, ti
       runValidators: true, session,
     });
     if (archivoAnterior) await Archivo.deleteOne(filtroAnterior).session(session);
-    return nuevo;
+    const asignacion = alAsignar && String(cambios.profesionalResponsable) !== String(solicitud.profesionalResponsable)
+      ? { _id: solicitud._id, cargo: cambios.cargo ?? solicitud.cargo, estado: solicitud.estado } : null;
+    return { nuevo, asignacion };
   });
+  if (resultado?.asignacion) await alAsignar(resultado.asignacion);
+  return resultado?.nuevo ?? null;
 }

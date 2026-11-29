@@ -10,6 +10,10 @@ import Candidato from "../src/models/Candidato.js";
 import Familia from "../src/models/FamiliaDeCargo.js";
 import Oferta from "../src/models/Oferta.js";
 import Solicitud from "../src/models/Solicitud.js";
+import Informe from "../src/models/Informe.js";
+import Evaluacion from "../src/models/Evaluacion.js";
+import NotificacionEmail from "../src/models/NotificacionEmail.js";
+import { construirCorreo, crearTransporteResend, registrarNotificacion } from "../src/services/notificacionesEmail.js";
 import Usuario from "../src/models/Usuario.js";
 import { extraerTextoDeArchivo } from "../src/utils/extraerTextoArchivo.js";
 import { calcularPreseleccion } from "../src/utils/preseleccion.js";
@@ -45,6 +49,7 @@ before(async () => {
   process.env.IA_HABILITADA = "true";
   process.env.CORS_ORIGIN = "http://localhost:5173, https://frontend.example.invalid";
   delete process.env.GEMINI_API_KEY;
+  process.env.MAIL_MODE = "simulation";
   mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongo.getUri(), { dbName: "ea3_aislada" });
   const app = (await import("../src/app.js")).default;
@@ -493,6 +498,7 @@ test("un fallo al persistir el CV revierte el alta y permite reintentar", async 
   assert.equal(await Candidato.exists({ correo: postulante.correo }), null);
   assert.equal(await Solicitud.countDocuments({ oferta: ofertaId }), solicitudesAntes);
   assert.equal(await Archivo.countDocuments(), archivosAntes);
+  assert.equal(await NotificacionEmail.countDocuments({ destinatario: postulante.correo }), 0);
   fallo.mock.restore();
   await pedir("/postulaciones", { ...opciones, datos: postular(ofertaId, undefined, postulante), estado: 201 });
   assert.equal(await Solicitud.countDocuments({ oferta: ofertaId }), solicitudesAntes + 1);
@@ -777,6 +783,218 @@ test("preguntas de entrevista verifican experiencia pendiente, conservan la clas
     assert.equal(entradas.length, llamadasAntesDelCierre);
   } finally {
     delete process.env.GEMINI_API_KEY;
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("simulación registra postulación y cambios de responsable sin duplicados ni datos privados en la API", async () => {
+  const oferta = await solicitudesPublicadas();
+  const correoFicticio = "notificacion@example.invalid";
+  const persona = { correo: correoFicticio };
+  const enviar = (datos, ip) => realFetch(url + "/postulaciones", {
+    method: "POST", body: datos, headers: { "X-Forwarded-For": ip },
+  });
+  let red = 0;
+  const modoAnterior = process.env.MAIL_MODE;
+  const habilitacionAnterior = process.env.MAIL_ENABLE_REAL_SEND;
+  process.env.MAIL_MODE = "resend";
+  process.env.MAIL_ENABLE_REAL_SEND = "true";
+  globalThis.fetch = async () => { red += 1; throw new Error("Red no permitida en simulación"); };
+  try {
+    assert.equal((await enviar(postular(oferta, null, persona), "192.0.2.120")).status, 400);
+    assert.equal(await NotificacionEmail.countDocuments({ destinatario: correoFicticio }), 0);
+    const respuestas = await Promise.all([
+      enviar(postular(oferta, undefined, persona), "192.0.2.121"),
+      enviar(postular(oferta, undefined, persona), "192.0.2.122"),
+    ]);
+    assert.deepEqual(respuestas.map((r) => r.status).sort(), [201, 409]);
+    assert.deepEqual(await respuestas.find((r) => r.status === 201).json(), { mensaje: "Postulación recibida" });
+    const solicitud = await Solicitud.findOne({ oferta, correoPostulacion: correoFicticio });
+    const filtro = { solicitud: solicitud._id };
+    let registros = await NotificacionEmail.find(filtro);
+    assert.equal(registros.length, 1);
+    assert.equal(registros[0].destinatario, correoFicticio);
+    assert.equal(registros[0].estado, "simulada");
+    const ruta = `/solicitudes/${solicitud.id}`;
+    const asignar = (responsable, rol = "analista", estado = 200, adjunto) => pedir(ruta, {
+      metodo: "PUT", rol, estado, datos: formulario({ candidatoNombre: nombre, candidatoCorreo: correoFicticio,
+        candidatoTelefono: telefono, familiaDeCargo: familia.id, cargo: solicitud.cargo, profesionalResponsable: responsable }, adjunto),
+    });
+    await asignar(evaluador.id, "evaluador", 403);
+    await asignar("000000000000000000000010", "analista", 400);
+    assert.equal(await NotificacionEmail.countDocuments(filtro), 1);
+    await Promise.all([asignar(evaluador.id), asignar(evaluador.id)]);
+    await asignar(evaluador.id);
+    const adjunto = { campo: "cv", bytes: pdf, mime: "application/pdf", nombre: "CV_Ficticio.pdf" };
+    await asignar(ajeno.id, "admin", 200, adjunto);
+    await asignar(ajeno.id, "admin", 200, adjunto);
+    registros = await NotificacionEmail.find({ ...filtro, tipo: "asignacion" }).sort({ createdAt: 1 });
+    assert.deepEqual(registros.map((r) => r.destinatario), [evaluador.correo, ajeno.correo]);
+    const { resultado: detalle } = await pedir(ruta, { rol: "analista" });
+    assert.deepEqual(detalle.notificacionesEmail, [{ tipo: "postulacion", estado: "simulada" }, { tipo: "asignacion", estado: "simulada" }]);
+    assert.deepEqual((await pedir(ruta, { rol: "ajeno" })).resultado.notificacionesEmail, [{ tipo: "asignacion", estado: "simulada" }]);
+    await pedir(ruta, { rol: "evaluador", estado: 403 });
+    assert.equal(red, 0);
+    await pedir(ruta, { rol: "admin", metodo: "DELETE" });
+    assert.equal(await NotificacionEmail.countDocuments(filtro), 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    process.env.MAIL_MODE = modoAnterior;
+    if (habilitacionAnterior === undefined) delete process.env.MAIL_ENABLE_REAL_SEND;
+    else process.env.MAIL_ENABLE_REAL_SEND = habilitacionAnterior;
+  }
+});
+
+test("fallo del registro no revierte la postulación y fallo de proveedor simulado se sanitiza", async (t) => {
+  const oferta = await solicitudesPublicadas();
+  const destinatario = "fallo-notificacion@example.invalid";
+  const mockRegistro = t.mock.method(NotificacionEmail, "create", async () => { throw new Error("Detalle interno ficticio"); });
+  await pedir("/postulaciones", { metodo: "POST", estado: 201, ip: "192.0.2.123", datos: postular(oferta, undefined, { correo: destinatario }) });
+  mockRegistro.mock.restore();
+  const solicitud = await Solicitud.findOne({ oferta, correoPostulacion: destinatario });
+  assert.ok(solicitud?.cvPostulacion);
+  const evento = { tipo: "postulacion", solicitud: solicitud._id, destinatario, nombre, cargo: solicitud.cargo,
+    ubicacion: "Puerto Montt", claveIdempotencia: `prueba/${solicitud.id}` };
+  const entorno = { MAIL_MODE: "resend", MAIL_ENABLE_REAL_SEND: "true", RESEND_API_KEY: "clave-ficticia",
+    MAIL_FROM: "prueba@example.invalid", MAIL_TEST_RECIPIENT: destinatario };
+  const simulada = { ...evento, claveIdempotencia: `predeterminado/${solicitud.id}` };
+  await registrarNotificacion(simulada, { entorno: {}, transporte: () => assert.fail("La simulación no llama al proveedor") });
+  assert.equal((await NotificacionEmail.findOne({ claveIdempotencia: simulada.claveIdempotencia })).estado, "simulada");
+  const fueraLista = { ...evento, claveIdempotencia: `fuera-lista/${solicitud.id}` };
+  const transporteProhibido = t.mock.fn();
+  await registrarNotificacion(fueraLista, {
+    entorno: { ...entorno, MAIL_TEST_RECIPIENT: "otra-cuenta@example.invalid" }, transporte: transporteProhibido,
+  });
+  assert.equal(transporteProhibido.mock.callCount(), 0);
+  assert.equal((await NotificacionEmail.findOne({ claveIdempotencia: fueraLista.claveIdempotencia })).estado, "fallida");
+  await registrarNotificacion({ ...evento, claveIdempotencia: `deshabilitado/${solicitud.id}` }, { entorno });
+  assert.equal((await NotificacionEmail.findOne({ claveIdempotencia: `deshabilitado/${solicitud.id}` })).motivoError, "ENVIO_NO_HABILITADO");
+  let peticiones = 0;
+  let solicitudProveedor;
+  const transporte = crearTransporteResend(async (destino, opciones) => {
+    peticiones += 1;
+    const { estado } = await NotificacionEmail.findOne({ claveIdempotencia: evento.claveIdempotencia });
+    solicitudProveedor = { destino, estado, clave: opciones.headers["Idempotency-Key"], destinatarios: JSON.parse(opciones.body).to };
+    return new Response("Detalle ficticio de proveedor", { status: 503 });
+  });
+  await registrarNotificacion(evento, { entorno, transporte });
+  await registrarNotificacion(evento, { entorno, transporte });
+  assert.equal(peticiones, 1);
+  assert.deepEqual(solicitudProveedor, { destino: "https://api.resend.com/emails", estado: "pendiente",
+    clave: evento.claveIdempotencia, destinatarios: [destinatario] });
+  const registro = await NotificacionEmail.findOne({ claveIdempotencia: evento.claveIdempotencia }).lean();
+  assert.equal(registro.estado, "fallida");
+  assert.equal(registro.motivoError, "ERROR_PROVEEDOR");
+  assert.equal(registro.proveedorId, undefined);
+  assert.ok(await Archivo.exists({ _id: solicitud.cvPostulacion }));
+
+  const aceptado = { ...evento, claveIdempotencia: `aceptado/${solicitud.id}` };
+  await registrarNotificacion(aceptado, {
+    entorno, transporte: crearTransporteResend(async () => Response.json({ id: "correo-ficticio-1" })),
+  });
+  assert.equal((await NotificacionEmail.findOne({ claveIdempotencia: aceptado.claveIdempotencia })).proveedorId, "correo-ficticio-1");
+  assert.equal((await NotificacionEmail.findOne({ claveIdempotencia: aceptado.claveIdempotencia })).estado, "enviada");
+  const mensaje = construirCorreo({ ...evento, nombre: '<script>alert("&")</script>', cargo: "Cargo\r\nFicticio" });
+  assert.doesNotMatch(mensaje.html, /<script>/);
+  assert.match(mensaje.html, /&lt;script&gt;alert\(&quot;&amp;&quot;\)/);
+  assert.doesNotMatch(mensaje.subject, /[\r\n]/);
+});
+
+test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva el expediente", async () => {
+  const candidato = await Candidato.create({ nombre: "Agenda ficticia", correo: "agenda@example.invalid", telefono });
+  const solicitud = await Solicitud.create({
+    candidato: candidato._id, familiaDeCargo: familia._id, cargo: "Analista ficticio", profesionalResponsable: evaluador._id,
+    estado: "En proceso",
+  });
+  const notas = await Informe.create({ solicitud: solicitud._id, candidato: candidato._id, generadoPor: evaluador._id });
+  const evaluacion = await Evaluacion.create({ solicitud: solicitud._id, resultado: "Prueba ficticia" });
+  const registrosCorreo = await NotificacionEmail.countDocuments();
+  const base = `/solicitudes/${solicitud.id}`;
+  const ruta = `${base}/calendario`;
+  const anio = new Date().getUTCFullYear() + 1;
+  const programar = (datos, estado = 200, rol = "analista") => pedir(ruta, { metodo: "PATCH", datos, estado, rol });
+  const simular = (rol = "analista", estado = 200) => pedir(`${ruta}/simular`, { metodo: "POST", rol, estado });
+  let externas = 0;
+  globalThis.fetch = () => { externas++; throw new Error("Red externa bloqueada en la prueba"); };
+  try {
+    assert.equal((await pedir(ruta, { rol: "evaluador" })).resultado.evento, null);
+    await pedir(ruta, { estado: 401 });
+    await pedir(ruta, { rol: "ajeno", estado: 403 });
+    await pedir("/solicitudes/000000000000000000000001/calendario", { rol: "admin", estado: 404 });
+    await simular("analista", 409);
+    await programar({}, 400);
+    await programar({ fechaLocal: `${anio}-07-10` }, 400);
+    await programar({ fechaLocal: "2021-07-10T10:00" }, 400);
+    await programar({ fechaLocal: `${anio}-07-10T10:00`, duracion: 0 }, 400);
+    await programar({ fechaLocal: `${anio}-07-10T10:00` }, 403, "evaluador");
+    const { resultado: previa } = await programar({ fechaLocal: `${anio}-07-10T10:00` });
+    assert.equal(previa.evento, null);
+    assert.equal(previa.duracion, 60);
+    assert.equal(previa.timeZone, "America/Santiago");
+    const [a, b] = await Promise.all([simular(), simular("admin")]);
+    assert.equal(a.resultado.evento.estado, "simulado");
+    assert.deepEqual(a.resultado.evento, b.resultado.evento);
+    assert.equal(a.resultado.evento.versionProgramacion, 1);
+    const { resultado: reprogramada } = await programar({ fechaLocal: `${anio}-07-11T11:00`, duracion: 90 });
+    assert.equal(reprogramada.evento.identificador, a.resultado.evento.identificador);
+    assert.equal(reprogramada.evento.versionProgramacion, 2);
+    assert.equal(+new Date(reprogramada.evento.termino) - +new Date(reprogramada.evento.inicio), 90 * 60000);
+    const detalle = (await pedir(base, { rol: "evaluador" })).resultado;
+    assert.deepEqual(detalle.calendarioEntrevista, reprogramada);
+    assert.equal(detalle.eventoCalendario, undefined);
+    await Solicitud.updateOne({ _id: solicitud._id }, { fechaEvaluacion: new Date(`${anio}-07-13T14:00Z`) });
+    assert.equal((await pedir(ruta, { rol: "analista" })).resultado.evento.estado, "pendiente");
+    const actualizada = (await simular()).resultado;
+    assert.equal(actualizada.evento.identificador, a.resultado.evento.identificador);
+    const ultimaFecha = new Date(`${anio}-07-13T15:00Z`);
+    await Solicitud.updateOne({ _id: solicitud._id }, { fechaEvaluacion: ultimaFecha });
+    const cancelacion = (await pedir(ruta, { rol: "admin", metodo: "DELETE" })).resultado;
+    assert.equal(cancelacion.fechaEvaluacion, null);
+    assert.equal(cancelacion.evento.identificador, a.resultado.evento.identificador);
+    assert.equal(cancelacion.evento.estado, "cancelado");
+    assert.equal(cancelacion.evento.inicio, ultimaFecha.toISOString());
+    assert.deepEqual((await pedir(ruta, { rol: "admin", metodo: "DELETE" })).resultado, cancelacion);
+    await programar({ fechaLocal: `${anio}-07-14T10:00` });
+    const reactivada = (await simular()).resultado;
+    assert.equal(reactivada.evento.identificador, cancelacion.evento.identificador);
+    assert.equal(reactivada.evento.ultimaCancelacion, cancelacion.evento.ultimaCancelacion);
+    const confirmar = { fechaLocal: `${anio}-07-16T10:00`, confirmarEntrevista: true };
+    const confirmaciones = await Promise.all([programar(confirmar), programar(confirmar, 200, "admin")]);
+    const integrada = confirmaciones[0].resultado;
+    assert.deepEqual(integrada, confirmaciones[1].resultado);
+    assert.equal(integrada.estadoEntrevista, "reprogramada");
+    assert.deepEqual(integrada.notificacion, { tipo: "entrevista_reprogramada", estado: "simulada" });
+    assert.equal(integrada.evento.identificador, reactivada.evento.identificador);
+    const cancelar = () => pedir(ruta, { rol: "admin", metodo: "DELETE", datos: { confirmarEntrevista: true } });
+    const cancelada = (await cancelar()).resultado;
+    assert.deepEqual((await cancelar()).resultado, cancelada);
+    assert.equal(cancelada.estadoEntrevista, "cancelada");
+    assert.equal(cancelada.notificacion.tipo, "entrevista_cancelada");
+    const nueva = (await programar(confirmar)).resultado;
+    assert.equal(nueva.estadoEntrevista, "programada");
+    assert.equal(nueva.notificacion.tipo, "entrevista_programada");
+    assert.deepEqual((await pedir(base, { rol: "evaluador" })).resultado.calendarioEntrevista, nueva);
+    const avisos = await NotificacionEmail.find({ solicitud: solicitud._id });
+    assert.equal(avisos.length, 3);
+    assert.ok(avisos.every((aviso) => String(aviso.evaluadorId) === evaluador.id && aviso.destinatario === evaluador.correo));
+    const crearAviso = NotificacionEmail.create;
+    NotificacionEmail.create = async () => { throw new Error("Fallo de escritura simulado"); };
+    try {
+      await programar({ ...confirmar, fechaLocal: `${anio}-07-17T10:00` }, 500);
+      assert.deepEqual((await pedir(ruta, { rol: "analista" })).resultado, nueva);
+    } finally {
+      NotificacionEmail.create = crearAviso;
+    }
+    await Solicitud.updateOne({ _id: solicitud._id }, { estado: "Finalizada", resultado: "Rechazada" });
+    await simular("admin", 409);
+    await programar({ fechaLocal: `${anio}-07-15T10:00` }, 409);
+    await pedir(ruta, { rol: "analista", metodo: "DELETE", estado: 409 });
+    assert.equal((await pedir(base, { rol: "evaluador" })).resultado.resultado, "Rechazada");
+    assert.ok(await Informe.exists({ _id: notas._id }));
+    assert.equal((await Evaluacion.findById(evaluacion._id)).resultado, "Prueba ficticia");
+    assert.equal(await NotificacionEmail.countDocuments(), registrosCorreo + 3);
+    assert.equal(externas, 0);
+  } finally {
     globalThis.fetch = realFetch;
   }
 });

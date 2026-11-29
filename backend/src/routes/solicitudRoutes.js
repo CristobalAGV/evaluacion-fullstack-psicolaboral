@@ -25,6 +25,7 @@ import {
 import { verificarToken, permitirRoles } from "../middleware/auth.js";
 import { recibirArchivo } from "../middleware/upload.js";
 import { consultarPreseleccion, recalcularPreseleccion, autorizarContinuidad } from "../controllers/preseleccionController.js";
+import { cancelarEntrevista, consultarCalendario, programarEntrevista, simularCalendario } from "../controllers/calendarioController.js";
 
 const router = Router();
 
@@ -45,6 +46,10 @@ router.put("/:id/cv", gestionSolicitudes, recibirArchivo("cv", "El CV"), reempla
 router.delete("/:id", permitirRoles("admin"), validarId, eliminarSolicitud);
 router.patch("/:id/estado", gestionSolicitudes, validarId, actualizarEstadoSolicitud);
 router.get("/:id/carpeta", obtenerCarpetaSolicitud);
+router.get("/:id/calendario", validarId, consultarCalendario);
+router.patch("/:id/calendario", gestionSolicitudes, validarId, programarEntrevista);
+router.post("/:id/calendario/simular", gestionSolicitudes, validarId, simularCalendario);
+router.delete("/:id/calendario", gestionSolicitudes, validarId, cancelarEntrevista);
 router.get("/:id/preseleccion", consultarPreseleccion);
 router.post("/:id/preseleccion/recalcular", gestionSolicitudes, recalcularPreseleccion);
 router.post("/:id/preseleccion/continuar", gestionSolicitudes, autorizarContinuidad);

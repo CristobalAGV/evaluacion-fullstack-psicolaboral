@@ -10,6 +10,7 @@ import EtiquetaPostulacionPublica, { esPostulacionPublica } from "../components/
 import InsigniaResultado from "../components/InsigniaResultado";
 import SelectorCv from "../components/SelectorCv";
 import ExpedientePostulante from "../components/ExpedientePostulante";
+import AgendaEntrevista from "../components/AgendaEntrevista";
 import PreseleccionDetalle from "../components/PreseleccionDetalle";
 import { requiereContinuidad } from "../config/preseleccion";
 import Modal from "../components/Modal";
@@ -17,6 +18,8 @@ import { useAuth } from "../context/AuthContext";
 import { formatearFechaCalendario, formatearFechaHora, hoyLocal } from "../utils/fechas";
 
 const ESTADOS_EVALUACION = ["Pendiente", "En proceso", "Finalizada"];
+const ESTADOS_CORREO = { simulada: "Simulado", pendiente: "Pendiente", enviada: "Enviado al proveedor", fallida: "Fallido" };
+const TIPOS_CORREO = { postulacion: "Confirmación de postulación", asignacion: "Asignación de evaluador" };
 // Mismos colores que las columnas del panel y el dashboard.
 const COLOR_ESTADO = { Pendiente: "warning", "En proceso": "primary", Finalizada: "success" };
 
@@ -325,6 +328,7 @@ export default function SolicitudDetalle() {
               <div className="list-group-item">
                 <dt className="small text-secondary fw-normal">Fecha y hora de evaluación</dt>
                 <dd className="mb-0">
+                  {(!solicitud.calendarioEntrevista || finalizada) && <>
                   {solicitud.fechaEvaluacion ? (
                     formatearFechaHora(solicitud.fechaEvaluacion)
                   ) : (
@@ -338,6 +342,15 @@ export default function SolicitudDetalle() {
                     >
                       {solicitud.fechaEvaluacion ? "Cambiar fecha" : "Programar fecha"}
                     </button>
+                  )}
+                  </>}
+                  {solicitud.calendarioEntrevista && (
+                    <AgendaEntrevista key={id} id={id} agenda={{ ...solicitud.calendarioEntrevista, fechaEvaluacion: solicitud.fechaEvaluacion }}
+                      cargo={solicitud.cargo} usuario={usuario?.nombre} evaluador={solicitud.profesionalResponsable?.nombre} soloEstado={finalizada}
+                      puedeGestionar={puedeGestionarSolicitud && !finalizada}
+                      onActualizar={(calendarioEntrevista) => setSolicitud((anterior) => anterior?._id === id ? {
+                        ...anterior, calendarioEntrevista, fechaEvaluacion: calendarioEntrevista.fechaEvaluacion,
+                      } : anterior)} />
                   )}
                 </dd>
               </div>
@@ -433,6 +446,18 @@ export default function SolicitudDetalle() {
                   {solicitud.observaciones || "-"}
                 </dd>
               </div>
+              {solicitud.notificacionesEmail?.length > 0 && (
+                <div className="list-group-item">
+                  <dt className="small text-secondary fw-normal">Notificaciones por correo</dt>
+                  <dd className="mb-0">
+                    <ul className="list-unstyled mb-0">
+                      {solicitud.notificacionesEmail.map(({ tipo, estado }) => (
+                        <li key={tipo}>{TIPOS_CORREO[tipo]}: {ESTADOS_CORREO[estado]}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
 

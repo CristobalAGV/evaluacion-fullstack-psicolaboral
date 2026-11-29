@@ -23,6 +23,13 @@ Las ofertas pueden incluir criterios excluyentes y deseables, además de los req
 - [Guía EA3 de arquitectura, ejecución, pruebas, despliegue y demostración](docs/guia-ea3.md)
 - [Swagger UI local](http://localhost:4000/api/docs)
 - [Reglas de cierre y correcciones administrativas](docs/guia-ea3.md#solicitudes-finalizadas)
+- [Notificaciones de postulación y asignación en simulación](docs/guia-ea3.md#notificaciones-por-correo)
+- [Prueba técnica aislada de Resend](docs/guia-ea3.md#prueba-técnica-de-resend)
+- [Agenda de entrevistas y Google Calendar en simulación](docs/guia-ea3.md#agenda-de-entrevistas)
+
+Desde una solicitud activa, analista y administrador pueden revisar y confirmar el horario. La agenda registra el evento simulado y el aviso simulado al evaluador asignado. Las correcciones de horario conservan un mismo evento y la cancelación mantiene su registro histórico.
+- [OAuth local de Google Calendar](docs/guia-ea3.md#autorización-oauth-local)
+- [Ensayo local de un único evento de Google Calendar](docs/guia-ea3.md#prueba-controlada-de-google-calendar)
 
 Las capturas y las referencias a EP2 más abajo son antecedentes históricos del proyecto.
 
