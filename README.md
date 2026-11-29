@@ -14,6 +14,8 @@ candidato. Este MVP propone centralizar esa información en un solo lugar.
 
 ## EA3 · Ofertas, postulaciones y evaluación
 
+EA3 está implementada y publicada. La interfaz usa Vercel, la API Express usa Render y los datos persisten en MongoDB Atlas. Consulta los [enlaces de acceso](#despliegue).
+
 El portal **/ofertas** permite buscar vacantes publicadas y postular con un CV ficticio. En **Gestionar ofertas**, un administrador o analista puede crear, editar, publicar, despublicar y archivar vacantes. Cada postulación genera una solicitud pendiente en el Panel y guarda su CV privado en MongoDB. El evaluador asignado puede registrar la evaluación y solicitar preguntas orientativas a Gemini.
 
 La ficha profesional presenta objetivo, funciones y perfil requerido. El portal filtra por área, familia, región y modalidad. Para preparar la presentación, en **Nueva oferta → Cargar ejemplo ficticio** hay cuatro vacantes editables que puedes guardar y publicar.
@@ -21,15 +23,22 @@ La ficha profesional presenta objetivo, funciones y perfil requerido. El portal 
 Las ofertas pueden incluir criterios excluyentes y deseables, además de los requisitos narrativos. La postulación recoge antecedentes declarados y guarda una preselección reproducible. El panel permite filtrar por resultado y ordenar por porcentaje dentro de cada columna. Un analista o administrador registra el motivo para continuar cuando hay requisitos incumplidos o información pendiente. La IA se solicita posteriormente y la decisión final queda a cargo de una persona. [Flujo y cálculo de la preselección](docs/guia-ea3.md#preselección-objetiva).
 
 - [Guía EA3 de arquitectura, ejecución, pruebas, despliegue y demostración](docs/guia-ea3.md)
+- [Manual de usuario EA3](docs/manual-usuario-ea3.md)
+- [Documento técnico EA3](docs/documento-tecnico-ea3.md)
+- [Informe de pruebas y cobertura](docs/cobertura-testing.md)
+- [Inventario de evidencias académicas](docs/evidencias-pendientes-ea3.md)
+- [Matriz de cumplimiento de la rúbrica](docs/matriz-cumplimiento-rubrica-ea3.md)
+- [Plan de presentación de 30 minutos](docs/plan-presentacion-ea3.md)
 - [Swagger UI local](http://localhost:4000/api/docs)
 - [Reglas de cierre y correcciones administrativas](docs/guia-ea3.md#solicitudes-finalizadas)
 - [Notificaciones de postulación y asignación en simulación](docs/guia-ea3.md#notificaciones-por-correo)
 - [Prueba técnica aislada de Resend](docs/guia-ea3.md#prueba-técnica-de-resend)
 - [Agenda de entrevistas y Google Calendar en simulación](docs/guia-ea3.md#agenda-de-entrevistas)
 
-Desde una solicitud activa, analista y administrador pueden revisar y confirmar el horario. La agenda registra el evento simulado y el aviso simulado al evaluador asignado. Las correcciones de horario conservan un mismo evento y la cancelación mantiene su registro histórico.
 - [OAuth local de Google Calendar](docs/guia-ea3.md#autorización-oauth-local)
 - [Ensayo local de un único evento de Google Calendar](docs/guia-ea3.md#prueba-controlada-de-google-calendar)
+
+Desde una solicitud activa, analista y administrador pueden revisar y confirmar el horario. La agenda registra el evento simulado y el aviso simulado al evaluador asignado. La reprogramación conserva el evento y la cancelación mantiene su registro histórico. Una consulta exitosa muestra **Estado del calendario actualizado.** Las solicitudes finalizadas conservan solo la consulta de agenda. Para cambiar una fecha en una solicitud activa, usa la agenda del detalle.
 
 Las capturas y las referencias a EP2 más abajo son antecedentes históricos del proyecto.
 
@@ -94,7 +103,7 @@ demostración.
 > `https://evaluacion-fullstack-psicolaboral.onrender.com/api/health`,
 > que responde `{"estado":"ok"}` cuando el backend ya está despierto.
 
-## Estado del avance
+## Estado histórico del avance · EP2
 
 Estado local revisado al 2 de noviembre de 2026, organizado por hitos de entrega.
 El despliegue final no se realizó durante este cierre.
@@ -661,7 +670,7 @@ Sin token. Con rate limiting (ver *Postulación pública*).
 ### Requisitos previos
 
 - **Node.js 22.12 o superior** (probado con Node 24) y npm
-- Una base de datos MongoDB: una instancia local o una gratuita en **MongoDB Atlas**
+- Para ejecutar EA3 de forma interactiva, una base MongoDB aislada con soporte de transacciones, por ejemplo un replica set local.
 
 > Si usas MongoDB Atlas, recuerda agregar tu IP en **Network Access**; de lo
 > contrario la conexión será rechazada.
@@ -677,7 +686,7 @@ cd evaluacion-fullstack-psicolaboral
 
 ```bash
 cd backend
-npm install
+npm ci
 cp .env.example .env    # luego edita el .env con tus valores
 npm run dev             # queda escuchando en http://localhost:4000
 ```
@@ -698,7 +707,7 @@ En otra terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 cp .env.example .env    # ajusta la URL si tu backend no está en el puerto 4000
 npm run dev             # queda disponible en http://localhost:5173
 ```
@@ -710,6 +719,8 @@ Variables de entorno (`frontend/.env`):
 | `VITE_API_URL` | URL base de la API, **incluyendo el sufijo `/api`**. En local: `http://localhost:4000/api`. |
 
 ### 4. Cargar los datos iniciales
+
+Ejecuta los scripts únicamente con una base local descartable y comprueba el destino antes de arrancar el backend o cargar datos. Para probar la agenda con datos ficticios sin configurar Atlas, usa la [demo aislada](docs/guia-ea3.md#agenda-de-entrevistas).
 
 Con el backend configurado, carga las familias de cargo, genera las plantillas
 y crea las cuentas de demostración:
@@ -776,6 +787,10 @@ Kanban del analista con la etiqueta "Postulación pública".
 | `npm run test:cobertura` | Corre las pruebas y genera el reporte de cobertura en `frontend/coverage/`. |
 
 ## Pruebas
+
+Para EA3, sigue los [comandos reproducibles de PowerShell](docs/cobertura-testing.md#reproducir-ea3-en-windows-powershell). Las suites ejecutan el backend con MongoDB efímero y proveedores simulados. El informe HTML del frontend queda en `frontend/coverage/index.html` y el backend muestra su informe nativo en consola.
+
+### Referencia histórica · EP2
 
 Resultados ejecutados en este proyecto real el 2 de noviembre de 2026:
 
