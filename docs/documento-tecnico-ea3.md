@@ -88,3 +88,10 @@ Evidencia pública de lectura del 29 de noviembre de 2026. [Login en Vercel](cap
 Backend usa `node:test`, Express en loopback, MongoDB efímero y proveedores simulados. Frontend usa Vitest, React Testing Library y `user-event`. El [informe de pruebas](cobertura-testing.md) documenta cobertura por capa, comandos y límites.
 
 La autorización de expedientes y el guardado transaccional sostienen la trazabilidad del flujo. Los JWT se guardan en `localStorage`, por lo que la seguridad del origen frontend importa. Los servicios remotos pueden tener latencia, límites o fallos. La auditoría no valida la configuración alojada. El [inventario de evidencias](evidencias-pendientes-ea3.md) separa las pruebas locales de las lecturas públicas y las evidencias pendientes para la entrega.
+
+
+## Presentacion integrada AquaChile Talent
+
+React conserva los servicios Axios y contratos REST existentes. La interfaz organiza rutas publicas y protegidas. JWT, permisos, persistencia, almacenamiento privado y validaciones permanecen en los servicios originales. El backend no se modifico durante la integracion.
+
+La validacion local se documenta en validacion-final-ui-talent-ea3.md. Gemini real sigue sin acreditacion. Calendar y Resend se probaron en simulacion. La version desplegada no se confirmo.

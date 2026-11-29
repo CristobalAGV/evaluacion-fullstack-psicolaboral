@@ -174,3 +174,10 @@ Los archivos `.env` reales se excluyen de Git. Usa un secreto JWT propio por ent
 | `src/utils/fechas.js` | 100 % | 100 % | 100 % | 100 % |
 | `src/utils/filtrosPanel.js` | 100 % | 100 % | 100 % | 100 % |
 | `src/utils/mensajeErrorIa.js` | 100 % | 100 % | 100 % | 100 % |
+
+
+## Revalidacion posterior: AquaChile Talent
+
+El 29 de noviembre de 2026 se repitieron las suites en una copia local aislada cotejada por SHA-256. Frontend: 373/373, 23 archivos, 97.23 % de lineas (1161/1194), 95.45 % de sentencias, 90.27 % de ramas y 96.17 % de funciones. Backend: 102/102, 93.54 % de lineas, 82.88 % de ramas y 96.08 % de funciones. Ambas capas superan el minimo de 85 % de lineas.
+
+La demostracion integrada uso Express local, MongoDB efimero, datos ficticios y simuladores locales. Estas cifras no acreditan Gemini real ni el despliegue. Vease docs/validacion-final-ui-talent-ea3.md.

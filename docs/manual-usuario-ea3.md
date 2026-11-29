@@ -86,3 +86,10 @@ La [cancelación simulada](capturas/agenda/cancelada-390.png) corresponde a la d
 - **Preselección** · Comparación de los antecedentes declarados con requisitos de la oferta.
 - **Simulación** · Registro interno de un evento o aviso sin comunicación al proveedor.
 - **Apoyo IA** · Propuesta orientativa que requiere revisión profesional.
+
+
+## Interfaz AquaChile Talent
+
+La interfaz integrada usa navegacion lateral para el area privada y navegacion publica para las ofertas. El dashboard limita los accesos de gestion segun rol. Las tarjetas permiten abrir el detalle o comenzar una postulacion.
+
+En la solicitud, el selector contextual permite recorrer resumen, preseleccion, documentos, agenda, Preguntas IA y evaluaciones autorizadas. La IA es apoyo y requiere revision humana. Agenda, correo y Calendar pueden aparecer simulados. Las capturas EA3 originales se conservan como evidencia historica.

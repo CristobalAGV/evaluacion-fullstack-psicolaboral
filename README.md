@@ -886,3 +886,10 @@ docs/             Capturas, guía de git y documentación de pruebas
 Además existe el tag `v1.0-mvp`, que marca el MVP terminado para poder volver a él si algo se rompe más adelante.
 
 Para ver, cambiar y subir ramas, o volver al tag, consulta la [guía rápida de git](docs/guia-git.md).
+
+
+## Interfaz AquaChile Talent y validacion de cierre
+
+La version local integrada usa la identidad AquaChile Talent, navegacion contextual del expediente y accesos administrativos condicionados por rol. Se conservan API REST, Axios, JWT y reglas de negocio.
+
+Validacion aislada: frontend 373/373 pruebas y 97.23 % de cobertura de lineas; backend 102/102 y 93.54 %. Gemini, Calendar y Resend se simularon. Estas cifras no acreditan generacion real de Gemini ni la version desplegada. Consulta docs/validacion-final-ui-talent-ea3.md.
