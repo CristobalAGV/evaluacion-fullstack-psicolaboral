@@ -2,11 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { obtenerInforme, generarInforme, guardarInforme } from "../services/informeService";
 import { mensajeErrorIa } from "../utils/mensajeErrorIa";
 import EvaluacionIa from "./EvaluacionIa";
+import Icono from "./ui/Icono";
 
 function AvisoIa({ guardado = false }) {
   return (
-    <div className="alert alert-warning mb-0" role="note">
-      <p className="fw-semibold mb-1">{guardado ? "Revisión y responsabilidad profesional" : "⚠️ Borrador generado por inteligencia artificial"}</p>
+    <div className={`alert ${guardado ? "alert-info" : "alert-warning"} mb-0 aviso-ia`} role="note">
+      <Icono nombre={guardado ? "persona" : "alerta"} tamano={20} className="aviso-ia-icono" />
+      <div>
+      <p className="fw-semibold mb-1">{guardado ? "Revisión y responsabilidad profesional" : "Borrador generado por inteligencia artificial"}</p>
       <p className="small mb-0">
         {guardado ? "Guardar registra el contenido en el sistema. La revisión y validación del informe son responsabilidad del profesional evaluador." : <>Este texto es una <strong>propuesta inicial</strong> y puede contener errores, omisiones o
         interpretaciones incorrectas de los apuntes. <strong>Debe ser revisado, corregido y validado
@@ -14,6 +17,7 @@ function AvisoIa({ guardado = false }) {
         incide en la decisión de contratación de una persona: la responsabilidad del contenido final
         es siempre del profesional, no del sistema.</>}
       </p>
+      </div>
     </div>
   );
 }

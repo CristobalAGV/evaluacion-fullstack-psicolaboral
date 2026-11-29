@@ -66,7 +66,8 @@ export default function PreseleccionDetalle({ id, resultado, permiteRecalcular, 
               <span className={`badge text-bg-${estado.color}`}>{estado.nombre}</span>
               <strong>{resultado.porcentajeCoincidencia}% coincidencia</strong>
             </p>
-            <div className="row">
+            <progress className="match-level" max="100" value={resultado.porcentajeCoincidencia} aria-label="Coincidencia con requisitos" />
+            <div className="criteria-grid row">
               {grupos.map(([campo, titulo]) => (
                 <div key={campo} className="col-md-4">
                   <h3 className="h6">{titulo}</h3>

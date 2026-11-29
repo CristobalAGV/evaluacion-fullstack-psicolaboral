@@ -58,7 +58,7 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
     }
   }
 
-  return <div className="d-grid gap-2" aria-busy={ocupado}>
+  return <div className={`agenda-content d-grid gap-2 ${agenda.estadoEntrevista || ""}`} aria-busy={ocupado}>
     {!soloEstado && (
       <div>
         <p className="mb-1">{fecha ? `${fecha} · America/Santiago · ${agenda.duracion} min` : "Entrevista sin programar"}</p>

@@ -13,7 +13,7 @@ export default function PreguntasEntrevista({ id }) {
     }
   }
 
-  return <section className="card shadow-sm mb-3">
+  return <section id="preguntas-ia" className="card ai-questions shadow-sm mb-3">
     <div className="card-body">
       <h2 className="h5">Preguntas para entrevista con IA</h2>
       <p>Estas preguntas ayudan a comprobar antecedentes laborales durante la entrevista. Las respuestas deben ser verificadas por el evaluador y no modifican automáticamente la preselección. La decisión de selección es humana.</p>

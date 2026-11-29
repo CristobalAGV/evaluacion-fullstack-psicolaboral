@@ -168,8 +168,8 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
     : guardada ? "Volver a generar evaluación" : "Generar evaluación con IA";
 
   return (
-    <section className="card border-primary-subtle">
-      <div className="card-header bg-primary-subtle">
+    <section className="card ai-evaluation border-primary-subtle">
+      <div className="card-header ai-header">
         <h4 className="h6 fw-semibold mb-0">Evaluación de apoyo con IA</h4>
       </div>
       <div className="card-body d-flex flex-column gap-3">

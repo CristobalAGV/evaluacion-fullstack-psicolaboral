@@ -285,11 +285,21 @@ export default function SolicitudDetalle() {
   const cvArchivo = solicitud.cvPostulacion ?? (solicitud.oferta ? null : solicitud.candidato?.cvArchivoId);
   const informeArchivo = solicitud.oferta ? solicitud.informePostulacion : solicitud.candidato?.informeArchivoId;
 
+  const secciones = [
+    ["resumen", "Resumen"],
+    ...(solicitud.oferta || solicitud.preseleccion ? [["titulo-preseleccion", "Preselección"]] : []),
+    ...(puedeSubirInforme ? [["documentos", "Documentos privados"]] : []),
+    ["agenda", "Agenda de entrevista"],
+    ...(IA_HABILITADA && puedeUsarIa ? [["preguntas-ia", "Preguntas IA"]] : []),
+    ...(IA_HABILITADA ? [["informe", "Informe y apoyo IA"]] : []),
+    ["evaluaciones", "Evaluaciones humanas"],
+  ];
+
   return (
     <div>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div className="case-heading d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div className="d-flex flex-wrap align-items-center gap-2">
-          <h1 className="h3 mb-0">{solicitud.candidato?.nombre}</h1>
+          <p className="kicker w-100 mb-0">Expediente de candidato</p><h1 className="h3 mb-0">{solicitud.candidato?.nombre}</h1>
           {esPostulacionPublica(solicitud) && <EtiquetaPostulacionPublica />}
           <InsigniaEstado estado={solicitud.estado} />
           {solicitud.estado === "Finalizada" && <InsigniaResultado resultado={solicitud.resultado} />}
@@ -297,16 +307,24 @@ export default function SolicitudDetalle() {
         <Link to="/panel" className="btn btn-outline-secondary btn-sm">
           ← Volver al panel
         </Link>
+        <select className="case-jump form-select" aria-label="Ir a una sección del expediente" value=""
+          onChange={e => { if (e.target.value) window.location.hash = e.target.value; }}>
+          <option value="">Ir a una sección…</option>
+          {secciones.map(([ancla, titulo]) => <option key={ancla} value={ancla}>{titulo}</option>)}
+        </select>
       </div>
 
-      <div className="row g-3">
-        {/* En móvil va primero (datos y archivos); en escritorio queda a la derecha. */}
-        <div className="col-12 col-lg-4 order-lg-2 d-flex flex-column gap-3">
-          <section className="card shadow-sm">
+      <div className="case-layout">
+        <nav className="case-index" aria-label="Secciones del expediente">
+          <span className="kicker">En este expediente</span>
+          {secciones.map(([ancla, titulo]) => <a key={ancla} href={`#${ancla}`}>{titulo}</a>)}
+        </nav>
+        <div className="case-sections">
+          <section id="resumen" className="card shadow-sm">
             <div className="card-header">
               <h2 className="h6 fw-semibold mb-0">Datos de la solicitud</h2>
             </div>
-            <dl className="list-group list-group-flush mb-0">
+            <dl className="case-facts list-group list-group-flush mb-0">
               <div className="list-group-item">
                 <dt className="small text-secondary fw-normal">Correo del candidato</dt>
                 <dd className="mb-0 text-break">{solicitud.candidato?.correo}</dd>
@@ -324,26 +342,6 @@ export default function SolicitudDetalle() {
               <div className="list-group-item">
                 <dt className="small text-secondary fw-normal">Familia de cargo</dt>
                 <dd className="mb-0">{solicitud.familiaDeCargo?.nombre}</dd>
-              </div>
-              <div className="list-group-item">
-                <dt className="small text-secondary fw-normal">Fecha y hora de evaluación</dt>
-                <dd className="mb-0">
-                  {(!solicitud.calendarioEntrevista || finalizada) && <>
-                  {solicitud.fechaEvaluacion ? (
-                    formatearFechaHora(solicitud.fechaEvaluacion)
-                  ) : (
-                    <span className="text-secondary">Sin programar</span>
-                  )}{" "}
-                  </>}
-                  {solicitud.calendarioEntrevista && (
-                    <AgendaEntrevista key={id} id={id} agenda={{ ...solicitud.calendarioEntrevista, fechaEvaluacion: solicitud.fechaEvaluacion }}
-                      cargo={solicitud.cargo} usuario={usuario?.nombre} evaluador={solicitud.profesionalResponsable?.nombre} soloEstado={finalizada}
-                      puedeGestionar={puedeGestionarSolicitud && !finalizada}
-                      onActualizar={(calendarioEntrevista) => setSolicitud((anterior) => anterior?._id === id ? {
-                        ...anterior, calendarioEntrevista, fechaEvaluacion: calendarioEntrevista.fechaEvaluacion,
-                      } : anterior)} />
-                  )}
-                </dd>
               </div>
               <div className="list-group-item">
                 <dt className="small text-secondary fw-normal">Profesional responsable</dt>
@@ -449,10 +447,30 @@ export default function SolicitudDetalle() {
                   </dd>
                 </div>
               )}
+              <div id="agenda" className="list-group-item agenda-block">
+                <dt className="small text-secondary fw-normal">Fecha y hora de evaluación</dt>
+                <dd className="mb-0">
+                  {(!solicitud.calendarioEntrevista || finalizada) && <>
+                  {solicitud.fechaEvaluacion ? (
+                    formatearFechaHora(solicitud.fechaEvaluacion)
+                  ) : (
+                    <span className="text-secondary">Sin programar</span>
+                  )}{" "}
+                  </>}
+                  {solicitud.calendarioEntrevista && (
+                    <AgendaEntrevista key={id} id={id} agenda={{ ...solicitud.calendarioEntrevista, fechaEvaluacion: solicitud.fechaEvaluacion }}
+                      cargo={solicitud.cargo} usuario={usuario?.nombre} evaluador={solicitud.profesionalResponsable?.nombre} soloEstado={finalizada}
+                      puedeGestionar={puedeGestionarSolicitud && !finalizada}
+                      onActualizar={(calendarioEntrevista) => setSolicitud((anterior) => anterior?._id === id ? {
+                        ...anterior, calendarioEntrevista, fechaEvaluacion: calendarioEntrevista.fechaEvaluacion,
+                      } : anterior)} />
+                  )}
+                </dd>
+              </div>
             </dl>
           </section>
 
-          {puedeSubirInforme && <section className="card shadow-sm">
+          {puedeSubirInforme && <section id="documentos" className="card shadow-sm">
             <div className="card-header">
               <h2 className="h6 fw-semibold mb-0">Expediente del postulante</h2>
             </div>
@@ -478,12 +496,9 @@ export default function SolicitudDetalle() {
               />
             </div>
           </section>}
-        </div>
-
-        <div className="col-12 col-lg-8 order-lg-1 d-flex flex-column gap-3">
           {finalizada && (
             <p className="small text-secondary border rounded px-3 py-2 mb-0">
-              Proceso finalizado. La evaluación y sus antecedentes se muestran en modo de solo lectura.
+              Proceso finalizado. La agenda, la preselección y las evaluaciones están cerradas para cambios. Puedes consultar los antecedentes. Las acciones sobre el resultado final, la asignación y los documentos dependen de tus permisos.
             </p>
           )}
           {(solicitud.oferta || solicitud.preseleccion) && (
@@ -497,11 +512,12 @@ export default function SolicitudDetalle() {
             />
           )}
           {IA_HABILITADA && puedeUsarIa && <PreguntasEntrevista id={id} key={id} />}
-          {IA_HABILITADA && <section className="card shadow-sm">
+          {IA_HABILITADA && <section id="informe" className="card shadow-sm">
             <div className="card-header">
               <h2 className="h6 fw-semibold mb-0">Informe psicolaboral</h2>
             </div>
             <div className="card-body">
+              <p className="ai-notice">La IA es una herramienta de apoyo. La contratación o el descarte requiere una decisión humana.</p>
               <InformePsicolaboral
                 solicitudId={id}
                 puedeEditar={puedeUsarIa}
@@ -513,7 +529,7 @@ export default function SolicitudDetalle() {
             </div>
           </section>}
 
-          <section className="card shadow-sm">
+          <section id="evaluaciones" className="card shadow-sm">
             <div className="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
               <h2 className="h6 fw-semibold mb-0">Evaluaciones del evaluador</h2>
               {puedeGestionarEvaluaciones && !creandoEvaluacion && (

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { descargarArchivo, mensajeDeErrorDescarga } from "../services/archivoService";
+import Icono from "./ui/Icono";
 
 // Fila con un archivo del candidato y su botón de descarga (con token).
 // archivo: metadatos poblados ({ _id, nombreOriginal }) o solo el id.
@@ -27,10 +28,11 @@ export default function ArchivoDescargable({
   }
 
   return (
-    <div className="border rounded px-3 py-2">
+    <div className="border rounded px-3 py-2 archivo-descargable">
       <div className="d-flex align-items-center justify-content-between gap-3">
-        <div className="overflow-hidden">
-          <span className="small">{etiqueta}</span>
+        <span className="archivo-icono" aria-hidden="true"><Icono nombre="documento" tamano={18} /></span>
+        <div className="overflow-hidden flex-grow-1">
+          <span className="small fw-bold">{etiqueta}</span>
           {nombre && <p className="small text-secondary text-truncate mb-0">{nombre}</p>}
         </div>
         {archivoId || descargar ? (
@@ -40,6 +42,7 @@ export default function ArchivoDescargable({
             disabled={descargando}
             className="btn btn-outline-primary btn-sm flex-shrink-0"
           >
+            {descargando ? <span className="spinner-border spinner-border-sm" aria-hidden="true" /> : <Icono nombre="descargar" tamano={15} />}
             {descargando ? "Descargando..." : textoDescarga}
           </button>
         ) : rutaAntigua ? (

@@ -34,7 +34,7 @@ export default function ExpedientePostulante({ solicitudId, puedeGestionar, onCv
   }
 
   if (error) return <p role="alert" className="alert alert-warning mb-0">{error}</p>;
-  if (!expediente) return <p role="status" className="text-secondary mb-0">Cargando expediente…</p>;
+  if (!expediente) return <p role="status" className="text-secondary mb-0 d-flex align-items-center gap-2"><span className="spinner-border spinner-border-sm" aria-hidden="true" />Cargando expediente…</p>;
 
   const { candidato, carpeta, familia, oferta, documentos, estado } = expediente;
   const campos = {
@@ -54,10 +54,10 @@ export default function ExpedientePostulante({ solicitudId, puedeGestionar, onCv
         Este expediente agrupa los documentos asociados al proceso del postulante. Los archivos del postulante se almacenan de forma privada y solo pueden ser consultados por usuarios autorizados.
       </p>
       {candidato?.nombre && <p className="fw-semibold mb-0">{candidato.nombre}</p>}
-      <dl className="small mb-0">
+      <dl className="small mb-0 datos-expediente">
         {Object.entries(campos).filter(([, valor]) => valor).map(([etiqueta, valor]) => (
           <div key={etiqueta} className="mb-2">
-            <dt className="text-body-secondary">{etiqueta}</dt>
+            <dt className="text-body-secondary dato-etiqueta">{etiqueta}</dt>
             <dd className="text-break mb-0">{valor}</dd>
           </div>
         ))}
