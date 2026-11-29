@@ -264,7 +264,7 @@ describe("fecha de evaluación en crear y actualizar solicitud", () => {
     profesionalResponsable: new mongoose.Types.ObjectId().toString(),
   };
 
-  test("PUT preserva fecha omitida, resultado, mensaje y archivos; vacío/null quitan solo la fecha", async (t) => {
+  test("PUT conserva la fecha omitida o idéntica y bloquea cambios de agenda en una solicitud cerrada", async (t) => {
     const fecha = new Date("2026-11-05T13:30:12.345Z");
     const candidato = {
       cvArchivoId: "cv-actual", informeArchivoId: "informe-actual",
@@ -275,11 +275,12 @@ describe("fecha de evaluación en crear y actualizar solicitud", () => {
     t.mock.method(Usuario, "findById", async () => ({ rol: "evaluador" }));
     const solicitud = solicitudFalsa({ fechaEvaluacion: fecha, estado: "Finalizada", resultado: "Aprobada", mensajeAdicional: "Hola\nEquipo", cvUrl: "cv-antiguo", profesionalResponsable: cuerpoBase.profesionalResponsable });
     await conSolicitud(solicitud, async () => {
-      for (const extra of [{}, { fechaEvaluacion: "" }, { fechaEvaluacion: null }]) {
+      for (const [extra, codigo] of [[{}, 200], [{ fechaEvaluacion: fecha.toISOString() }, 200],
+        [{ fechaEvaluacion: "" }, 409], [{ fechaEvaluacion: null }, 409], [{ fechaEvaluacion: "2026-11-06T13:30:00Z" }, 409]]) {
         const respuesta = respuestaFalsa();
         await actualizarSolicitud({ params: { id: "s1" }, body: { ...cuerpoBase, ...extra } }, respuesta);
-        assert.equal(respuesta.estado, 200);
-        assert.equal(solicitud.fechaEvaluacion, "fechaEvaluacion" in extra ? null : fecha);
+        assert.equal(respuesta.estado, codigo);
+        assert.equal(solicitud.fechaEvaluacion, fecha);
         assert.equal(solicitud.resultado, "Aprobada");
         assert.equal(solicitud.mensajeAdicional, "Hola\nEquipo");
         assert.equal(solicitud.cvUrl, "cv-antiguo");
@@ -287,6 +288,12 @@ describe("fecha de evaluación en crear y actualizar solicitud", () => {
         assert.equal(candidato.informeArchivoId, "informe-actual");
       }
     });
+  });
+
+  test("crear con fecha responde 409 antes de acceder a la base", async () => {
+    const respuesta = respuestaFalsa();
+    await crearSolicitud({ body: { ...cuerpoBase, fechaEvaluacion: "2027-11-05T13:30:00Z" } }, respuesta);
+    assert.equal(respuesta.estado, 409);
   });
 
   test("crear con una fecha inválida responde 400 antes de tocar la base de datos", async () => {

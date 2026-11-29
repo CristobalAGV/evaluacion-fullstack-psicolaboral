@@ -19,6 +19,7 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
   const [duracion, setDuracion] = useState(60);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
+  const [consultaExitosa, setConsultaExitosa] = useState(false);
   const enCurso = useRef(false);
   const campoFecha = useRef(null);
   const revision = useRef(null);
@@ -35,18 +36,22 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
     else if (edicion) campoFecha.current?.focus();
   }, [confirmar, edicion]);
 
-  async function ejecutar(peticion) {
+  async function ejecutar(peticion, esConsulta = false) {
     if (enCurso.current) return;
     enCurso.current = true;
     setOcupado(true);
     setError("");
+    setConsultaExitosa(false);
     try {
       const { data } = await peticion();
       onActualizar(data);
+      setConsultaExitosa(esConsulta);
       setEdicion(false);
       setConfirmar(false);
     } catch (err) {
-      setError(err.response?.data?.mensaje || "No se pudo actualizar o consultar la agenda.");
+      setError(err.response?.data?.mensaje || (esConsulta
+        ? "No se pudo consultar el estado del calendario."
+        : "No se pudo actualizar la agenda."));
     } finally {
       enCurso.current = false;
       setOcupado(false);
@@ -67,9 +72,10 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
     {estado && <div>
       <span className="badge text-bg-secondary">{estados[estado]}</span>
       {estado === "simulado" && <p className="small text-secondary mb-0">El evento se registró en AquaChile EA3, pero todavía no fue creado en Google Calendar.</p>}
-      {estado === "pendiente" && <p className="small text-secondary mb-0">Cambió la programación local. Actualiza el evento para reflejarla.</p>}
+      {estado === "pendiente" && <p className="small text-secondary mb-0">El evento está pendiente de actualización.{puedeGestionar && " Usa Actualizar evento para reflejar la programación vigente."}</p>}
     </div>}
     {error && <p role="alert" className="alert alert-danger py-1 mb-0">{error}</p>}
+    {consultaExitosa && <p role="status" className="alert alert-success py-1 mb-0">Estado del calendario actualizado.</p>}
     {ocupado && <p role="status" className="small mb-0">Procesando agenda…</p>}
     {!edicion && !confirmar && <div className="d-flex gap-2 flex-wrap">
       {puedeGestionar && (
@@ -86,7 +92,7 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
       {puedeGestionar && (fecha || estado === "pendiente") && <button type="button" className="btn btn-outline-secondary btn-sm" disabled={ocupado}
         onClick={() => setConfirmar("cancelar")}>Cancelar programación</button>}
       <button type="button" className="btn btn-link btn-sm px-0" disabled={ocupado}
-        onClick={() => ejecutar(() => api.get(ruta))}>Consultar estado del calendario</button>
+        onClick={() => ejecutar(() => api.get(ruta), true)}>Consultar estado del calendario</button>
     </div>}
     {puedeGestionar && edicion && !confirmar && <form className="row g-2" onSubmit={(e) => {
       e.preventDefault();

@@ -26,7 +26,6 @@ import {
 // Instante fijo en la hora local de quien corre las pruebas: así no dependen de la zona horaria.
 const FECHA_LOCAL = new Date(2026, 10, 5, 10, 30);
 const FECHA_ISO = FECHA_LOCAL.toISOString();
-const OTRA_FECHA_ISO = new Date(2026, 10, 20, 9, 15).toISOString();
 
 describe("utils/fechas: fecha y hora de evaluación", () => {
   it("rechaza días inexistentes en vez de moverlos a otro mes", () => {
@@ -247,7 +246,6 @@ describe("SolicitudFormulario: fecha y hora de evaluación", () => {
   const FAMILIAS = [{ _id: "fam-operaciones", nombre: "Operaciones" }];
   const EVALUADORES = [{ _id: "u-eva", nombre: "Eva Evaluadora" }];
   const DATOS_BASE = { "/familias": FAMILIAS, "/usuarios": EVALUADORES };
-  const ETIQUETA = "Fecha y hora de evaluación (opcional)";
 
   const SOLICITUD = {
     _id: "s1",
@@ -264,71 +262,19 @@ describe("SolicitudFormulario: fecha y hora de evaluación", () => {
     await screen.findByRole("heading", { name: solicitud ? "Editar solicitud" : "Nueva solicitud" });
   }
 
-  const campo = () => screen.getByLabelText(ETIQUETA);
-
-  it("es un campo datetime-local opcional con ayuda sobre la hora local", async () => {
-    await abrir(SOLICITUD);
-
-    expect(campo().type).toBe("datetime-local");
-    expect(campo().required).toBe(false);
-    expect(screen.getByText(/Hora local/)).toBeTruthy();
-  });
-
-  it("al editar precarga la fecha guardada en hora local", async () => {
-    await abrir(SOLICITUD);
-
-    expect(campo().value).toBe("2026-11-05T10:30");
-  });
-
-  it("una solicitud antigua, sin fecha, muestra el campo vacío", async () => {
-    await abrir({ ...SOLICITUD, fechaEvaluacion: undefined });
-
-    expect(campo().value).toBe("");
-  });
-
-  it("al guardar un cambio de fecha envía el nuevo instante", async () => {
+  it("guarda cambios de la ficha sin reenviar el horario", async () => {
     const put = vi.spyOn(api, "put").mockResolvedValue({ data: SOLICITUD });
     await abrir(SOLICITUD);
-
-    fireEvent.change(campo(), { target: { value: "2026-11-20T09:15" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-
-    await esperarQue(() => put.mock.calls.length === 1, "que se guarde");
-    expect(put.mock.lastCall[1].get("fechaEvaluacion")).toBe(OTRA_FECHA_ISO);
-  });
-
-  it("al vaciar el campo envía texto vacío para quitar la fecha", async () => {
-    const put = vi.spyOn(api, "put").mockResolvedValue({ data: SOLICITUD });
-    await abrir(SOLICITUD);
-
-    fireEvent.change(campo(), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-
-    await esperarQue(() => put.mock.calls.length === 1, "que se guarde");
-    expect(put.mock.lastCall[1].get("fechaEvaluacion")).toBe("");
-  });
-
-  it("al guardar sin tocar la fecha la conserva", async () => {
-    const put = vi.spyOn(api, "put").mockResolvedValue({ data: SOLICITUD });
-    await abrir(SOLICITUD);
-
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-
-    await esperarQue(() => put.mock.calls.length === 1, "que se guarde");
-    expect(put.mock.lastCall[1].get("fechaEvaluacion")).toBe(FECHA_ISO);
-  });
-
-  it("editar otro campo preserva segundos y milisegundos de la fecha original", async () => {
-    const fecha = new Date(2026, 10, 5, 10, 30, 42, 123).toISOString();
-    const put = vi.spyOn(api, "put").mockResolvedValue({ data: SOLICITUD });
-    await abrir({ ...SOLICITUD, fechaEvaluacion: fecha });
+    expect(screen.queryByLabelText(/Fecha y hora de evaluación/)).toBeNull();
+    expect(screen.getByText(/se gestiona desde la agenda/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Nombre del candidato"), { target: { value: "Lucía Actualizada" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     await esperarQue(() => put.mock.calls.length === 1, "que se guarde");
-    expect(put.mock.lastCall[1].get("fechaEvaluacion")).toBe(fecha);
+    expect(put.mock.lastCall[1].get("candidatoNombre")).toBe("Lucía Actualizada");
+    expect(put.mock.lastCall[1].has("fechaEvaluacion")).toBe(false);
   });
 
-  it("al crear una solicitud nueva sin fecha, la envía vacía", async () => {
+  it("al crear una solicitud nueva omite la fecha", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: { _id: "nueva" } });
     await abrir(undefined);
     fireEvent.change(screen.getByLabelText("Nombre del candidato"), { target: { value: "Diego Pérez" } });
@@ -339,31 +285,16 @@ describe("SolicitudFormulario: fecha y hora de evaluación", () => {
     fireEvent.click(screen.getByRole("button", { name: "Crear solicitud" }));
 
     await esperarQue(() => post.mock.calls.length === 1, "que se cree");
-    expect(post.mock.lastCall[1].get("fechaEvaluacion")).toBe("");
+    expect(post.mock.lastCall[1].has("fechaEvaluacion")).toBe(false);
   });
 
-  it("al crear con fecha, la envía como instante", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { _id: "nueva" } });
-    await abrir(undefined);
-    fireEvent.change(screen.getByLabelText("Nombre del candidato"), { target: { value: "Diego Pérez" } });
-    fireEvent.change(screen.getByLabelText("Correo del candidato"), { target: { value: "diego@ejemplo.cl" } });
-    fireEvent.change(screen.getByLabelText("Teléfono del candidato"), { target: { value: "+56 9 1234 5678" } });
-    fireEvent.change(screen.getByLabelText("Cargo"), { target: { value: "Operador de Planta" } });
-    fireEvent.change(campo(), { target: { value: "2026-11-05T10:30" } });
-
-    fireEvent.click(screen.getByRole("button", { name: "Crear solicitud" }));
-
-    await esperarQue(() => post.mock.calls.length === 1, "que se cree");
-    expect(post.mock.lastCall[1].get("fechaEvaluacion")).toBe(FECHA_ISO);
-  });
-
-  it("si el backend rechaza la fecha, muestra su error", async () => {
-    vi.spyOn(api, "put").mockRejectedValue(errorAxios(400, "La fecha y hora de evaluación no es válida"));
+  it("si el backend rechaza la edición de la ficha, muestra su error", async () => {
+    vi.spyOn(api, "put").mockRejectedValue(errorAxios(400, "Datos del candidato inválidos"));
     await abrir(SOLICITUD);
 
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("La fecha y hora de evaluación no es válida");
+    expect((await screen.findByRole("alert")).textContent).toBe("Datos del candidato inválidos");
   });
 });
 
@@ -426,41 +357,10 @@ describe("SolicitudDetalle: fecha de evaluación, resultado final y mensaje adic
       expect(valorDe("Fecha y hora de evaluación").textContent).toContain("Sin programar");
     });
 
-    it.each([
-      ["analista", USUARIOS.analista, true],
-      ["admin", USUARIOS.admin, true],
-      ["evaluador responsable", USUARIOS.evaluador, false],
-      ["evaluador ajeno", EVALUADOR_AJENO, false],
-    ])("%s: %s puede cambiar la fecha", async (_nombre, usuario, puede) => {
-      await abrir(usuario, crearSolicitud({ fechaEvaluacion: FECHA_ISO }));
-
-      expect(screen.queryByRole("button", { name: "Cambiar fecha" }) !== null).toBe(puede);
-    });
-
-    it('sin fecha el botón dice "Programar fecha"', async () => {
-      await abrir(USUARIOS.analista, crearSolicitud());
-
-      expect(screen.getByRole("button", { name: "Programar fecha" })).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Cambiar fecha" })).toBeNull();
-    });
-
-    it("cambiarla abre el formulario con la fecha cargada, guarda con PUT y el detalle se actualiza", async () => {
+    it("una respuesta antigua de la API muestra la fecha en solo lectura", async () => {
       await abrir(USUARIOS.analista, crearSolicitud({ fechaEvaluacion: FECHA_ISO }));
-      const put = vi.spyOn(api, "put").mockResolvedValue({
-        data: crearSolicitud({ fechaEvaluacion: OTRA_FECHA_ISO, analistaId: "sin-poblar" }),
-      });
-
-      fireEvent.click(screen.getByRole("button", { name: "Cambiar fecha" }));
-      await screen.findByRole("heading", { name: "Editar solicitud" });
-      const campo = screen.getByLabelText("Fecha y hora de evaluación (opcional)");
-      expect(campo.value).toBe("2026-11-05T10:30");
-      fireEvent.change(campo, { target: { value: "2026-11-20T09:15" } });
-      fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-
-      await esperarQue(() => screen.queryByRole("dialog") === null, "que se cierre el modal");
-      expect(put.mock.lastCall[0]).toBe("/solicitudes/s1");
-      expect(put.mock.lastCall[1].get("fechaEvaluacion")).toBe(OTRA_FECHA_ISO);
-      expect(valorDe("Fecha y hora de evaluación").textContent).toContain("20-11-2026 09:15");
+      expect(screen.queryByRole("button", { name: "Cambiar fecha" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Programar fecha" })).toBeNull();
     });
   });
 
