@@ -1,6 +1,17 @@
 # AquaChile EA3 · Informe de pruebas y cobertura
 
-## Resultado EA3
+## Validación de instalación limpia — HEAD d4764cb (29 de noviembre de 2026)
+
+Resultados vigentes de la copia aislada del HEAD definitivo:
+
+| Suite | Resultado | Cobertura de líneas | Ramas | Funciones |
+| --- | --- | --- | --- | --- |
+| Frontend · Vitest | 373/373 en 23 archivos | **96,68 %** (1165/1205) | 88,82 % | 94,81 % |
+| Backend · node:test | 102/102 | **93,54 %** | 82,88 % | 96,08 % |
+
+Frontend también pasó lint (dos avisos Fast Refresh conocidos) y build (142 módulos). Backend superó el mínimo de 85 % de líneas. La suite completa incluye `MongoMemoryReplSet`; el binario 8.0.38 se fijó mediante `MONGOMS_SYSTEM_BINARY`, con comprobación de versión activa y descargas automáticas desactivadas. Véase el [complemento de validación backend limpia](validacion-backend-instalacion-limpia-ea3.md) para hash, aislamiento y requisito del helper frontend.
+
+## Resultado EA3 histórico anterior
 
 Medición local del 29 de noviembre de 2026, sobre `0406588`, con Node.js 24.19.0, sin credenciales de producción. El umbral de la rúbrica indicado para EA3 es **85 % de líneas en cada capa**.
 
@@ -37,15 +48,26 @@ El ensayo de un solo evento usa Google simulado y registros temporales. Cubre la
 
 ## Reproducir EA3 en Windows PowerShell
 
-Usa estos comandos desde la raíz del repositorio. Con Node 24 y dependencias por instalar, ejecuta primero `npm.cmd --prefix backend ci` y `npm.cmd --prefix frontend ci`. Para una ejecución sin descarga en tiempo de prueba, prepara el binario de MongoDB en el caché indicado o configura `MONGOMS_SYSTEM_BINARY` con un binario local compatible. Las variables de ejemplo se asignan al proceso de PowerShell.
+Usa estos comandos desde la raíz del repositorio y extrae frontend y backend como carpetas hermanas. La prueba backend de conversión de fechas importa `frontend/src/utils/fechas.js`; el ZIP backend separado no incluye ese helper. En Windows, con Node 24, instala los locks sin ejecutar scripts de dependencias y fija un MongoDB local verificado antes de probar:
 
 ```powershell
-$env:MONGOMS_DOWNLOAD_DIR = Join-Path $env:TEMP 'aquachile-mongodb-bin'
+$env:MONGOMS_SYSTEM_BINARY = 'C:\ruta\local\mongodb-8.0.38\bin\mongod.exe'
+$env:MONGOMS_VERSION = '8.0.38'
+$env:MONGOMS_SYSTEM_BINARY_VERSION_CHECK = 'true'
 $env:MONGOMS_RUNTIME_DOWNLOAD = 'false'
-foreach ($variable in @('MONGO_URI', 'GEMINI_API_KEY', 'RESEND_API_KEY', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_CALENDAR_ID')) {
+$env:NODE_ENV = 'test'
+$env:runTemp = Join-Path $env:TEMP ('aquachile-ea3-tests-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $env:runTemp | Out-Null
+$env:TEMP = $env:runTemp
+$env:TMP = $env:runTemp
+$env:TMPDIR = $env:runTemp
+foreach ($variable in @('MONGO_URI', 'MONGODB_URI', 'JWT_SECRET', 'GEMINI_API_KEY', 'RESEND_API_KEY', 'MAIL_API_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'GOOGLE_CALENDAR_ID', 'CALENDAR_TEST_REAL_SEND')) {
   Remove-Item "Env:$variable" -ErrorAction SilentlyContinue
 }
-npm.cmd --prefix backend run test:cobertura -- --test-coverage-include=scripts/prueba-correo-resend.js --test-coverage-include=scripts/prueba-google-calendar.js
+npm.cmd --prefix backend ci --ignore-scripts
+npm.cmd --prefix frontend ci --ignore-scripts
+npm.cmd --prefix backend test
+npm.cmd --prefix backend run test:cobertura
 $env:VITE_IA_HABILITADA = 'false'
 npm.cmd --prefix frontend run test:cobertura -- --maxWorkers=2 --testTimeout=15000
 npm.cmd --prefix frontend run lint
@@ -54,6 +76,8 @@ $env:VITE_API_URL = 'https://api-aquachile.example.invalid/api'
 npm.cmd --prefix frontend run build
 git diff --check
 ```
+
+La validación limpia usó `npm ci --offline --ignore-scripts` para backend; en la instalación anterior, los lockfiles se instalaron con el registro oficial de npm. `@scarf/scarf` tiene un `postinstall` de telemetría y `fsevents` es opcional en Windows, por lo que el entorno validado deshabilitó scripts. Revisar scripts antes de trasladar esta opción a otras plataformas. `mongodb-memory-server-core` 11.3.0 dirige sus bases temporales mediante el directorio temporal del proceso; por eso se aislaron `TEMP`/`TMP`/`TMPDIR`. No se usó Atlas ni se contactaron Gemini, Calendar o Resend.
 
 Los comandos de cobertura ejecutan las suites completas. Vite genera `frontend/coverage/index.html` y `frontend/coverage/coverage-summary.json`. Node presenta el reporte de backend en consola. El lint frontend pasó con dos avisos de Fast Refresh existentes y el build de producción pasó con IA activa y URL ficticia. El backend carece de scripts propios de lint y build. Las suites no validan el funcionamiento de la revisión alojada ni implican un ensayo real de proveedores.
 
@@ -187,4 +211,4 @@ La demostracion integrada uso Express local, MongoDB efimero, datos ficticios y 
 
 En un snapshot limpio equivalente al HEAD `b7cf5a2`, sin archivos sin seguimiento ni `.env`, se retiró el componente UI `InsigniaEstado.jsx`, que no tenía consumidores y bloqueaba el análisis de cobertura estándar. Sin exclusiones adicionales: frontend **373/373 pruebas, 23/23 archivos y 96,68 % de líneas (1165/1205)**; sentencias 94,90 %, ramas 88,82 % y funciones 94,81 %. La suite se ejecutó con `VITE_IA_HABILITADA=false` y timeout Vitest de 15 s para el entorno, sin cambiar pruebas ni aserciones.
 
-Lint aprobado con dos advertencias de Fast Refresh; build Vite aprobado (142 módulos); `git diff --check` aprobado. Backend: 102/102 y 93,54 % de líneas son cifras de la validación aislada anterior y **no se repitieron en esta corrección**. Una instalación fresca con `npm ci --offline` sigue pendiente porque `@testing-library/user-event@14.6.13` no está en la caché local; no se descargaron dependencias. Gemini real no está acreditado; Calendar y Resend fueron simulados. No hubo verificación visual renderizada en escritorio o móvil en esta ronda.
+En el snapshot de cierre v3.1, la nueva comprobación backend y la instalación offline aún no se habían repetido; esos pendientes quedaron resueltos después. La validación posterior, registrada al inicio de este informe y en el [complemento backend](validacion-backend-instalacion-limpia-ea3.md), instaló desde caché con `npm ci --offline --ignore-scripts` y completó 102/102 pruebas con 93,54 % de líneas. Lint conserva dos avisos Fast Refresh; el build pasó con 142 módulos. Gemini real y el despliegue no están acreditados; Calendar y Resend se probaron con simuladores. La inspección renderizada de escritorio/móvil corresponde a la ronda anterior, no a la instalación limpia.

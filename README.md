@@ -892,7 +892,7 @@ Para ver, cambiar y subir ramas, o volver al tag, consulta la [guía rápida de 
 
 La version local integrada usa la identidad AquaChile Talent, navegacion contextual del expediente y accesos administrativos condicionados por rol. Se conservan API REST, Axios, JWT y reglas de negocio.
 
-Validacion aislada: frontend 373/373 pruebas y 96.68 % de cobertura estandar de lineas tras retirar un componente auxiliar sin uso; backend 102/102 y 93.54 % segun la validacion aislada anterior. Gemini real no esta acreditado; Calendar y Resend se verificaron solo mediante simulacion. La version desplegada no fue confirmada. Consulta docs/validacion-final-ui-talent-ea3.md y docs/cierre-local-ea3-v3_1.md.
+Validación aislada del HEAD `d4764cb`: frontend 373/373 pruebas y 96,68 % de cobertura estándar de líneas; backend 102/102 y 93,54 %, incluida la suite con MongoDB efímero. Se usó un binario local verificado, sin Atlas ni credenciales productivas. Gemini real no está acreditado; Calendar y Resend se verificaron mediante simulación. La versión desplegada no fue confirmada. Consulta [cierre v3.1](docs/cierre-local-ea3-v3_1.md), [cobertura](docs/cobertura-testing.md) y el [complemento de validación backend limpia](docs/validacion-backend-instalacion-limpia-ea3.md).
 
 
 Paquete academico local v3.1 Talent: consulta docs/cierre-local-ea3-v3_1.md para resultados vigentes, integridad y limites de entrega.

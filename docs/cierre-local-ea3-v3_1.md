@@ -10,10 +10,12 @@ Lint: aprobado, con dos avisos Fast Refresh preexistentes. Build: aprobado, 142 
 
 ## Backend e integración
 
-Backend: **102/102 pruebas y 93,54 % de líneas** según la validación aislada anterior; no se repitieron en esta corrección, que solo elimina un archivo frontend sin uso. La verificación de instalación aislada con `npm ci --offline` quedó pendiente porque el tarball `@testing-library/user-event@14.6.13` no estaba en caché; no se accedió a internet ni se descargaron dependencias.
+La comprobación posterior de instalación limpia se ejecutó sobre el HEAD `d4764cb9078bde78c59dbae06b31556814f9ba5f` en una copia temporal. Backend: **102/102 pruebas aprobadas y 93,54 % de cobertura estándar de líneas**; ramas 82,88 % y funciones 96,08 %. Se usó `npm ci --offline --ignore-scripts` y MongoDB Community Server 8.0.38 desde un ZIP local cuyo SHA-256 coincidió con la referencia publicada. `MongoMemoryReplSet` usó datos y puertos temporales, con descargas automáticas desactivadas y comprobación de versión activa. Un guard de red limitó las conexiones Node a loopback y no registró intentos externos. Sin Atlas ni credenciales productivas.
+
+La suite backend también necesita `frontend/src/utils/fechas.js`, importado por `backend/test/solicitud-campos.test.js`. El requisito y los comandos reproducibles están documentados en el [complemento de validación backend](validacion-backend-instalacion-limpia-ea3.md).
 
 ## Servicios y límites
 
 No se usó Atlas ni servicios productivos. Gemini real no está acreditado; IA, Calendar y Resend se verificaron con simulaciones en la validación integrada previa. El estado del despliegue no está confirmado. En esta ronda no se hizo inspección renderizada en escritorio o móvil; la eliminación no cambia la interfaz activa. `frontend/src/main.jsx` conserva la importación de `styles/tema.css`.
 
-El respaldo Etapa 1 y el paquete v3 anterior se conservaron. Los ZIP de código y los documentos versionados se generan desde el HEAD de cierre. Para preservar evidencias existentes, el ZIP documental también incorpora las 36 capturas AquaChile Talent copiadas byte por byte desde el paquete v3 verificado, junto a las 22 capturas académicas. Los hashes e integridad de extracción constan en los archivos de control del paquete.
+El respaldo Etapa 1, el paquete v3 anterior y los ZIP originales v3.1 se conservaron intactos. Los ZIP originales se generaron desde el HEAD de cierre; este complemento posterior se mantiene separado y no altera su inventario ni sus hashes. El ZIP documental v3.1 conserva las 36 capturas AquaChile Talent y las 22 capturas académicas.
