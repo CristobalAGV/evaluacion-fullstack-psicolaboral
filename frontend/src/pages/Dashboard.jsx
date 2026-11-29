@@ -1,3 +1,5 @@
+import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { obtenerDashboard } from "../services/dashboardService";
 
@@ -9,6 +11,8 @@ const TARJETAS = [
 ];
 
 export default function Dashboard() {
+  const { usuario } = useAuth();
+  const gestiona = ["analista", "admin"].includes(usuario?.rol);
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -29,16 +33,21 @@ export default function Dashboard() {
     );
   }
 
+  const total = datos ? datos.solicitudesPendientes + datos.solicitudesEnProceso + datos.solicitudesFinalizadas : 0;
   return (
     <div>
-      <h1 className="h3 mb-4">Dashboard</h1>
+      <header className="ocean-hero dash-hero">
+        <p className="kicker">Centro de reclutamiento</p><h1>Dashboard</h1>
+        <p className="hero-copy">Seguimiento de candidatos y solicitudes de evaluación.</p>
+      </header>
       {error && (
         <div className="alert alert-danger" role="alert">
           {error}
         </div>
       )}
       {datos && (
-        <div className="row g-3">
+        <>
+        <div className="row g-3 metric-grid">
           {TARJETAS.map((tarjeta) => (
             <div key={tarjeta.clave} className="col-12 col-md-6 col-xl-3">
               <div className="card h-100 border-0 shadow-sm overflow-hidden">
@@ -50,6 +59,24 @@ export default function Dashboard() {
             </div>
           ))}
         </div>
+        <div className="dashboard-lower">
+          <section className="card card-body"><h2>Distribución por estado</h2><p className="text-secondary">{total} solicitudes en total</p>
+            {TARJETAS.slice(1).map(({ clave, titulo }) => {
+
+              const porcentaje = total ? Math.round(datos[clave] / total * 100) : 0;
+              return <div className="distribution" key={clave}><span>{titulo.replace("Solicitudes ", "")}</span>
+                <strong>{porcentaje}%</strong><progress value={porcentaje} max="100" aria-label={titulo} /></div>;
+            })}
+          </section>
+          <section className="quick-links card card-body"><h2>Accesos rápidos</h2>
+            <Link to="/panel">Panel de solicitudes <span aria-hidden="true">→</span></Link>
+            {gestiona && <>
+              <Link to="/solicitudes/nueva">Registrar solicitud <span aria-hidden="true">→</span></Link>
+              <Link to="/gestion/ofertas">Ir a gestión de ofertas <span aria-hidden="true">→</span></Link>
+            </>}
+            <Link to="/ofertas">Portal de empleos <span aria-hidden="true">↗</span></Link>
+          </section>
+        </div></>
       )}
     </div>
   );

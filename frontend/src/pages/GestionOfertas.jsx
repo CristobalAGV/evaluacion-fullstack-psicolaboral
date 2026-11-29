@@ -29,6 +29,7 @@ function CampoOferta({ campo: [nombre, etiqueta, maxLength, requerido = false], 
 export function GestionOfertas() {
   const [estado, setEstado] = useState({});
   const [error, setError] = useState("");
+  const [aviso, setAviso] = useState("");
   const [ocupada, setOcupada] = useState(false);
   const [confirmar, setConfirmar] = useState(null);
 
@@ -47,11 +48,13 @@ export function GestionOfertas() {
     return () => { vigente = false; };
   }, []);
 
-  async function ejecutar(operacion) {
+  async function ejecutar(operacion, mensaje) {
+    setAviso("");
     setOcupada(true);
     setError("");
     try {
       await operacion();
+      setAviso(mensaje);
       setConfirmar(null);
       await cargar();
     } catch (err) {
@@ -63,30 +66,34 @@ export function GestionOfertas() {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
         <h1>Gestión de ofertas</h1>
         <Link className="btn btn-primary" to="/gestion/ofertas/nueva">Nueva oferta</Link>
       </div>
+      {estado.ofertas?.length > 0 && <ul className="list-unstyled d-flex flex-wrap gap-3" aria-label="Ofertas por estado">
+        {Object.entries(nombresEstado).map(([valor, nombre]) => <li key={valor}>{nombre} · <strong>{estado.ofertas.filter(o => o.estado === valor).length}</strong></li>)}
+      </ul>}
+      {aviso && <p className="alert alert-success" role="status">{aviso}</p>}
       {(error || estado.error) && <p className="alert alert-danger" role="alert">{error || estado.error}</p>}
       {!estado.ofertas && !estado.error && <p role="status">Cargando ofertas…</p>}
-      {estado.ofertas?.length === 0 && <p>Aún no hay ofertas registradas.</p>}
+      {estado.ofertas?.length === 0 && <div><p>Aún no hay ofertas registradas.</p><Link to="/gestion/ofertas/nueva">Crear la primera oferta</Link></div>}
       {estado.ofertas?.map((oferta) => (
-        <article className="card shadow-sm mb-2" key={oferta._id}>
+        <article className="card managed-offer mb-3" key={oferta._id}>
           <div className="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
               <h2 className="h5 mb-1"><Link to={`/gestion/ofertas/${oferta._id}`}>{oferta.cargo}</Link></h2>
               <span className="text-body-secondary">
                 {[oferta.area || oferta.familiaDeCargo?.nombre, oferta.ubicacion, oferta.region].filter(Boolean).join(" · ")}
               </span>
-              <span className="badge text-bg-light ms-2">{nombresEstado[oferta.estado]}</span>
+              <span className={`badge offer-state ms-2 ${oferta.estado}`}>{nombresEstado[oferta.estado]}</span>
             </div>
             {oferta.estado !== "archivada" && <div className="d-flex flex-wrap gap-2">
               <button disabled={ocupada} className="btn btn-outline-primary" onClick={() =>
-                ejecutar(() => cambiarPublicacion(oferta._id, oferta.estado !== "publicada"))}>
+                ejecutar(() => cambiarPublicacion(oferta._id, oferta.estado !== "publicada"), oferta.estado === "publicada" ? "La oferta volvió a borrador y dejó de mostrarse en el portal." : "La oferta ya es visible en el portal público.")}>
                 {oferta.estado === "publicada" ? "Despublicar" : "Publicar"}
               </button>
               {confirmar === oferta._id ? <>
-                <button disabled={ocupada} className="btn btn-danger" onClick={() => ejecutar(() => archivarOferta(oferta._id))}>Confirmar archivo</button>
+                <button disabled={ocupada} className="btn btn-danger" onClick={() => ejecutar(() => archivarOferta(oferta._id), "La oferta se movió al archivo.")}>Confirmar archivo</button>
                 <button disabled={ocupada} className="btn btn-secondary" onClick={() => setConfirmar(null)}>Cancelar</button>
               </> : <button disabled={ocupada} className="btn btn-outline-danger" onClick={() => setConfirmar(oferta._id)}>Archivar</button>}
             </div>}
@@ -136,23 +143,24 @@ export function FormularioOferta() {
   const familiaInicial = oferta?.familiaDeCargo?._id ??
     familias?.find(({ nombre }) => nombre === borrador?.familia)?._id ?? "";
   return (
-    <>
+    <div className="offer-editor">
       <Link to="/gestion/ofertas">Volver a gestión de ofertas</Link>
       <h1 className="mt-3">{oferta?.cargo || (id ? "Detalle de oferta" : "Nueva oferta")}</h1>
       {estado.id === id && estado.error && <p role="alert">{estado.error}</p>}
-      {!id && familias && <label className="form-label mb-3">
-        Cargar ejemplo ficticio
-        <select className="form-select" value={ejemplo} disabled={guardando} onChange={(e) => {
-          setError("");
-          setEjemplo(e.target.value);
-        }}>
-          <option value="">Empezar con formulario vacío</option>
-          {ofertasDemostracion.map(({ cargo }) => <option key={cargo}>{cargo}</option>)}
-        </select>
-        <span className="form-text">Al cambiar el ejemplo se reemplazan los campos del formulario.</span>
-      </label>}
-      {estado.id === id && familias ? <form key={id ?? ejemplo} className="card shadow-sm" onSubmit={guardar}>
-        <fieldset className="card-body row g-3" disabled={guardando || archivada}>
+      {estado.id === id && familias ? <div className="card shadow-sm">
+        {!id && <div className="offer-template">
+          <label htmlFor="oferta-ejemplo" className="form-label">Cargar ejemplo ficticio</label>
+          <select id="oferta-ejemplo" aria-describedby="ayuda-ejemplo" className="form-select" value={ejemplo} disabled={guardando} onChange={(e) => {
+            setError("");
+            setEjemplo(e.target.value);
+          }}>
+            <option value="">Empezar con formulario vacío</option>
+            {ofertasDemostracion.map(({ cargo }) => <option key={cargo}>{cargo}</option>)}
+          </select>
+          <p id="ayuda-ejemplo" className="form-text mb-0">Al cambiar el ejemplo se reemplazan los campos del formulario.</p>
+        </div>}
+        <form key={id ?? ejemplo} onSubmit={guardar}>
+        <fieldset className="offer-fields card-body row g-3 m-0" disabled={guardando || archivada}>
           {id && <p className="mb-0">{nombresEstado[oferta.estado]}{oferta.fechaPublicacion &&
             ` · ${new Date(oferta.fechaPublicacion).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}`}</p>}
           <h2 className="h5 col-12 mb-0">Datos de la vacante</h2>
@@ -195,7 +203,8 @@ export function FormularioOferta() {
           {!archivada && <div><button className="btn btn-primary">{guardando ? "Guardando…" : "Guardar oferta"}</button></div>}
         </fieldset>
         {error && <p className="alert alert-danger m-3" role="alert">{error}</p>}
-      </form> : !estado.error && <p role="status">Cargando formulario…</p>}
-    </>
+        </form>
+      </div> : !estado.error && <p role="status">Cargando formulario…</p>}
+    </div>
   );
 }

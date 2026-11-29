@@ -91,6 +91,7 @@ export default function Panel() {
   const [actualizandoId, setActualizandoId] = useState(null);
   const [eliminandoId, setEliminandoId] = useState(null);
   const [solicitudEnEdicion, setSolicitudEnEdicion] = useState(null);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [estadoPreseleccion, setEstadoPreseleccion] = useState("");
   const [nivelCoincidencia, setNivelCoincidencia] = useState("");
@@ -205,10 +206,7 @@ export default function Panel() {
 
   return (
     <div
-      className="rounded-3 p-3 p-lg-4"
-      style={{
-        backgroundColor: "#f7f8fa",
-      }}
+      className="talent-panel"
     >
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div>
@@ -240,6 +238,11 @@ export default function Panel() {
         </div>
       )}
 
+      <button type="button" className="filter-toggle btn btn-outline-primary mb-3"
+        aria-expanded={filtrosAbiertos} aria-controls="panel-filtros" onClick={() => setFiltrosAbiertos(!filtrosAbiertos)}>
+        {filtrosAbiertos ? "Ocultar búsqueda y filtros" : "Buscar y filtrar solicitudes"}
+      </button>
+      <div id="panel-filtros" className={filtrosAbiertos ? "filters-open" : ""}>
       <FiltrosPanel
         filtros={filtros}
         areas={areas}
@@ -258,7 +261,7 @@ export default function Panel() {
         }}
       />
 
-      <div className="d-flex flex-wrap gap-3 mb-3 align-items-end">
+      <div className="advanced-filters d-flex flex-wrap gap-3 mb-3 align-items-end">
         <label className="form-label mb-0">Estado de preselección
           <select className="form-select" value={estadoPreseleccion} onChange={(e) => setEstadoPreseleccion(e.target.value)}>
             <option value="">Todos</option>
@@ -277,6 +280,7 @@ export default function Panel() {
         </label>
       </div>
 
+      </div>
       <p className="small text-secondary mb-3">
         Mostrando {visibles.length} de{" "}
         {solicitudes.length} solicitudes
@@ -293,7 +297,7 @@ export default function Panel() {
           </div>
         )}
 
-      <div className="row g-3">
+      <div className="kanban-board row g-3" tabIndex={0} role="region" aria-label="Columnas de solicitudes">
         {COLUMNAS.map((columna) => {
           const enColumna = visibles.filter(
             (s) => s.estado === columna.estado

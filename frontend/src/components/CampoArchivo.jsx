@@ -15,7 +15,7 @@ export default function CampoArchivo({
   const id = useId();
 
   return (
-    <div>
+    <div className="file-area">
       <label htmlFor={id} className="form-label">
         {etiqueta}
       </label>

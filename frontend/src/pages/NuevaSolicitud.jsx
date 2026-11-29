@@ -6,7 +6,7 @@ export default function NuevaSolicitud() {
 
   return (
     <div className="row">
-      <div className="col-12 col-xl-8">
+      <div className="col-12 form-width">
         <div className="card shadow-sm">
           <div className="card-body p-4">
             <SolicitudFormulario alGuardar={() => navigate("/panel")} />

@@ -10,10 +10,13 @@ export default function Registro() {
   const [rol, setRol] = useState("analista");
   const [error, setError] = useState("");
   const { registrarUsuario } = useAuth();
+  const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState("");
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     setError("");
     setExito("");
     try {
@@ -21,14 +24,17 @@ export default function Registro() {
       setExito("Usuario creado correctamente");
     } catch (err) {
       setError(err.response?.data?.mensaje || "Error al registrar usuario");
+    } finally {
+      setGuardando(false);
     }
   }
 
   return (
-    <div className="row justify-content-center">
-      <div className="col-12 col-sm-10 col-md-8 col-lg-5">
+    <div className="admin-form-shell">
+      <div className="admin-form">
         <div className="card shadow-sm">
           <div className="card-body p-4">
+            <p className="kicker">Administración de accesos</p>
             <h1 className="h4 mb-4">Crear usuario</h1>
             {exito && <div className="alert alert-success" role="status">{exito}</div>}
             <form onSubmit={handleSubmit} className="d-grid gap-3">
@@ -83,8 +89,8 @@ export default function Registro() {
                   {error}
                 </div>
               )}
-              <button type="submit" className="btn btn-primary">
-                Crear usuario
+              <button type="submit" disabled={guardando} className="btn btn-primary">
+                {guardando ? "Creando usuario…" : "Crear usuario"}
               </button>
             </form>
           </div>

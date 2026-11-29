@@ -188,14 +188,16 @@ export default function SolicitudFormulario({
       </div>
     );
 
+  const Encabezado = esEdicion ? "h2" : "h1";
   return (
     <div>
-      <h2 className="h4 mb-3">
+      <Encabezado className="h4 mb-3">
         {esEdicion ? "Editar solicitud" : "Nueva solicitud"}
-      </h2>
+      </Encabezado>
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="row g-3">
+          <h3 className="form-section">Identificación y contacto</h3>
           <div className="col-12">
             <label
               htmlFor={`${prefijo}-solicitud-nombre`}
@@ -287,6 +289,7 @@ export default function SolicitudFormulario({
             )}
           </div>
 
+          <h3 className="form-section">Cargo y asignación</h3>
           <div className="col-12 col-md-6">
             <label
               htmlFor={`${prefijo}-solicitud-familia`}

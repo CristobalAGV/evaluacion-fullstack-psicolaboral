@@ -6,26 +6,38 @@ import CampoPassword from "../components/CampoPassword";
 export default function Login() {
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const { iniciarSesion, mensajeSesion } = useAuth();
   const navigate = useNavigate();
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (enviando) return;
+    setEnviando(true);
     setError("");
     try {
       await iniciarSesion(correo, password);
       navigate("/");
     } catch (err) {
       setError(err.response?.data?.mensaje || "Error al iniciar sesión");
+    } finally {
+      setEnviando(false);
     }
   }
 
   return (
-    <div className="row justify-content-center">
-      <div className="col-12 col-sm-10 col-md-8 col-lg-5">
+    <div className="login-grid">
+      <section className="login-story">
+        <p className="kicker">Portal de talento</p>
+        <p className="story-title">Personas y oportunidades <em>desde el sur.</em></p>
+        <Link to="/ofertas" className="story-link">Explorar oportunidades <span aria-hidden="true">↗</span></Link>
+        <img src="/fiordo.svg" alt="" />
+      </section>
+      <div className="login-form">
         <div className="card shadow-sm">
           <div className="card-body p-4">
+            <span className="kicker">Acceso interno</span>
             <h1 className="h4 mb-4">Iniciar sesión</h1>
             {mensajeSesion && (
               <div className="alert alert-warning" role="alert">
@@ -39,7 +51,7 @@ export default function Login() {
                 </label>
                 <input
                   id="login-correo"
-                  type="email"
+                  type="email" autoComplete="username"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
                   required
@@ -56,11 +68,11 @@ export default function Login() {
                   {error}
                 </div>
               )}
-              <button type="submit" className="btn btn-primary">
-                Ingresar
+              <button type="submit" disabled={enviando} className="btn btn-primary">
+                {enviando ? "Ingresando…" : "Ingresar"}
               </button>
             </form>
-            <p className="mb-0 small text-body-secondary">
+            <p className="mt-4 mb-0 small text-body-secondary">
               ¿Quieres postular a un cargo? <Link to="/postular">Postula aquí</Link>
             </p>
           </div>

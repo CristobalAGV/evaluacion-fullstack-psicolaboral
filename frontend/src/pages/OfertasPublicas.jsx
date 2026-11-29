@@ -52,18 +52,19 @@ export function OfertasPublicas() {
     .sort((a, b) => a.localeCompare(b, "es")));
   return (
     <>
-      <header className="bg-primary-subtle border border-primary-subtle rounded-3 p-4 p-md-5 mb-4">
-        <h1 className="display-6 fw-semibold text-primary-emphasis">Oportunidades laborales</h1>
-        <p className="mb-0 text-body-secondary">Explora vacantes por área y ubicación. Las ofertas de este portal son ficticias y se usan en una demostración académica.</p>
+      <header className="ocean-hero jobs-hero mb-4">
+        <p className="kicker">Portal de empleos</p>
+        <h1>Oportunidades laborales</h1>
+        <p className="hero-copy">Explora vacantes por área y ubicación. Las ofertas de este portal son ficticias y se usan en una demostración académica.</p>
       </header>
-      <form className="card shadow-sm mb-4"
+      <form role="search" aria-label="Buscar ofertas" className="card shadow-sm mb-4"
         onSubmit={(e) => {
           e.preventDefault();
           setEstado({});
           setFiltros(Object.fromEntries([...new FormData(e.currentTarget)].map(([campo, valor]) => [campo, valor.trim()])));
         }}
         onReset={() => { setEstado({}); setFiltros({}); }}>
-        <div className="card-body row g-3">
+        <div className="card-body row g-3 m-0 pt-1">
           <label className="col-12 form-label mb-0">
             Cargo o palabra clave
             <input className="form-control" name="q" maxLength={100} type="search" />
@@ -82,19 +83,26 @@ export function OfertasPublicas() {
       {estado.error && <p role="alert">No pudimos cargar las ofertas. Intenta nuevamente.</p>}
       {!estado.error && !estado.ofertas && <p role="status">Cargando ofertas…</p>}
       {estado.ofertas?.length === 0 && <p>No hay ofertas que coincidan con la búsqueda.</p>}
+      <div className="d-flex align-items-baseline justify-content-between gap-2">
+        <h2 className="section-title">{Object.values(filtros).some(Boolean) ? "Resultados de la búsqueda" : "Vacantes disponibles"}</h2>
+        {estado.ofertas && <span role="status" className="text-secondary">{estado.ofertas.length} {estado.ofertas.length === 1 ? "oferta" : "ofertas"}</span>}
+      </div>
       <div className="row g-3">
         {estado.ofertas?.map((oferta) => (
           <div className="col-md-6 col-xl-4" key={oferta._id}>
-            <article className="card h-100 shadow-sm border-top border-primary border-2">
+            <article className="card job-card h-100">
               <div className="card-body d-flex flex-column">
+                <span className="job-status">Publicada</span>
                 <p className="small fw-semibold text-primary-emphasis mb-2">{oferta.area || oferta.familiaDeCargo?.nombre}</p>
                 <h2 className="h5">{oferta.cargo}</h2>
                 <p className="small text-body-secondary">{ubicacionOferta(oferta)} · {etiquetasModalidad[oferta.modalidad]}
                   {oferta.fechaPublicacion && <> · <time dateTime={oferta.fechaPublicacion}>{fechaOferta.format(new Date(oferta.fechaPublicacion))}</time></>}
                 </p>
                 <p className="text-break">{oferta.descripcion.length > 180 ? oferta.descripcion.slice(0, 177).trimEnd() + "…" : oferta.descripcion}</p>
-                <Link className="btn btn-outline-primary align-self-start mt-auto" aria-label={`Ver oferta: ${oferta.cargo}`}
+                <div className="d-flex flex-wrap gap-2 mt-auto"><Link className="btn btn-outline-primary" aria-label={`Ver oferta: ${oferta.cargo}`}
                   to={`/ofertas/${oferta._id}`}>Ver oferta</Link>
+                  <Link className="btn btn-primary" aria-label={`Postular a ${oferta.cargo}`} to={`/ofertas/${oferta._id}/postular`}>Postular</Link>
+                </div>
               </div>
             </article>
           </div>
@@ -125,8 +133,8 @@ export function DetalleOfertaPublica({ postular = false }) {
   return (
     <>
       <Link to="/ofertas">Volver a las ofertas</Link>
-      <article className="card shadow-sm mt-3">
-        <header className="card-header bg-primary-subtle p-4">
+      <article className="card offer-detail shadow-sm mt-3">
+        <header className="card-header ocean-hero p-4">
           <p className="fw-semibold text-primary-emphasis mb-2">{oferta.area || oferta.familiaDeCargo?.nombre}</p>
           <h1>{oferta.cargo}</h1>
           <p className="mb-1">{ubicacionOferta(oferta)} · {etiquetasModalidad[oferta.modalidad]}</p>
@@ -135,7 +143,11 @@ export function DetalleOfertaPublica({ postular = false }) {
             {oferta.fechaPublicacion && <> · Publicada el <time dateTime={oferta.fechaPublicacion}>{fechaOferta.format(new Date(oferta.fechaPublicacion))}</time></>}
           </p>
         </header>
-        <div className="card-body p-4">
+        <div className="offer-layout"><aside className="apply-panel">
+          <p className="kicker">Postulación</p><h2 className="h5">{oferta.ubicacion}</h2>
+          <p>{etiquetasModalidad[oferta.modalidad]} · {oferta.cupos} {oferta.cupos === 1 ? "cupo" : "cupos"}</p>
+          <Link className="btn btn-primary" to={`/ofertas/${id}/postular`}>Iniciar postulación</Link>
+        </aside><div className="offer-copy">
           <p className="text-break">{oferta.descripcion}</p>
           {[
             ["Objetivo del cargo", oferta.objetivo],
@@ -153,7 +165,7 @@ export function DetalleOfertaPublica({ postular = false }) {
             </section>
           ))}
           <Link className="btn btn-primary" to={`/ofertas/${id}/postular`}>Postular</Link>
-        </div>
+        </div></div>
       </article>
     </>
   );

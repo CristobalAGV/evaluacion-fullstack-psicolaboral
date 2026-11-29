@@ -1,9 +1,12 @@
+import Marca from "./Marca";
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { enlacesPara } from "../layouts/enlaces";
 
 // Barra superior de la zona privada (AppLayout). Las páginas públicas usan NavbarPublico.
+const nombresRol = { admin: "Administrador", analista: "Analista", evaluador: "Evaluador" };
+
 export default function Navbar() {
   const { usuario, cerrarSesion } = useAuth();
   const navigate = useNavigate();
@@ -19,10 +22,10 @@ export default function Navbar() {
   if (!usuario) return null;
 
   return (
-    <nav className="navbar navbar-expand-md bg-white border-bottom">
+    <nav className="navbar navbar-expand-lg bg-white border-bottom">
       <div className="container-fluid">
         <Link to="/" className="navbar-brand fw-semibold">
-          Evaluación Psicolaboral
+          <Marca />
         </Link>
         <button
           type="button"
@@ -36,7 +39,7 @@ export default function Navbar() {
         </button>
         <div id="menu-navbar" className={`navbar-collapse collapse${abierto ? " show" : ""}`}>
           {/* En escritorio estos enlaces están en el Sidebar; aquí solo se ven en móvil. */}
-          <ul className="navbar-nav me-auto d-md-none">
+          <ul className="navbar-nav me-auto d-lg-none">
             {enlacesPara(usuario.rol).map((enlace) => (
               <li key={enlace.a} className="nav-item">
                 <NavLink to={enlace.a} end className="nav-link" onClick={() => setAbierto(false)}>
@@ -47,7 +50,7 @@ export default function Navbar() {
           </ul>
           <div className="ms-md-auto d-flex flex-column flex-md-row align-items-md-center gap-2 py-2 py-md-0">
             <span className="navbar-text">
-              {usuario.nombre} <span className="text-body-tertiary">({usuario.rol})</span>
+              {usuario.nombre} <span className="text-body-tertiary">{nombresRol[usuario.rol] ?? usuario.rol}</span>
             </span>
             <button type="button" onClick={handleLogout} className="btn btn-dark btn-sm">
               Cerrar sesión

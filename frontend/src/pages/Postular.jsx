@@ -173,6 +173,7 @@ export default function Postular({ oferta }) {
                 tu CV. El equipo de selección revisará tu postulación y te
                 contactará al correo o teléfono que indicaste.
               </div>
+              <Link to="/ofertas" className="btn btn-outline-primary mt-3">Ver más ofertas</Link>
               {oferta && <p className="small text-secondary mt-3 mb-0">
                 La confirmación por correo puede tardar o no estar disponible en este entorno de demostración.
               </p>}
@@ -193,10 +194,11 @@ export default function Postular({ oferta }) {
   const errorArchivo = (cv ? validarArchivoCv(cv) : "") || mensajes.cv;
 
   return (
-    <div className="row justify-content-center">
-      <div className="col-12 col-md-9 col-lg-7 col-xl-6">
+    <div className="application-shell">
+      <div>
         <div className="card shadow-sm">
           <div className="card-body p-4">
+            {oferta && <Link to={`/ofertas/${oferta._id}`}>Volver al detalle de la oferta</Link>}
             <h1 className="h4">{oferta ? `Postula a ${oferta.cargo}` : "Postula a un cargo"}</h1>
 
             <p className="text-body-secondary mb-4">
@@ -210,6 +212,7 @@ export default function Postular({ oferta }) {
               className="position-relative"
             >
               <div className="row g-3">
+                <h2 className="form-section">Datos personales y de contacto</h2>
                 <div className="col-12">
                   <label
                     htmlFor={`${prefijo}-postular-nombre`}
@@ -308,7 +311,7 @@ export default function Postular({ oferta }) {
                   )}
                 </div>
 
-                {!oferta && <><div className="col-12">
+                {!oferta && <><h2 className="form-section">Preferencias laborales</h2><div className="col-12">
                   <label
                     htmlFor={`${prefijo}-postular-area`}
                     className="form-label"
@@ -420,6 +423,7 @@ export default function Postular({ oferta }) {
                 </div>
 
                 </>}
+                <h2 className="form-section">Información adicional</h2>
                 <div className="col-12">
                   <label
                     htmlFor={`${prefijo}-postular-mensaje`}
@@ -467,6 +471,7 @@ export default function Postular({ oferta }) {
                   </div>
                 </div>
 
+                <h2 className="form-section">Documentación</h2>
                 <div className="col-12">
                   <CampoArchivo
                     nombre="cv"

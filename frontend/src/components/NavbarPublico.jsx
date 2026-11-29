@@ -1,3 +1,4 @@
+import Marca from "./Marca";
 import { Link, useLocation } from "react-router-dom";
 
 // Barra de las páginas públicas: la marca y el enlace que corresponde a la pantalla actual
@@ -13,7 +14,7 @@ export default function NavbarPublico() {
     <nav className="navbar bg-white border-bottom">
       <div className="container-fluid">
         <Link to={soloMarca ? "/postular" : "/login"} className="navbar-brand fw-semibold">
-          Evaluación Psicolaboral
+          <Marca />
         </Link>
         {!soloMarca && (
           <div className="d-flex align-items-center gap-2">
