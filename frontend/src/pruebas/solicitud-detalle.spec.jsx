@@ -89,6 +89,63 @@ const subirInformeVisible = () => screen.queryByText(/^(Subir|Reemplazar) inform
 describe("SolicitudDetalle", () => {
   afterEach(() => limpiarSesion());
 
+  it("revisa, confirma, reprograma y cancela una entrevista con calendario y correo simulados", async () => {
+    const usuario = userEvent.setup();
+    const ruta = "/solicitudes/s1/calendario";
+    const base = { modo: "simulation", fechaEvaluacion: null, duracion: 60, evento: null };
+    const programada = { ...base, fechaEvaluacion: "2027-07-10T14:00:00Z" };
+    const simulada = { ...programada, notificacion: { estado: "simulada" },
+      evento: { identificador: "sim-s1", estado: "simulado", inicio: programada.fechaEvaluacion } };
+    const movida = { ...simulada, fechaEvaluacion: "2027-07-11T14:00:00Z", evento: { ...simulada.evento, inicio: "2027-07-11T14:00:00Z" } };
+    let resolver;
+    const patch = vi.spyOn(api, "patch").mockImplementationOnce(() => new Promise((resolve) => { resolver = resolve; }))
+      .mockRejectedValueOnce({ response: { data: { mensaje: "Hora inválida" } } })
+      .mockResolvedValueOnce({ data: movida });
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: simulada });
+    const eliminar = vi.spyOn(api, "delete").mockResolvedValue({
+      data: { ...base, evento: { ...simulada.evento, estado: "cancelado" } },
+    });
+    await abrirDetalle(USUARIOS.analista, { solicitud: crearSolicitud({ calendarioEntrevista: base }) });
+    expect(screen.getByText("Entrevista sin programar")).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+    await usuario.click(screen.getByRole("button", { name: "Programar fecha" }));
+    fireEvent.change(screen.getByLabelText("Fecha y hora en Chile"), { target: { value: "2027-07-10T10:00" } });
+    expect(screen.getByLabelText("Duración en minutos").closest(".col-sm-5")).toBeTruthy();
+    await usuario.click(screen.getByRole("button", { name: "Revisar programación" }));
+    expect(screen.getByText("Google Calendar · Simulación")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Revisión de la entrevista" }));
+    expect(patch).not.toHaveBeenCalled();
+    const confirmar = screen.getByRole("button", { name: "Confirmar programación" });
+    await usuario.click(confirmar);
+    expect(confirmar.disabled).toBe(true);
+    await usuario.click(confirmar);
+    expect(patch).toHaveBeenCalledExactlyOnceWith(ruta, { fechaLocal: "2027-07-10T10:00", duracion: 60, confirmarEntrevista: true });
+    resolver({ data: simulada });
+    expect(await screen.findByText("Evento simulado")).toBeTruthy();
+    expect(screen.getByText("Notificación de entrevista · Simulada")).toBeTruthy();
+    await usuario.click(screen.getByRole("button", { name: "Cambiar fecha" }));
+    fireEvent.change(screen.getByLabelText("Fecha y hora en Chile"), { target: { value: "2027-07-11T10:00" } });
+    await usuario.click(screen.getByRole("button", { name: "Revisar programación" }));
+    await usuario.click(screen.getByRole("button", { name: "Confirmar programación" }));
+    expect(await screen.findByText("Hora inválida")).toBeTruthy();
+    await usuario.click(screen.getByRole("button", { name: "Confirmar programación" }));
+    expect(await screen.findByText(/2027-07-11 10:00/)).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+    await usuario.click(screen.getByRole("button", { name: "Cancelar programación" }));
+    await usuario.click(screen.getByRole("button", { name: "Confirmar cancelación" }));
+    expect(await screen.findByText("Evento cancelado")).toBeTruthy();
+    expect(eliminar).toHaveBeenCalledExactlyOnceWith(ruta, { data: { confirmarEntrevista: true } });
+  });
+
+  it("muestra el estado privado de correo sin anunciar un envío simulado como real", async () => {
+    await abrirDetalle(USUARIOS.analista, { solicitud: crearSolicitud({
+      notificacionesEmail: [{ tipo: "postulacion", estado: "simulada" }, { tipo: "asignacion", estado: "enviada" }],
+    }) });
+    expect(screen.getByText("Confirmación de postulación: Simulado")).toBeTruthy();
+    expect(screen.getByText("Asignación de evaluador: Enviado al proveedor")).toBeTruthy();
+    expect(screen.queryByText(/entregado/i)).toBeNull();
+  });
+
   const preseleccionFicticia = {
     estadoPreseleccion: "no_cumple", porcentajeCoincidencia: 40,
     requisitosCumplidos: ["Conocimiento: Excel"],

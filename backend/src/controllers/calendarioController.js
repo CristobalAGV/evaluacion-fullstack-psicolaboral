@@ -1,0 +1,160 @@
+import mongoose from "mongoose";
+import Solicitud from "../models/Solicitud.js";
+import Usuario from "../models/Usuario.js";
+import NotificacionEmail from "../models/NotificacionEmail.js";
+import { registrarNotificacion } from "../services/notificacionesEmail.js";
+import { puedeConsultarSolicitud } from "../middleware/auth.js";
+import { DURACION_ENTREVISTA, ZONA_ENTREVISTA, interpretarHoraEntrevista } from "../utils/fechaEntrevista.js";
+import { textoEntrevista } from "../services/googleCalendar.js";
+
+const noEncontrada = [404, { mensaje: "Solicitud no encontrada" }];
+const error = (codigo, mensaje) => [codigo, { mensaje }];
+const responsableId = (solicitud) => solicitud.profesionalResponsable?._id ?? solicitud.profesionalResponsable;
+const duracion = (solicitud) => solicitud.duracionEntrevista ?? DURACION_ENTREVISTA;
+
+function coincideProgramacion(solicitud, evento) {
+  return +evento.inicio === +solicitud.fechaEvaluacion
+    && +evento.termino - +evento.inicio === duracion(solicitud) * 60000
+    && String(evento.evaluadorId) === String(responsableId(solicitud)) && evento.cargo === solicitud.cargo;
+}
+
+const claveCorreo = (id, version) => `entrevista/${id}/${version}`;
+const fechaChile = new Intl.DateTimeFormat("es-CL", {
+  timeZone: ZONA_ENTREVISTA, dateStyle: "medium", timeStyle: "short",
+});
+
+export async function resumenCalendario(solicitud, session = null) {
+  const evento = solicitud.eventoCalendario;
+  const confirmacion = evento?.ultimaConfirmacion;
+  const vigente = confirmacion?.accion && confirmacion.version === evento.versionProgramacion
+    && (confirmacion.accion === "cancelada" ? !solicitud.fechaEvaluacion : coincideProgramacion(solicitud, evento));
+  const notificacion = vigente ? await NotificacionEmail.findOne({
+    solicitud: solicitud._id, claveIdempotencia: claveCorreo(solicitud._id, confirmacion.version),
+  }, "tipo estado -_id").session(session).lean() : null;
+  return {
+    modo: "simulation",
+    fechaEvaluacion: solicitud.fechaEvaluacion ?? null,
+    duracion: duracion(solicitud),
+    timeZone: ZONA_ENTREVISTA,
+    estadoEntrevista: vigente ? confirmacion.accion : solicitud.fechaEvaluacion ? "programada"
+      : evento?.estado === "cancelado" ? "cancelada" : "no_programada",
+    notificacion,
+    evento: evento ? {
+      ...textoEntrevista(evento.cargo),
+      identificador: evento.identificador, proveedor: evento.proveedor, inicio: evento.inicio,
+      termino: evento.termino, timeZone: evento.timeZone,
+      estado: evento.estado === "simulado" && !coincideProgramacion(solicitud, evento) ? "pendiente" : evento.estado,
+      versionProgramacion: evento.versionProgramacion, fechaCreacion: evento.fechaCreacion,
+      fechaActualizacion: evento.fechaActualizacion, ultimaCancelacion: evento.ultimaCancelacion?.fecha,
+    } : null,
+  };
+}
+
+function guardarEvento(solicitud, usuario, estado = "simulado") {
+  const anterior = solicitud.eventoCalendario;
+  if (estado === "simulado" && anterior?.estado === "simulado" && coincideProgramacion(solicitud, anterior)) return;
+  solicitud.eventoCalendario = {
+    identificador: anterior?.identificador ?? `sim-${solicitud.id}`, proveedor: "google_calendar",
+    inicio: solicitud.fechaEvaluacion, termino: new Date(+solicitud.fechaEvaluacion + duracion(solicitud) * 60000),
+    timeZone: ZONA_ENTREVISTA, cargo: solicitud.cargo, evaluadorId: responsableId(solicitud),
+    estado, creadoPor: anterior?.creadoPor ?? usuario.id, actualizadoPor: usuario.id,
+    fechaCreacion: anterior?.fechaCreacion ?? new Date(),
+    ultimaConfirmacion: anterior?.ultimaConfirmacion,
+    ultimaCancelacion: estado === "cancelado" ? { fecha: new Date(), inicio: solicitud.fechaEvaluacion, usuario: usuario.id }
+      : anterior?.ultimaCancelacion,
+    versionProgramacion: (anterior?.versionProgramacion ?? 0) + 1,
+  };
+}
+
+async function registrarConfirmacion(solicitud, accion, usuario, session, inicio) {
+  const evento = solicitud.eventoCalendario;
+  evento.ultimaConfirmacion = { accion, version: evento.versionProgramacion, usuario: usuario.id, fecha: new Date() };
+  const evaluadorId = responsableId(solicitud);
+  if (!evaluadorId) return;
+  const evaluador = await Usuario.findById(evaluadorId, "nombre correo").session(session).lean();
+  if (!evaluador) return;
+  await registrarNotificacion({
+    tipo: `entrevista_${accion}`, solicitud: solicitud._id, evaluadorId,
+    destinatario: evaluador.correo, nombre: evaluador.nombre, cargo: solicitud.cargo,
+    fechaEntrevista: fechaChile.format(inicio), duracion: duracion(solicitud),
+    claveIdempotencia: claveCorreo(solicitud._id, evento.versionProgramacion),
+  }, { session });
+}
+
+export async function consultarCalendario(req, res) {
+  try {
+    const solicitud = await Solicitud.findById(req.params.id).select("+eventoCalendario");
+    if (!solicitud) return res.status(404).json(noEncontrada[1]);
+    if (!puedeConsultarSolicitud(req.usuario, solicitud)) return res.status(403).json({ mensaje: "Solicitud no asignada" });
+    return res.json(await resumenCalendario(solicitud));
+  } catch {
+    return res.status(500).json({ mensaje: "No se pudo consultar la agenda." });
+  }
+}
+
+function cambiarCalendario(accion) {
+  return async (req, res) => {
+    try {
+      const [codigo, cuerpo] = await mongoose.connection.transaction(async (session) => {
+        const solicitud = await Solicitud.findById(req.params.id).select("+eventoCalendario").session(session);
+        if (!solicitud) return noEncontrada;
+        if (solicitud.estado === "Finalizada") return error(409, "La agenda de una solicitud finalizada es de solo lectura.");
+        if (solicitud.eventoCalendario?.externalEventId) {
+          return error(409, "El evento externo requiere conciliación antes de modificar la agenda.");
+        }
+
+        const confirmada = req.body?.confirmarEntrevista === true;
+        const fechaAnterior = solicitud.fechaEvaluacion;
+        const duracionAnterior = duracion(solicitud);
+        if (accion === "cancelar") {
+          if (fechaAnterior) {
+            guardarEvento(solicitud, req.usuario, "cancelado");
+          } else if (solicitud.eventoCalendario && solicitud.eventoCalendario.estado !== "cancelado") {
+            solicitud.eventoCalendario.estado = "cancelado";
+            solicitud.eventoCalendario.ultimaCancelacion = {
+              fecha: new Date(), inicio: solicitud.eventoCalendario.inicio, usuario: req.usuario.id,
+            };
+            solicitud.eventoCalendario.actualizadoPor = req.usuario.id;
+            solicitud.eventoCalendario.versionProgramacion += 1;
+          }
+          solicitud.fechaEvaluacion = null;
+          if (confirmada && fechaAnterior) {
+            await registrarConfirmacion(solicitud, "cancelada", req.usuario, session, fechaAnterior);
+          }
+        } else {
+          if (!responsableId(solicitud)) return error(409, "Asigna un evaluador antes de programar la entrevista.");
+          if (accion === "programar") {
+            const { fechaLocal, duracion: minutos = DURACION_ENTREVISTA } = req.body ?? {};
+            const interpretada = interpretarHoraEntrevista(fechaLocal);
+            if (interpretada.error) return error(400, interpretada.error);
+            if (!Number.isInteger(minutos) || minutos < 15 || minutos > 240) return error(400, "La duración debe ser de 15 a 240 minutos.");
+            if (+interpretada.fecha <= Date.now()) return error(400, "La entrevista debe programarse para una fecha y hora futuras.");
+            solicitud.fechaEvaluacion = interpretada.fecha;
+            solicitud.duracionEntrevista = minutos;
+          }
+          if (!solicitud.fechaEvaluacion) return error(409, "Programa la fecha y hora antes de crear el evento.");
+          if (+solicitud.fechaEvaluacion <= Date.now()) return error(400, "La entrevista debe programarse para una fecha y hora futuras.");
+          if (accion === "simular" || confirmada || solicitud.eventoCalendario?.estado === "simulado") {
+            guardarEvento(solicitud, req.usuario);
+          }
+          if (accion === "programar" && confirmada) {
+            const evento = solicitud.eventoCalendario;
+            if (evento.ultimaConfirmacion?.version !== evento.versionProgramacion) {
+              const cambio = fechaAnterior && (+fechaAnterior !== +solicitud.fechaEvaluacion || duracionAnterior !== duracion(solicitud));
+              await registrarConfirmacion(solicitud, cambio ? "reprogramada" : "programada", req.usuario, session, solicitud.fechaEvaluacion);
+            }
+          }
+        }
+        if (solicitud.isModified()) await solicitud.save({ session });
+        return [200, await resumenCalendario(solicitud, session)];
+      });
+      return res.status(codigo).json(cuerpo);
+    } catch {
+      return res.status(500).json({ mensaje: "No se pudo guardar la agenda. Consulta su estado antes de volver a intentarlo." });
+    }
+  };
+}
+
+export const programarEntrevista = cambiarCalendario("programar");
+export const simularCalendario = cambiarCalendario("simular");
+export const cancelarEntrevista = cambiarCalendario("cancelar");

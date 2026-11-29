@@ -80,6 +80,121 @@ Swagger incluye ejemplos ficticios de login, oferta, postulación, preselección
 
 La validación de accesibilidad de esta revisión fue estática y con el DOM de las pruebas. El modal mantiene el foco, excluye los campos ocultos y controles con tabulación negativa, y devuelve el foco al botón que lo abrió. Queda por comprobar el renderizado a 390, 768 y 1440 px. En el navegador, revisa primero el menú privado, el Kanban y los formularios largos, y luego confirma foco visible, contraste, ausencia de desbordamiento y uso por teclado en los formularios, adjuntos y barras de IA.
 
+## Notificaciones por correo
+
+La aplicación registra notificaciones simuladas en MongoDB, incluso si el proceso recibe variables de Resend. No requiere una clave ni realiza llamadas externas. La prueba técnica de un solo correo se ejecuta desde un script independiente.
+
+- La postulación **a una oferta** registra una confirmación al correo del formulario después de confirmar la transacción de solicitud y CV. El formulario general conserva su flujo previo.
+- La creación manual con evaluador y un cambio efectivo de responsable registran una notificación al correo de la cuenta asignada. Guardar otra vez el mismo responsable no crea un evento. Volver a asignar a una persona que estuvo a cargo antes cuenta como una transición nueva.
+- MongoDB impone una clave única por evento. Para la postulación, la clave deriva del ID de la solicitud. En una edición, la asignación se identifica mediante una actualización condicional o mediante el estado leído dentro de la transacción que reemplaza el adjunto. El registro de correo se realiza después de la escritura principal.
+- El registro guarda tipo, solicitud, destinatario, fecha, estado y, según corresponda, identificador del proveedor o código de error sanitizado. El cuerpo HTML y de texto se prepara en memoria. El detalle autenticado solo devuelve tipo y estado. El evaluador asignado ve las notificaciones de su propia asignación.
+- `simulada` indica registro sin red. `pendiente` indica un intento registrado antes de llamar al proveedor. `enviada` significa aceptación por el proveedor y `fallida` indica rechazo o configuración insuficiente. La API no declara entrega confirmada. Los errores de correo no revierten una postulación o asignación ya guardada. En esta etapa no hay reintentos automáticos ni reproducción histórica.
+
+| Variable backend | Uso |
+| --- | --- |
+| `MAIL_MODE` | `simulation` por defecto. Solo el script independiente usa `resend` para una prueba explícita. |
+| `MAIL_ENABLE_REAL_SEND` | `false` por defecto. La prueba autorizada exige `true`. |
+| `RESEND_API_KEY` | Vacía en simulación. Una futura clave de envío se configura solo en el backend. |
+| `MAIL_FROM` | Dirección simple de un dominio verificado y autorizado para la prueba futura. |
+| `MAIL_TEST_RECIPIENT` | Una única dirección de prueba. Debe coincidir exactamente con la indicada en el comando de envío. |
+
+### Prueba técnica de Resend
+
+Desde la raíz, ejecuta estos comandos sin red ni base de datos. La simulación funciona sin configuración. La verificación muestra el remitente, el destinatario enmascarado y los controles que falten.
+
+```powershell
+node backend/scripts/prueba-correo-resend.js --simular
+node backend/scripts/prueba-correo-resend.js --verificar
+```
+
+Para una futura prueba autorizada, usa un dominio propio verificado en Resend y crea una clave restringida al envío desde ese dominio. Usa un buzón de pruebas bajo control del equipo. Configura en el proceso local las cinco variables de la tabla, con modo `resend` y habilitación `true`. Introduce la clave sin dejarla en el historial ni en argumentos, por ejemplo con `$env:RESEND_API_KEY = Read-Host -MaskInput 'API key de Resend'`. Ejecuta primero `--verificar`. Tras aprobar su salida, el único comando de envío se ejecuta así:
+
+```powershell
+node backend/scripts/prueba-correo-resend.js --enviar --destinatario $env:MAIL_TEST_RECIPIENT
+```
+
+El script prepara solo la plantilla técnica ficticia y reserva el intento en `backend/scripts/.prueba-correo-resend.log`, ignorado por Git. Conserva ese archivo. La reserva exclusiva evita una segunda petición, también concurrente y tras un fallo. No se hacen reintentos automáticos. El timeout es de cuatro segundos y deja el resultado indeterminado. Antes de considerar otra autorización, comprueba el estado en Resend. La clave de idempotencia del proveedor es estable para la prueba y tiene una ventana de 24 horas. El registro local no se comparte entre copias del repositorio. El ID que devuelve Resend acredita aceptación, y la entrega requiere evidencia del proveedor o un webhook verificado en una fase futura. Tras la prueba retira las variables de envío del proceso. [API de correo de Resend](https://resend.com/docs/api-reference/emails/send-email) · [Idempotencia de Resend](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+Las plantillas tienen versión HTML y texto. Llevan un pie académico y omiten adjuntos, puntajes y resultados de selección. La decisión de selección permanece en el sistema y es humana.
+
+## Agenda de entrevistas
+
+En una solicitud activa, un analista o administrador asigna un evaluador y usa **Programar fecha**. La agenda toma la hora de `America/Santiago`. La duración inicial es 60 minutos y se puede ajustar entre 15 y 240. Por ejemplo, para una entrevista ficticia de Operaciones elige un día futuro a las 10:00 en Chile. El backend rechaza fechas pasadas, horas omitidas y horas que no existen o se repiten durante un cambio de horario.
+
+**Revisar programación** muestra la solicitud, el horario, el evaluador, el usuario que confirma y los estados de Calendar y correo. **Confirmar programación** guarda `Solicitud.fechaEvaluacion` y el evento simulado y registra el aviso simulado para el evaluador. **Cambiar fecha** sigue la misma revisión. **Cancelar programación** pide una confirmación independiente. Los registros anteriores se leen con duración inicial de 60 minutos. **Crear evento de calendario** sigue disponible para fechas históricas sin evento.
+
+MongoDB conserva un único subdocumento `eventoCalendario` por solicitud, con identificador estable, intervalo, zona, evaluador, estado, autoría, marcas de tiempo y versión. Una transacción en el mismo documento evita duplicados concurrentes. Reprogramar mediante la agenda actualiza el mismo evento simulado si ya existe. Un cambio de fecha, cargo o responsable por el formulario general puede dejar el evento **pendiente**. En una solicitud activa se concilia con **Actualizar evento**. **Cancelar programación** limpia la fecha y conserva el registro cancelado. Los informes, evaluaciones, resultados y preselección siguen asociados a la solicitud.
+
+Admin y analista administran la agenda de solicitudes activas. El evaluador asignado solo consulta. En solicitudes finalizadas la agenda es de lectura. La corrección administrativa mediante el formulario existente sigue disponible y no ejecuta operaciones remotas. Las rutas de agenda se documentan en Swagger bajo **Agenda**.
+
+`GET /api/solicitudes/:id/calendario` devuelve el estado de la entrevista y el aviso registrado. La interfaz envía `confirmarEntrevista: true` al confirmar por `PATCH` o `DELETE`. Las operaciones anteriores sin ese campo siguen funcionando y `POST /api/solicitudes/:id/calendario/simular` sigue disponible para conciliar el evento por separado.
+
+La agenda y el aviso se guardan en una transacción. Si falla la escritura, revisa el estado antes de reintentar. Cada aviso usa la solicitud y la versión del evento como clave de idempotencia; los avisos anteriores se conservan. **Simulada** indica que existe un registro de correo. **Sin registro** también es posible, por ejemplo si el evaluador carece de una dirección válida. El aviso contiene cargo e intervalo de entrevista y se dirige al evaluador asignado. Las rutas normales operan en simulación y funcionan sin credenciales de Google o Resend.
+
+Para la demo interactiva, ejecuta `node backend/scripts/demo-agenda.js` desde la raíz con las dependencias de ambos proyectos. El script inicia un replica set efímero, Express y Vite en loopback, sin cargar los archivos `.env`. Si ya tienes un binario de MongoDB en caché, apunta `MONGOMS_DOWNLOAD_DIR` a su carpeta y fija `MONGOMS_RUNTIME_DOWNLOAD=false` para impedir descargas. Abre `http://127.0.0.1:5178/login` e inicia sesión como `analista@example.invalid`, `admin@example.invalid` o `evaluador@example.invalid` con la contraseña ficticia `agenda-academica-ficticia`. El panel contiene una solicitud activa con evaluador asignado. Abre **Programar fecha**, elige una fecha futura y pulsa **Revisar programación**. Confirma, recarga y comprueba **Evento simulado** y **Notificación de entrevista · Simulada**. Repite con **Cambiar fecha** y **Cancelar programación**. Pulsa Ctrl+C para cerrar la instancia y descartar los datos ficticios.
+
+Evidencia de la demo aislada en Edge con datos ficticios. [Vista previa a 1440 px](capturas/agenda/revision-1440.png), [vista previa a 768 px](capturas/agenda/revision-768.png), [vista previa a 390 px](capturas/agenda/revision-390.png) y [cancelación a 390 px](capturas/agenda/cancelada-390.png).
+
+### Conexión futura autorizada
+
+El adaptador REST de backend prepara crear, consultar, actualizar, cancelar y conciliar un evento usando un ID determinístico. Envía fechas ISO en UTC con zona `America/Santiago` explícita. Las escrituras de la prueba usarían `sendUpdates=none` y la plantilla omite asistentes y datos de conferencia. Resend y la agenda son flujos independientes. Ante timeout o resultado incierto de una escritura, consulta primero el ID estable. Los 401 requieren recuperar o renovar la autorización y los 403 requieren verificar el consentimiento y los permisos del calendario. [Crear eventos](https://developers.google.com/workspace/calendar/api/guides/create-events) · [Actualizar](https://developers.google.com/workspace/calendar/api/v3/reference/events/update) · [Eliminar](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete).
+
+### Autorización OAuth local
+
+El backend admite Authorization Code con PKCE S256 y `state` aleatorio de cinco minutos y de un solo uso. Empareja el retorno con una cookie HttpOnly y SameSite=Lax del mismo navegador. Inicio, estado y desconexión requieren JWT de administrador. La conexión pertenece al administrador que la inició. Los tokens se intercambian, conservan y renuevan en memoria del backend. Un reinicio elimina la conexión local. Al desconectar, Express elimina los tokens de memoria e informa si Google confirmó la revocación. Si no se pudo confirmar, revoca el acceso desde la cuenta Google de pruebas. [OAuth para aplicaciones web](https://developers.google.com/identity/protocols/oauth2/web-server).
+
+Para la futura autorización, en Google Cloud crea un **ID de cliente OAuth → Aplicación web** en el proyecto de pruebas con Calendar API habilitada y la cuenta de prueba en la pantalla de consentimiento. En **URI de redireccionamiento autorizados**, registra exactamente `http://localhost:4000/api/calendario/oauth/callback`. Deja vacío **Orígenes autorizados de JavaScript** para este flujo gestionado por Express. El navegador recibe una URL de consentimiento y el retorno redirige a `http://localhost:5173/` con un indicador de resultado, sin reenviar el código ni los tokens. [Registro del cliente web](https://developers.google.com/identity/protocols/oauth2/web-server).
+
+Configura solo el proceso backend local, con una base aislada. Guarda los secretos fuera del repositorio.
+
+| Variable | Valor para una futura autorización |
+| --- | --- |
+| `GOOGLE_CALENDAR_OAUTH_LOCAL` | `true` solo durante la prueba autorizada. Predeterminado `false`. La ruta rechaza producción y conexiones que no llegan desde loopback con host `localhost:4000`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Credenciales del cliente web. El secreto permanece en Express. |
+| `GOOGLE_CALENDAR_ID` | ID exacto del calendario secundario dedicado. Se exige terminación `@group.calendar.google.com`. |
+| `GOOGLE_REDIRECT_URI` | `http://localhost:4000/api/calendario/oauth/callback` |
+| `CALENDAR_MODE`, `CALENDAR_ENABLE_REAL_EVENTS` | Mantener `simulation` y `false`. El adaptador real de eventos sigue desconectado de las rutas. |
+
+El scope solicitado es `https://www.googleapis.com/auth/calendar.events.owned`. Antes de usar el adaptador con un token real, verifica que el calendario secundario pertenezca a la cuenta de prueba. [Scopes de Calendar](https://developers.google.com/workspace/calendar/api/auth).
+
+En el mismo navegador, abre Swagger en `http://localhost:4000/api/docs`, autoriza el JWT de un administrador local y ejecuta `POST /api/calendario/oauth/iniciar`. Abre la URL devuelta en otra pestaña del mismo navegador para conservar la cookie. Después del retorno, consulta `GET /api/calendario/oauth/estado`. **Conectada** indica un intercambio OAuth exitoso. Para desconectar, usa `DELETE /api/calendario/oauth/conexion`. Este procedimiento queda para una autorización posterior.
+
+Si alguna fase necesita persistir tokens o compartirlos entre procesos, implementa cifrado con una clave separada y gestión de revocación antes de activar esa fase.
+
+### Prueba controlada de Google Calendar
+
+Desde la raíz, la simulación prepara la plantilla sin usar red, OAuth ni MongoDB. Usa la fecha de ejemplo solo si sigue siendo futura, o reemplázala por otra hora local de Santiago. Si el proceso de la consola tiene `GOOGLE_CALENDAR_ID`, la vista previa lo enmascara.
+
+```powershell
+node backend/scripts/prueba-google-calendar.js --simular
+node backend/scripts/prueba-google-calendar.js --simular --fecha 2027-07-11T10:00
+```
+
+Para una prueba posterior autorizada, configura `CALENDAR_TEST_REAL_SEND=true` **en el proceso de Express local antes de iniciarlo**, junto con la configuración OAuth y el ID del calendario secundario dedicado. Mantén `CALENDAR_MODE=simulation`, `CALENDAR_ENABLE_REAL_EVENTS=false`, `MAIL_MODE=simulation` y `MAIL_ENABLE_REAL_SEND=false`. El ensayo tiene sus propias rutas de CLI y no cambia el modo de las solicitudes. Las rutas rechazan producción, peticiones que no proceden de loopback con host `localhost:4000`, peticiones de navegador y roles distintos de administrador.
+
+Si Nodemon reinicia Express, la autorización en memoria se pierde. En ese caso repite el flujo desde Swagger y conserva ese proceso abierto mientras dure la comprobación. Los tokens OAuth no se escriben en disco. La CLI usa el JWT de administrador autenticado en AquaChile, que debe obtenerse de la base de pruebas aislada. En PowerShell 7 puedes introducirlo sin mostrarlo ni dejarlo como argumento del proceso:
+
+```powershell
+$env:CALENDAR_TEST_ADMIN_JWT = Read-Host -MaskInput 'JWT de administrador local'
+node backend/scripts/prueba-google-calendar.js --verificar
+```
+
+**Verificar** usa una lectura de Calendar API con el scope existente. Comprueba el nombre exacto **AquaChile EA3 - Pruebas** y el permiso de propietario sobre el ID secundario configurado. El CLI no acepta otro destino. Si falta algún requisito, completa la configuración y vuelve a verificar antes de decidir el envío. [Events: list y accessRole](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).
+
+Tras autorización expresa, el comando siguiente imprime inicio y término de la entrevista ficticia, con hora de Chile y UTC. Solo continúa si escribes `CREAR EVENTO FICTICIO` en la consola interactiva.
+
+```powershell
+node backend/scripts/prueba-google-calendar.js --crear --fecha 2027-07-11T10:00
+node backend/scripts/prueba-google-calendar.js --consultar
+```
+
+La prueba reserva una sola operación en `backend/scripts/.prueba-google-calendar.log`, ignorado por Git. La reserva atómica conserva una huella del destino, fecha, identificador y estado técnico. Guarda el resultado en una segunda línea para conservar la reserva si se interrumpe esa escritura. Conserva el archivo y ejecuta la prueba desde una sola copia del proyecto. El `event.id` es determinístico y se verifica junto con una marca privada y el contenido esperado. El evento es privado y de 30 minutos. Usa `sendUpdates=none`, sin invitados, adjuntos ni Meet. [Events: insert e identificadores](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert).
+
+- **Creado** indica que Google devolvió el evento esperado. **Conciliado** indica que el ID ya existía y se comprobó que correspondía a la prueba. **Confirmado** se obtiene mediante la consulta de solo lectura.
+- Ante **Indeterminado** por timeout o error de servidor, ejecuta `--consultar`. Un **No encontrado** en esa consulta no autoriza otro POST. Un **Conflicto** indica que lo encontrado no coincide con la prueba y se conserva sin modificaciones.
+- Un HTTP 401/403 requiere revisar OAuth o permisos. Un 429 indica límite del proveedor. La herramienta registra el código y mantiene la reserva, sin reintentos automáticos.
+- Para comprobarlo en Google Calendar, abre manualmente **AquaChile EA3 - Pruebas** y busca el título académico en la fecha reservada. Puedes detenerte antes de confirmar con Ctrl+C. Si ya confirmaste y tu consola se interrumpe, consulta el resultado antes de interpretar el fallo. Al terminar, deshabilita la bandera en el próximo inicio y retira el JWT de la consola con `Remove-Item Env:CALENDAR_TEST_ADMIN_JWT`. Puedes desconectar OAuth en Swagger con `DELETE /api/calendario/oauth/conexion`. La desconexión revoca OAuth y conserva el evento.
+
 ## Ejecución local
 
 Usa Node.js 24 y npm. En PowerShell puedes usar `npm.cmd` si la política de ejecución bloquea `npm.ps1`. Crea una base académica separada en Atlas o inicia un replica set local. Ejemplo en Docker, con el puerto publicado para uso local.
@@ -127,14 +242,14 @@ Para esta demo utiliza cargos, archivos y apuntes ficticios. La función de preg
 
 ## Pruebas y cobertura
 
-- En `frontend`, ejecuta `npm run test:cobertura`, `npm run lint` y `npm run build`. El informe HTML queda en `frontend/coverage/index.html`. React Testing Library y `user-event` prueban la UI. Las respuestas de la API se controlan en la prueba.
+- En `frontend`, fija `$env:VITE_IA_HABILITADA='false'` en PowerShell antes de `npm run test:cobertura`. Las pruebas EA3 que necesitan IA simulan la bandera y las pruebas EP2 comprueban que esté desactivada. Ejecuta `npm run lint` y fija `$env:VITE_IA_HABILITADA='true'` para `npm run build` con IA. El informe HTML queda en `frontend/coverage/index.html`. React Testing Library y `user-event` prueban la UI con respuestas HTTP simuladas.
 - En `backend`, ejecuta `npm run test:cobertura`. El conjunto usa `node:test` y un replica set MongoDB temporal iniciado por `mongodb-memory-server-core`. La primera ejecución baja un binario de MongoDB y requiere conexión y espacio para extraerlo. Si el binario ya existe, puedes indicar su ruta en `MONGOMS_SYSTEM_BINARY` o fijar `MONGOMS_DOWNLOAD_DIR` para el caché. La suite usa datos inventados y un servidor HTTP local. Las respuestas de Gemini son simuladas. La cobertura reportada aplica al código de la API cargado por las suites bajo `backend/src`.
 - Para resultados medidos y comparativa EP2 consulta [Cobertura](cobertura-testing.md).
 
 ## Despliegue de la versión EA3
 
 1. En el servicio de Render configura `backend` como directorio raíz. Usa Node 24, `npm ci` como build y `npm start` como comando de inicio. Configura las variables de API de la tabla. Usa un entorno de demostración con usuarios y datos ficticios.
-2. Confirma que el usuario de Atlas puede crear las colecciones e índices. Los modelos de EA3 se inicializan antes de aceptar peticiones. Revisa `/api/health` y `/api/docs` en el origen de Render.
+2. Confirma el acceso de red y los permisos del usuario de Atlas sobre la base configurada. La agenda requiere transacciones en un replica set o clúster compatible. Los modelos de EA3 se inicializan antes de aceptar peticiones y el registro de avisos requiere su índice único. Revisa `/api/health` y `/api/docs` en el origen de Render. Mantén `MAIL_MODE=simulation`, `CALENDAR_MODE=simulation`, `MAIL_ENABLE_REAL_SEND=false`, `CALENDAR_ENABLE_REAL_EVENTS=false`, `CALENDAR_TEST_REAL_SEND=false` y `GOOGLE_CALENDAR_OAUTH_LOCAL=false`.
 3. En Vercel configura `frontend` como raíz, Vite como preset, `npm run build` y `dist` como salida. Mantén el rewrite SPA de `frontend/vercel.json`. Configura `VITE_API_URL=https://<servicio-render>/api` y `VITE_IA_HABILITADA=true`. Recompila al cambiar variables `VITE_*`.
 4. Valida el flujo en una vista previa con la base académica antes de promover esa versión. Conserva los despliegues previos y deja fuera los archivos `.env`.
 

@@ -1,0 +1,57 @@
+# Configuración y credenciales locales
+.env
+.env.*
+!.env.example
+.envrc
+secrets/
+.secrets/
+credentials/
+secrets.*
+credentials.*
+client_secret*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Respaldos, volcados y registros de pruebas
+backup/
+backups/
+respaldo/
+respaldos/
+AquaChileBackups/
+dump/
+dumps/
+*.bson
+*.archive
+*.bak
+*.backup
+*.dump
+*.zip
+*.tar
+*.tgz
+*.gz
+*.7z
+*.log
+logs/
+
+# Documentos privados y temporales
+private/
+tmp/
+temp/
+.tmp/
+*.tmp
+*.temp
+~$*
+.playwright/
+playwright-report/
+test-results/
+
+# Artefactos generados
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+.vercel/

@@ -28,7 +28,7 @@ test("OpenAPI cubre las rutas explícitas de Express y documenta parámetros, se
     for (const [metodo, operacion] of Object.entries(operaciones)) {
       documentadas.push(`${metodo.toUpperCase()} /api${ruta}`);
       assert.ok(operacion.summary);
-      assert.ok(Object.keys(operacion.responses).some((codigo) => /^2\d\d$/.test(codigo)));
+      assert.ok(Object.keys(operacion.responses).some((codigo) => /^2\d\d$/.test(codigo) || (codigo === "303" && operacion.responses[codigo].headers?.Location)));
       if (!operacion.security) assert.ok(operacion.responses[401]);
       for (const [, nombre] of ruta.matchAll(/\{(\w+)\}/g)) {
         assert.ok(operacion.parameters?.some((p) => p.name === nombre && p.in === "path" && p.required), ruta);

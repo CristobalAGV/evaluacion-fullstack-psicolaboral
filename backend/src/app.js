@@ -11,6 +11,7 @@ import postulacionRoutes from "./routes/postulacionRoutes.js";
 import archivoRoutes from "./routes/archivoRoutes.js";
 import ofertaRoutes from "./routes/ofertaRoutes.js";
 import docsRoutes from "./routes/docsRoutes.js";
+import oauthCalendarioRoutes from "./routes/oauthCalendarioRoutes.js";
 
 const app = express();
 
@@ -41,6 +42,7 @@ app.use("/api/postulaciones", postulacionRoutes);
 app.use("/api/archivos", archivoRoutes);
 app.use("/api/ofertas", ofertaRoutes);
 app.use("/api/docs", docsRoutes);
+app.use("/api/calendario/oauth", oauthCalendarioRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ mensaje: "Ruta no encontrada" });

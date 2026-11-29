@@ -79,6 +79,8 @@ it("busca y filtra por HTTP, muestra el detalle y postula con un CV vinculado a 
   const [ruta, datos] = post.mock.calls[0];
   expect(ruta).toBe("/postulaciones");
   expect(datos.get("ofertaId")).toBe(oferta._id);
+  expect(await screen.findByText(/la confirmación por correo puede tardar/i)).toBeTruthy();
+  expect(screen.queryByText(/correo enviado/i)).toBeNull();
   expect(datos.get("cv").name).toBe(cv.name);
   expect(datos.has("cargo")).toBe(false);
   expect(JSON.parse(datos.get("antecedentes"))).toEqual({

@@ -7,6 +7,9 @@ import Usuario from "../models/Usuario.js";
 import Evaluacion from "../models/Evaluacion.js";
 import Archivo from "../models/Archivo.js";
 import Informe from "../models/Informe.js";
+import NotificacionEmail from "../models/NotificacionEmail.js";
+import { notificarAsignacion, resumenNotificaciones } from "../services/notificacionesEmail.js";
+import { resumenCalendario } from "./calendarioController.js";
 import { esEvaluadorResponsable, puedeConsultarSolicitud } from "../middleware/auth.js";
 import { reemplazarAdjuntoSolicitud } from "../services/postulacionOferta.js";
 import { RESULTADOS, interpretarFechaEvaluacion } from "../utils/datosSolicitud.js";
@@ -93,7 +96,7 @@ export async function crearSolicitud(req, res) {
       return res.status(404).json({ mensaje: "Familia de cargo no encontrada" });
     }
 
-    const { error: errorProfesional } = await validarProfesionalResponsable(profesionalResponsable);
+    const { error: errorProfesional, usuario: evaluador } = await validarProfesionalResponsable(profesionalResponsable);
     if (errorProfesional) {
       return res.status(400).json({ mensaje: errorProfesional });
     }
@@ -146,6 +149,7 @@ export async function crearSolicitud(req, res) {
       familia,
     });
     await solicitud.save();
+    await notificarAsignacion(solicitud, candidatoDoc, evaluador, true);
 
     const solicitudPoblada = await solicitud.populate([
       POBLAR_CANDIDATO,
@@ -180,6 +184,7 @@ export async function obtenerSolicitud(req, res) {
     const { id } = req.params;
 
     const solicitud = await Solicitud.findById(id)
+      .select("+eventoCalendario")
       .populate(POBLAR_CANDIDATO)
       .populate("cvPostulacion informePostulacion", DATOS_ARCHIVO)
       .populate("familiaDeCargo")
@@ -193,7 +198,10 @@ export async function obtenerSolicitud(req, res) {
     if (!puedeConsultarSolicitud(req.usuario, solicitud)) {
       return res.status(403).json({ mensaje: "Solicitud no asignada" });
     }
-    return res.json(solicitud);
+    const notificacionesEmail = await resumenNotificaciones(solicitud._id, req.usuario);
+    const datos = solicitud.toObject();
+    delete datos.eventoCalendario;
+    return res.json({ ...datos, calendarioEntrevista: await resumenCalendario(solicitud), ...(notificacionesEmail.length && { notificacionesEmail }) });
   } catch (error) {
     return res.status(500).json({ mensaje: "Error al obtener la solicitud" });
   }
@@ -243,7 +251,7 @@ export async function actualizarSolicitud(req, res) {
       return res.status(404).json({ mensaje: "Familia de cargo no encontrada" });
     }
 
-    const { error: errorProfesional } = await validarProfesionalResponsable(profesionalResponsable);
+    const { error: errorProfesional, usuario: evaluador } = await validarProfesionalResponsable(profesionalResponsable);
     if (errorProfesional) {
       return res.status(400).json({ mensaje: errorProfesional });
     }
@@ -268,6 +276,7 @@ export async function actualizarSolicitud(req, res) {
       if (!fechaEvaluacion.omitida) cambios.fechaEvaluacion = fechaEvaluacion.fecha;
       const archivo = await reemplazarAdjuntoSolicitud({
         solicitudId: solicitud._id, candidato, archivo: req.file, tipo: "cv", usuarioId: req.usuario.id, cambios,
+        alAsignar: (actualizada) => notificarAsignacion(actualizada, candidato, evaluador),
       });
       if (!archivo) return res.status(404).json({ mensaje: "Solicitud o candidato no encontrado" });
       return obtenerSolicitud(req, res);
@@ -305,11 +314,18 @@ export async function actualizarSolicitud(req, res) {
       solicitud.cargo = cargo;
     }
     solicitud.observaciones = observaciones || "";
-    solicitud.profesionalResponsable = profesionalResponsable;
     // Si la petición no trae la fecha (clientes anteriores), la guardada no se toca.
     if (!fechaEvaluacion.omitida) solicitud.fechaEvaluacion = fechaEvaluacion.fecha;
 
     await solicitud.save();
+    if (String(solicitud.profesionalResponsable) !== String(profesionalResponsable)) {
+      // La condición se evalúa en MongoDB: dos peticiones al mismo destino solo cambian una vez el responsable.
+      const reasignada = await Solicitud.findOneAndUpdate({
+        _id: id, profesionalResponsable: { $ne: profesionalResponsable },
+      }, { $set: { profesionalResponsable } }, { returnDocument: "after", runValidators: true });
+      if (reasignada) await notificarAsignacion(reasignada, candidato, evaluador);
+      return obtenerSolicitud(req, res);
+    }
     const solicitudActualizada = await solicitud.populate([
       POBLAR_CANDIDATO,
       { path: "cvPostulacion informePostulacion", select: DATOS_ARCHIVO },
@@ -338,6 +354,7 @@ export async function eliminarSolicitud(req, res) {
         await Evaluacion.deleteMany({ solicitud: id }).session(session);
         await Informe.deleteMany({ solicitud: id }).session(session);
         await Archivo.deleteMany({ solicitudId: id }).session(session);
+        await NotificacionEmail.deleteMany({ solicitud: id }).session(session);
       });
       return res.json({ mensaje: "Solicitud eliminada" });
     }
@@ -347,6 +364,7 @@ export async function eliminarSolicitud(req, res) {
     await Solicitud.findByIdAndDelete(id);
     await Evaluacion.deleteMany({ solicitud: id });
     await Informe.deleteMany({ solicitud: id });
+    await NotificacionEmail.deleteMany({ solicitud: id });
     if (solicitud.cvPostulacion) await Archivo.deleteOne({ _id: solicitud.cvPostulacion, solicitudId: id, tipo: "cv" });
 
     // Sin otras solicitudes, el candidato queda huérfano: se borran él y sus archivos (CV e

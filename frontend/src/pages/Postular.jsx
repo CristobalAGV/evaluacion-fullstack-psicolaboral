@@ -173,6 +173,9 @@ export default function Postular({ oferta }) {
                 tu CV. El equipo de selección revisará tu postulación y te
                 contactará al correo o teléfono que indicaste.
               </div>
+              {oferta && <p className="small text-secondary mt-3 mb-0">
+                La confirmación por correo puede tardar o no estar disponible en este entorno de demostración.
+              </p>}
             </div>
           </div>
         </div>
