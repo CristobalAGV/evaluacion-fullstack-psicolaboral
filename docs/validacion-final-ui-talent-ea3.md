@@ -58,3 +58,10 @@ git diff --check
 Las suites completas se ejecutaron en la copia aislada con c?digo cotejado por SHA-256, no desde el directorio que contiene `.env`. La generaci?n con Gemini real sigue pendiente de acreditaci?n. No hubo commit, push, merge, PR ni deploy.
 
 **Conclusi?n:** pruebas y cobertura superan 85 % por capa en validaci?n aislada, y lint/build pasan en el integrado.
+
+
+## Actualizacion de cobertura — cierre Talent v3.1 (29 de noviembre de 2026)
+
+En un snapshot limpio equivalente al HEAD `b7cf5a2`, sin archivos sin seguimiento ni `.env`, se retiró el componente UI `InsigniaEstado.jsx`, que no tenía consumidores y bloqueaba el análisis de cobertura estándar. Sin exclusiones adicionales: frontend **373/373 pruebas, 23/23 archivos y 96,68 % de líneas (1165/1205)**; sentencias 94,90 %, ramas 88,82 % y funciones 94,81 %. La suite se ejecutó con `VITE_IA_HABILITADA=false` y timeout Vitest de 15 s para el entorno, sin cambiar pruebas ni aserciones.
+
+Lint aprobado con dos advertencias de Fast Refresh; build Vite aprobado (142 módulos); `git diff --check` aprobado. Backend: 102/102 y 93,54 % de líneas son cifras de la validación aislada anterior y **no se repitieron en esta corrección**. Una instalación fresca con `npm ci --offline` sigue pendiente porque `@testing-library/user-event@14.6.13` no está en la caché local; no se descargaron dependencias. Gemini real no está acreditado; Calendar y Resend fueron simulados. No hubo verificación visual renderizada en escritorio o móvil en esta ronda.
