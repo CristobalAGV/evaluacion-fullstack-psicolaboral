@@ -6,9 +6,10 @@ import Footer from "../components/Footer";
 // centrado y pie, sin menú lateral. El <main> crece para dejar el pie al final de la pantalla.
 export default function PublicLayout() {
   return (
-    <div className="d-flex flex-column min-vh-100">
+    <div className="public-layout d-flex flex-column min-vh-100">
+      <a className="skip" href="#contenido">Saltar al contenido</a>
       <NavbarPublico />
-      <main className="flex-fill bg-body-tertiary">
+      <main id="contenido" tabIndex={-1} className="flex-fill bg-body-tertiary">
         <div className="container py-4 py-md-5">
           <Outlet />
         </div>

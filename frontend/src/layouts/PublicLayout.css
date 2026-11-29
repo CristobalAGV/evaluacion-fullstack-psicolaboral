@@ -1,0 +1,46 @@
+.barra-publica {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  min-height: 4rem;
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid var(--aq-gris-200);
+  backdrop-filter: saturate(140%) blur(6px);
+}
+
+.barra-publica .enlace-ofertas {
+  color: var(--aq-marino);
+}
+
+.barra-publica .enlace-ofertas.active {
+  color: var(--aq-naranjo-oscuro);
+}
+
+.publico-main {
+  background: var(--aq-espuma);
+}
+
+.publico-main:focus {
+  outline: none;
+}
+
+/* Contenedor estándar de las páginas públicas que no usan secciones a todo el ancho. */
+.pagina-publica {
+  padding-top: 2.5rem;
+  padding-bottom: 3rem;
+}
+
+@media (max-width: 575.98px) {
+  .barra-publica .enlace-ofertas {
+    padding-inline: 0.25rem;
+  }
+
+  .barra-publica .marca-producto {
+    display: none;
+  }
+
+  .pagina-publica {
+    padding-top: 1.25rem;
+    padding-bottom: 2rem;
+  }
+}

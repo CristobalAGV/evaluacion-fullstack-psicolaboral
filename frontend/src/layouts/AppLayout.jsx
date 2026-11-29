@@ -8,10 +8,11 @@ import "./AppLayout.css";
 export default function AppLayout() {
   return (
     <div className="app-layout">
+      <a className="skip" href="#contenido">Saltar al contenido</a>
       <Navbar />
       <div className="layout-body">
         <Sidebar />
-        <main className="layout-main bg-body-tertiary">
+        <main id="contenido" tabIndex={-1} className="layout-main bg-body-tertiary">
           <Outlet />
         </main>
       </div>

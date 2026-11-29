@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice">
+  <!-- Ilustración original del prototipo: fiordo del sur de Chile al atardecer. -->
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a2540"/>
+      <stop offset="0.55" stop-color="#1b4a73"/>
+      <stop offset="0.85" stop-color="#3f6f9a"/>
+      <stop offset="1" stop-color="#d88a5a"/>
+    </linearGradient>
+    <linearGradient id="agua" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f64a3"/>
+      <stop offset="1" stop-color="#061a2e"/>
+    </linearGradient>
+    <linearGradient id="reflejo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb889" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffb889" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="700" fill="url(#cielo)"/>
+  <circle cx="1180" cy="430" r="70" fill="#ffb889" opacity="0.35"/>
+  <circle cx="1180" cy="430" r="38" fill="#ffd2b0" opacity="0.6"/>
+  <!-- Cordillera lejana -->
+  <path d="M0 470 L120 380 L210 430 L330 300 L430 400 L520 340 L640 440 L760 320 L860 410 L980 280 L1090 400 L1200 350 L1320 430 L1440 330 L1600 420 L1600 520 L0 520 Z" fill="#2c5a85" opacity="0.75"/>
+  <path d="M330 300 L300 330 L322 326 L340 340 L356 322 L372 330 Z M980 280 L950 312 L975 306 L990 320 L1006 304 L1022 312 Z M1440 330 L1414 358 L1436 352 L1450 364 L1464 350 L1478 356 Z" fill="#e8f0f8" opacity="0.85"/>
+  <!-- Cerros cercanos con bosque -->
+  <path d="M0 520 L90 470 L190 500 L300 450 L420 505 L560 470 L700 515 L840 480 L1000 520 L1140 470 L1290 510 L1430 470 L1600 505 L1600 560 L0 560 Z" fill="#123556"/>
+  <path d="M0 545 L140 520 L260 540 L400 515 L560 545 L720 525 L900 548 L1080 520 L1260 545 L1420 522 L1600 540 L1600 575 L0 575 Z" fill="#0a2540"/>
+  <!-- Mar -->
+  <rect y="570" width="1600" height="130" fill="url(#agua)"/>
+  <path d="M1120 572 L1240 572 L1300 700 L1060 700 Z" fill="url(#reflejo)"/>
+  <!-- Balsas de cultivo estilizadas -->
+  <g fill="none" stroke="#9cc0e6" stroke-opacity="0.55" stroke-width="2">
+    <ellipse cx="380" cy="612" rx="46" ry="9"/>
+    <ellipse cx="490" cy="616" rx="46" ry="9"/>
+    <ellipse cx="600" cy="612" rx="46" ry="9"/>
+  </g>
+  <!-- Olas -->
+  <g fill="none" stroke="#e8f0f8" stroke-linecap="round" stroke-opacity="0.35" stroke-width="2">
+    <path d="M40 640 q30 -10 60 0 t60 0"/>
+    <path d="M780 655 q30 -10 60 0 t60 0"/>
+    <path d="M1380 630 q30 -10 60 0 t60 0"/>
+    <path d="M220 680 q30 -10 60 0 t60 0"/>
+    <path d="M1000 685 q30 -10 60 0 t60 0"/>
+  </g>
+</svg>
