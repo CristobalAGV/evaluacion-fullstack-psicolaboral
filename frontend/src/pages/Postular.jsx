@@ -13,6 +13,14 @@ const MENSAJE_TELEFONO = "Ingresa un celular chileno válido: +56 9 1234 5678";
 const MENSAJE_MENSAJE_LARGO = `El mensaje adicional no puede superar los ${MAX_MENSAJE_ADICIONAL} caracteres.`;
 const EXTENSIONES_CV = [".pdf", ".doc", ".docx"];
 const TAMANO_MAXIMO_CV = 5 * 1024 * 1024;
+const ANTECEDENTES_OBLIGATORIOS = {
+  nivelEstudios: { requerido: "Selecciona tu nivel de estudios." },
+  experienciaAnios: {
+    requerido: "Indica tus años de experiencia. Si no tienes, ingresa 0.",
+    invalido: "Los años de experiencia deben estar entre 0 y 70.",
+  },
+  disponibilidad: { requerido: "Selecciona tu disponibilidad para el cargo." },
+};
 
 function validarArchivoCv(archivo) {
   if (!archivo) return "Debes adjuntar tu CV.";
@@ -510,8 +518,9 @@ export default function Postular({ oferta }) {
 
                 {oferta && <fieldset className="col-12">
                   <legend className="h5">Antecedentes para preselección</legend>
-                  <p className="small text-secondary">Estos antecedentes son opcionales. Usa datos ficticios y separa las listas con comas. Puedes escribir «ninguno» en las listas si no tienes elementos que declarar, o dejar los campos sin completar si prefieres no informarlos.</p>
-                  <CamposPreseleccion grupo="antecedentes" mostrarOpcionales requisitos={{
+                  <p className="small text-secondary">Indica tu nivel de estudios, años de experiencia (0 si no tienes) y disponibilidad para el cargo. Los demás antecedentes son opcionales. Usa datos ficticios y separa las listas con comas. En las listas opcionales puedes escribir «ninguno» o dejarlas vacías si prefieres no informarlas.</p>
+                  <CamposPreseleccion grupo="antecedentes" mostrarOpcionales
+                    obligatorios={ANTECEDENTES_OBLIGATORIOS} mensajes={mensajes} alCambiar={limpiar} requisitos={{
                     carrera: oferta.requisitosEstructurados?.carreras,
                     conocimientos: oferta.requisitosEstructurados?.conocimientos,
                     certificaciones: oferta.requisitosEstructurados?.certificaciones,

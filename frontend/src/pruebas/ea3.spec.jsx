@@ -64,18 +64,22 @@ it("busca y filtra por HTTP, muestra el detalle y postula con un CV vinculado a 
   await screen.findByRole("heading", { name: `Postula a ${oferta.cargo}` });
   expect(screen.getByText("* Campos obligatorios")).toBeTruthy();
   for (const etiqueta of [
-    "Nivel de estudios", "Título o carrera", "Años de experiencia", "Conocimientos técnicos",
+    "Título o carrera", "Conocimientos técnicos",
     "Certificaciones", "Licencia de conducir", "Modalidades disponibles",
-    "Disponibilidad para el cargo", "Industrias en las que tienes experiencia",
+    "Industrias en las que tienes experiencia",
   ]) {
     expect(screen.getByLabelText(`${etiqueta} (opcional)`).required).toBe(false);
+  }
+  for (const etiqueta of ["Nivel de estudios", "Años de experiencia", "Disponibilidad para el cargo"]) {
+    expect(screen.getByLabelText(`${etiqueta} *`).required).toBe(true);
   }
   expect(screen.queryByLabelText("Cargo al que postulas *")).toBeNull();
   await usuario.type(screen.getByLabelText("Nombre completo *"), "Camila Ficticia");
   await usuario.type(screen.getByLabelText("Correo *"), "camila@example.invalid");
   await usuario.type(screen.getByLabelText("Teléfono *"), "+56 9 0000 0000");
-  await usuario.selectOptions(screen.getByLabelText("Nivel de estudios (opcional)"), "tecnico");
-  await usuario.type(screen.getByLabelText("Años de experiencia (opcional)"), "0");
+  await usuario.selectOptions(screen.getByLabelText("Nivel de estudios *"), "tecnico");
+  await usuario.type(screen.getByLabelText("Años de experiencia *"), "0");
+  await usuario.selectOptions(screen.getByLabelText("Disponibilidad para el cargo *"), "no");
   await usuario.type(screen.getByLabelText(/^Conocimientos técnicos/), "Excel, SAP");
   await usuario.type(screen.getByLabelText(/^Certificaciones/), "Ninguno");
   await usuario.selectOptions(screen.getByLabelText("Licencia de conducir (opcional)"), "no");
@@ -103,7 +107,7 @@ it("busca y filtra por HTTP, muestra el detalle y postula con un CV vinculado a 
   expect(datos.has("cargo")).toBe(false);
   expect(JSON.parse(datos.get("antecedentes"))).toEqual({
     nivelEstudios: "tecnico", experienciaAnios: 0, conocimientos: ["Excel", "SAP"],
-    certificaciones: [], licencia: false, modalidades: ["presencial", "remota"],
+    certificaciones: [], licencia: false, modalidades: ["presencial", "remota"], disponibilidad: false,
   });
 });
 

@@ -2,7 +2,8 @@ import { useState } from "react";
 
 function mensajeDeValidez(campo) {
   const validez = campo.validity;
-  if (validez.valueMissing) return "Este campo es obligatorio";
+  if (validez.valueMissing) return campo.dataset.mensajeRequerido || "Este campo es obligatorio";
+  if (campo.dataset.mensajeInvalido) return campo.dataset.mensajeInvalido;
   if (validez.typeMismatch && campo.type === "email") return "Ingresa un correo válido";
   if (validez.tooShort) return `Ingresa al menos ${campo.minLength} caracteres`;
   return "El valor ingresado no es válido";
