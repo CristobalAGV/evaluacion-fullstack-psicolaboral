@@ -3,6 +3,9 @@ import { obtenerEvaluacionIa, generarEvaluacionIa, guardarEvaluacionIa } from ".
 import OrigenIa from "./OrigenIa";
 import { mensajeErrorIa } from "../utils/mensajeErrorIa";
 import Modal from "./Modal";
+import FormularioProtegido from "./FormularioProtegido";
+import EditorEvaluacionIa from "./EditorEvaluacionIa";
+import RevisionIa from "./RevisionIa";
 
 const AVISO_APOYO_IA = "Apoyo generado por IA; la decisión final es del evaluador";
 
@@ -52,6 +55,7 @@ function repiteElBadge(competencia) {
 function VistaEvaluacion({ evaluacion }) {
   return (
     <div className="d-flex flex-column gap-4">
+      <p className="small text-secondary mb-0">Puntajes orientativos originales del modelo. La revisión textual no los modifica; tu valoración propia corresponde a la evaluación humana.</p>
       <div className="row g-3 align-items-center">
         <div className="col-12 col-sm-4 col-md-3 text-center" aria-label={`Nota global: ${evaluacion.puntajeGlobal} de 100`}>
           <p className="display-5 fw-bold text-primary mb-1">{evaluacion.puntajeGlobal}</p>
@@ -114,7 +118,11 @@ function VistaEvaluacion({ evaluacion }) {
 
 // Tarjeta de la sección "Informe psicolaboral". puedeEditar sigue la misma regla que el informe
 // (evaluador responsable o admin). Los apuntes vienen del informe para no pedirlos dos veces.
-export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud = "En proceso", apuntes = "", tieneCv, tieneInforme }) {
+export default function EvaluacionIa(props) {
+  return <EvaluacionPorSolicitud key={props.solicitudId} {...props} />;
+}
+
+function EvaluacionPorSolicitud({ solicitudId, puedeEditar, estadoSolicitud = "En proceso", apuntes = "", tieneCv, tieneInforme }) {
   const [guardada, setGuardada] = useState(undefined);
   const [borrador, setBorrador] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -123,6 +131,8 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [confirmandoRegeneracion, setConfirmandoRegeneracion] = useState(false);
+  const [editandoTexto, setEditandoTexto] = useState(false);
+  const [edicionGuardada, setEdicionGuardada] = useState(false);
 
   useEffect(() => {
     obtenerEvaluacionIa(solicitudId)
@@ -138,6 +148,8 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
     setGenerando(true);
     try {
       setBorrador(await generarEvaluacionIa(solicitudId, apuntes));
+      setEditandoTexto(false);
+      setEdicionGuardada(false);
     } catch (err) {
       setError(mensajeErrorIa(err, "No se pudo generar la evaluación. Intenta nuevamente."));
     } finally {
@@ -151,6 +163,7 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
     try {
       setGuardada(await guardarEvaluacionIa(solicitudId, borrador));
       setBorrador(null);
+      setEditandoTexto(false);
       setAviso("Evaluación guardada en la solicitud.");
     } catch (err) {
       setError(err.response?.data?.mensaje || "No se pudo guardar la evaluación.");
@@ -173,7 +186,7 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
       <div className="card-header ai-header">
         <h4 className="h6 fw-semibold mb-0">Evaluación de apoyo con IA</h4>
       </div>
-      <div className="card-body d-flex flex-column gap-3">
+      <FormularioProtegido elemento="fieldset" habilitado={!!borradorVisible} cambiosPendientes={!!borradorVisible} className="card-body border-0 m-0 d-flex flex-column gap-3">
         <p className="small text-secondary mb-0">
           Retroalimentación y nota de ajuste al cargo a partir del CV y del informe de entrevista (Word) del
           candidato.
@@ -193,7 +206,7 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
                 <div className="d-flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => guardada ? setConfirmandoRegeneracion(true) : handleGenerar()}
+                    onClick={() => guardada || borradorVisible ? setConfirmandoRegeneracion(true) : handleGenerar()}
                     disabled={generando || guardando || faltaArchivo}
                     className={guardada || borradorVisible ? "btn btn-outline-primary" : "btn btn-primary"}
                   >
@@ -202,6 +215,7 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
                   </button>
                   {borradorVisible && (
                     <>
+                      <button type="button" className="btn btn-outline-primary" disabled={guardando || generando} onClick={() => setEditandoTexto(!editandoTexto)}>{editandoTexto ? "Ver borrador" : "Editar borrador"}</button>
                       <button
                         type="button"
                         onClick={handleConfirmar}
@@ -209,19 +223,20 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
                         className="btn btn-success"
                       >
                         {guardando && <Spinner />}
-                        {guardando ? "Guardando..." : "Confirmar y guardar"}
+                        {guardando ? "Guardando..." : "Confirmar y guardar revisión"}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setBorrador(null)}
+                        onClick={() => { setBorrador(null); setEditandoTexto(false); }}
                         disabled={guardando || generando}
                         className="btn btn-outline-secondary"
                       >
-                        Descartar borrador
+                        {edicionGuardada ? "Cancelar edición" : "Descartar borrador"}
                       </button>
                     </>
                   )}
                 </div>
+                {!borradorVisible && guardada && <button type="button" className="btn btn-outline-primary align-self-start" disabled={guardando || generando} onClick={() => { setBorrador({ ...guardada }); setEditandoTexto(true); setEdicionGuardada(true); setAviso(""); }}>Editar revisión</button>}
                 {faltaArchivo && (
                   <p className="small text-secondary mb-0">
                     Para generarla, el candidato debe tener cargados el CV y el informe de entrevista.
@@ -260,9 +275,12 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
               </div>
             )}
 
-            <OrigenIa modelo={mostrada?.modeloIa} />
+            <OrigenIa modelo={mostrada?.modeloIa} acreditado={mostrada?.revisionIa?.originalVerificado} />
             {mostrada ? (
-              <VistaEvaluacion evaluacion={mostrada} />
+              <>
+                {borradorVisible && editandoTexto ? <EditorEvaluacionIa evaluacion={borradorVisible} onChange={setBorrador} disabled={guardando || generando} /> : <VistaEvaluacion evaluacion={mostrada} />}
+                <RevisionIa generacion={borradorVisible?.generacionIa} revision={mostrada.revisionIa} pendiente={!!borradorVisible} />
+              </>
             ) : (
               (!puedeEditar || !activa) && (
                 <p className="text-secondary mb-0">
@@ -289,7 +307,7 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
             <p className="mb-0">Se generará un nuevo borrador. La evaluación guardada se reemplazará cuando confirmes y guardes el nuevo análisis.</p>
           </Modal>
         )}
-      </div>
+      </FormularioProtegido>
     </section>
   );
 }

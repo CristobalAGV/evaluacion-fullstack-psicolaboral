@@ -49,14 +49,14 @@ test("registro responde 201 con usuario y mensaje sin token", async () => {
   } finally { Usuario.findOne = findOne; Usuario.create = create; }
 });
 
-test("solo true registra las seis rutas IA y conserva entrevista/evaluaciones", async () => {
+test("solo true registra las rutas IA actuales/anteriores y conserva entrevista/evaluaciones", async () => {
   const anterior = process.env.IA_HABILITADA;
   try {
     for (const valor of [undefined, "false", "TRUE", "1", "true"]) {
       if (valor === undefined) delete process.env.IA_HABILITADA; else process.env.IA_HABILITADA = valor;
       const { default: router } = await import(`../src/routes/solicitudRoutes.js?flag=${valor}`);
       const rutas = router.stack.filter((capa) => capa.route).map((capa) => capa.route.path);
-      assert.equal(rutas.filter((ruta) => ruta.includes("/informe") && !ruta.includes("informe-entrevista")).length, valor === "true" ? 6 : 0);
+      assert.equal(rutas.filter((ruta) => ruta.includes("/informe") && !ruta.includes("informe-entrevista")).length, valor === "true" ? 10 : 0);
       assert.ok(rutas.includes("/:id/informe-entrevista"));
       assert.ok(rutas.includes("/:id/evaluaciones"));
       if (valor !== "true") {

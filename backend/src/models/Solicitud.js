@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { RESULTADOS, MAX_MENSAJE_ADICIONAL } from "../utils/datosSolicitud.js";
 import eventoCalendarioSchema from "./EventoCalendario.js";
+import revisionIaSchema from "./RevisionIa.js";
 
 const puntaje = { type: Number, min: 0, max: 100 };
 
@@ -26,12 +27,14 @@ const evaluacionIaSchema = new mongoose.Schema(
     modeloIa: { type: String, default: "" },
     generadoPor: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario", required: true },
     generadoEn: { type: Date, default: Date.now },
+    revisionIa: { type: revisionIaSchema, default: undefined },
   },
   { _id: false }
 );
 
 const solicitudSchema = new mongoose.Schema(
   {
+    historialEvaluacionesIa: { type: [mongoose.Schema.Types.Mixed], default: undefined, select: false },
     antecedentesPreseleccion: { type: mongoose.Schema.Types.Mixed, select: false },
     preseleccion: mongoose.Schema.Types.Mixed,
     historialPreseleccion: { type: [mongoose.Schema.Types.Mixed], default: undefined, select: false },

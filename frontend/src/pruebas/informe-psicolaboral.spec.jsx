@@ -141,7 +141,7 @@ describe("InformePsicolaboral", () => {
       // Assert: cargando
       expect(await screen.findByRole("button", { name: "Generando borrador..." })).toBeTruthy();
       expect(screen.getByText(/Redactando el borrador/)).toBeTruthy();
-      expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/informe/generar", {
+      expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/informe/revision/generar", {
         apuntes: "Relata manejo de reclamos",
         instrucciones: "Breve",
       }, { timeout: 145_000 });
@@ -186,7 +186,7 @@ describe("InformePsicolaboral", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Generar evaluación con IA" }));
 
-      expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/informe/evaluacion/generar", { apuntes: "Apuntes compartidos" }, { timeout: 145_000 });
+      expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/informe/evaluacion/revision/generar", { apuntes: "Apuntes compartidos" }, { timeout: 145_000 });
     });
   });
 
@@ -228,7 +228,7 @@ describe("InformePsicolaboral", () => {
       expect(screen.getByText("Editado")).toBeTruthy();
       expect(screen.queryByRole("textbox")).toBeNull();
       const [ruta, cuerpo] = put.mock.lastCall;
-      expect(ruta).toBe("/solicitudes/s1/informe");
+      expect(ruta).toBe("/solicitudes/s1/informe/revision");
       expect(cuerpo.secciones[0]).toEqual({ titulo: "Fortalezas", contenido: "Editado" });
       expect(cuerpo.apuntes).toBe("Apuntes guardados");
       expect(cuerpo.estado).toBe("borrador");

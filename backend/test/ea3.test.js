@@ -81,7 +81,11 @@ after(async () => {
   await mongo?.stop();
 });
 
-async function pedir(ruta, { metodo = "GET", rol, datos, estado = 200, ip } = {}) {
+async function pedir(ruta, { metodo = "GET", rol, datos, estado = 200, ip, protocoloActual = true } = {}) {
+  // Los casos existentes ejercitan el cliente actual. Los casos de coexistencia
+  // optan explícitamente por la URL antigua para verificar su rechazo sin escrituras.
+  if (protocoloActual && metodo === "PUT" && /\/informe(?:\/evaluacion)?$/.test(ruta)) ruta += "/revision";
+  if (protocoloActual && metodo === "POST" && /\/informe(?:\/evaluacion)?\/generar$/.test(ruta)) ruta = ruta.replace(/\/generar$/, "/revision/generar");
   const multipart = datos instanceof FormData;
   const respuesta = await realFetch(url + ruta, {
     method: metodo,
@@ -499,9 +503,58 @@ test("Groq integrado conserva JWT, asignación, continuidad, borradores y decisi
     assert.deepEqual(await decision(), antes);
     await pedir(`${base}/informe`, { rol: "analista", metodo: "PUT", datos: informe, estado: 403 });
     await pedir(`${base}/informe/evaluacion`, { rol: "analista", metodo: "PUT", datos: apoyo, estado: 403 });
-    const guardado = (await pedir(`${base}/informe`, { rol: "evaluador", metodo: "PUT", datos: { ...informe, estado: "borrador" } })).resultado;
+    const llamadasGeneracion = peticiones;
+    const lecturaAntesDesfase = (await pedir(`${base}/informe`, { rol: "evaluador" })).resultado;
+    for (const [metodo, sufijo] of [["POST", "/informe/generar"], ["POST", "/informe/evaluacion/generar"], ["PUT", "/informe"], ["PUT", "/informe/evaluacion"]]) {
+      await pedir(base + sufijo, { rol: "evaluador", metodo, datos: informe, estado: 426, protocoloActual: false });
+    }
+    assert.deepEqual((await pedir(`${base}/informe`, { rol: "evaluador" })).resultado, lecturaAntesDesfase);
+    assert.equal((await pedir(`${base}/informe/evaluacion`, { rol: "evaluador" })).resultado, null);
+    assert.equal(peticiones, llamadasGeneracion, "La interfaz anterior no genera ni escribe contra backend nuevo");
+    const originalInforme = structuredClone(informe.generacionIa.original);
+    const revisadoInforme = { ...informe, secciones: informe.secciones.map(s => ({ ...s, contenido: "Texto corregido: evidencia declarada, por profundizar" })) };
+    await pedir(`${base}/informe`, { metodo: "PUT", datos: revisadoInforme, estado: 401 });
+    const alterado = structuredClone(informe);
+    alterado.generacionIa.original.contenido.secciones[0].contenido = "Original falsificado";
+    await pedir(`${base}/informe`, { rol: "evaluador", metodo: "PUT", datos: alterado, estado: 400 });
+    await pedir(`${base}/informe`, { rol: "evaluador", metodo: "PUT", datos: { ...revisadoInforme, apuntes: {} }, estado: 400 });
+    await pedir(`${base}/informe`, { rol: "evaluador", metodo: "PUT", datos: { ...revisadoInforme, instrucciones: "x".repeat(2001) }, estado: 400 });
+    const guardado = (await pedir(`${base}/informe`, { rol: "evaluador", metodo: "PUT", datos: { ...revisadoInforme, estado: "borrador" } })).resultado;
     assert.equal(guardado.estado, "borrador");
-    await pedir(`${base}/informe/evaluacion`, { rol: "evaluador", metodo: "PUT", datos: apoyo });
+    assert.deepEqual(guardado.secciones, revisadoInforme.secciones);
+    assert.deepEqual(guardado.revisionIa.original, originalInforme);
+    assert.equal(guardado.revisionIa.originalVerificado, true);
+    assert.equal(guardado.revisionIa.revisadoPor._id, evaluador.id);
+    assert.ok(guardado.revisionIa.revisadoEn);
+    assert.deepEqual((await pedir(`${base}/informe`, { rol: "analista" })).resultado, guardado);
+    const segundaEdicion = { ...guardado, secciones: guardado.secciones.map(s => ({ ...s, contenido: "Segunda revisión humana" })) };
+    const posterior = (await pedir(`${base}/informe`, { rol: "admin", metodo: "PUT", datos: segundaEdicion })).resultado;
+    assert.deepEqual(posterior.revisionIa.original, originalInforme);
+    assert.equal(posterior.revisionIa.revisadoPor._id, administradora.id);
+    const historialInforme = await Informe.findOne({ solicitud: creada._id }).select("+historialIa");
+    assert.deepEqual(historialInforme.historialIa[0].contenido.secciones, guardado.secciones);
+    const revisadoApoyo = { ...apoyo, resumen: "La evidencia es declarada; profundizar antes de valorar", competencias: apoyo.competencias.map(c => ({ ...c, justificacion: "Información insuficiente; explorar ejemplos concretos" })), fortalezas: ["Describe un ejercicio ficticio"], areasDeMejora: ["Aspectos por profundizar, sin presumir carencias"], recomendaciones: ["Contrastar evidencia en entrevista"] };
+    await pedir(`${base}/informe/evaluacion`, { rol: "evaluador", metodo: "PUT", datos: { ...revisadoApoyo, puntajeGlobal: 99 }, estado: 400 });
+    await pedir(`${base}/informe/evaluacion`, { rol: "evaluador", metodo: "PUT", datos: { ...revisadoApoyo, resumen: "" }, estado: 400 });
+    const apoyoRevisado = (await pedir(`${base}/informe/evaluacion`, { rol: "evaluador", metodo: "PUT", datos: revisadoApoyo })).resultado;
+    assert.equal(apoyoRevisado.resumen, revisadoApoyo.resumen);
+    assert.deepEqual(apoyoRevisado.revisionIa.original.contenido, apoyo.generacionIa.original.contenido);
+    assert.deepEqual(apoyoRevisado.competencias.map(c => c.puntaje), apoyo.competencias.map(c => c.puntaje));
+    assert.equal(apoyoRevisado.revisionIa.revisadoPor._id, evaluador.id);
+    const recargado = (await pedir(`${base}/informe/evaluacion`, { rol: "evaluador" })).resultado;
+    assert.deepEqual(recargado, apoyoRevisado);
+    for (const [metodo, sufijo] of [["PUT", "/informe"], ["PUT", "/informe/evaluacion"]]) {
+      await pedir(base + sufijo, { rol: "admin", metodo, datos: recargado, estado: 426, protocoloActual: false });
+    }
+    assert.deepEqual((await pedir(`${base}/informe/evaluacion`, { rol: "evaluador" })).resultado, recargado, "Pestaña antigua no puede eliminar original/revisión ya persistidos");
+    const nuevaRevision = (await pedir(`${base}/informe/evaluacion`, { rol: "admin", metodo: "PUT", datos: { ...recargado, resumen: "Nueva corrección textual" } })).resultado;
+    assert.deepEqual(nuevaRevision.revisionIa.original, apoyoRevisado.revisionIa.original);
+    assert.equal((await Solicitud.findById(creada._id).select("+historialEvaluacionesIa")).historialEvaluacionesIa.length, 1);
+    await Solicitud.updateOne({ _id: creada._id }, { $unset: { "evaluacionIa.revisionIa": 1 } });
+    const legado = (await pedir(`${base}/informe/evaluacion`, { rol: "admin", metodo: "PUT", datos: { ...nuevaRevision, resumen: "Revisión de registro histórico sin original" } })).resultado;
+    assert.equal(legado.revisionIa.originalVerificado, false);
+    assert.equal(legado.revisionIa.original.contenido.resumen, nuevaRevision.resumen);
+    assert.equal(peticiones, llamadasGeneracion, "Editar, comparar, guardar y recargar no llama al proveedor");
     assert.equal((await pedir(`${base}/informe/evaluacion`, { rol: "analista" })).resultado.modeloIa, "openai/gpt-oss-20b");
     assert.deepEqual(await decision(), antes, "Guardar sugerencias de Groq no decide contratación, rechazo ni preselección");
     const llamadasAntes = peticiones;

@@ -89,9 +89,12 @@ const datosSolicitud = objeto({
   profesionalResponsable: id, observaciones: texto, cv: archivo,
 }, ["candidatoNombre", "candidatoCorreo", "candidatoTelefono", "familiaDeCargo", "cargo", "profesionalResponsable"]);
 const datosEvaluacion = objeto({ fechaEvaluacion: { ...texto, format: "date" }, resultado: texto, estado: estados });
+const generacionIa = objeto({ original: { type: "object", description: "Resultado original conservado por backend; devolver intacto al guardar la revisión." }, comprobante: texto }, ["original", "comprobante"]);
+const revisionIa = { ...objeto({ original: { type: "object" }, originalVerificado: { type: "boolean" }, revisadoPor: ref("Usuario"), revisadoEn: fecha }), readOnly: true,
+  description: "Trazabilidad registrada por el servidor al guardar explícitamente. Ausente en registros históricos; originalVerificado acredita integridad del registro, no validez profesional." };
 const seccion = objeto({ titulo: texto, contenido: texto }, ["titulo"]);
 const datosInforme = objeto({ secciones: { ...lista(seccion), minItems: 1 }, apuntes: texto, instrucciones: texto,
-  estado: { ...texto, enum: ["borrador", "finalizado"] }, modeloIa: texto }, ["secciones"]);
+  estado: { ...texto, enum: ["borrador", "finalizado"] }, modeloIa: texto, generacionIa, revisionIa }, ["secciones"]);
 const informeGuardado = objeto({ ...datosInforme.properties, _id: id, solicitud: id, candidato: id,
   generadoPor: ref("Usuario"), generadoEn: fecha, createdAt: fecha, updatedAt: fecha });
 const informeEjemplo = { secciones: [{ titulo: "Fortalezas", contenido: "Ejemplo ficticio revisado." }], apuntes: "Apuntes ficticios" };
@@ -99,12 +102,14 @@ const nota = { type: "number", minimum: 0, maximum: 100 };
 const apoyo = objeto({
   puntajeGlobal: nota, competencias: lista(objeto({ nombre: texto, puntaje: { ...nota, nullable: true }, justificacion: texto })),
   fortalezas: lista(texto), areasDeMejora: lista(texto), recomendaciones: lista(texto), resumen: texto, modeloIa: texto,
+  generacionIa, revisionIa,
 }, ["puntajeGlobal"]);
 
 const mensajes = {
   400: "Datos inválidos", 401: "Token ausente o inválido, o credenciales incorrectas",
   403: "Rol insuficiente o evaluador sin asignación", 404: "Recurso no disponible", 409: "Conflicto con el estado de la solicitud o con un registro existente",
   413: "Solicitud JSON demasiado grande", 429: "Límite de intentos o cuota alcanzada", 500: "Error interno", 502: "Error del proveedor de IA",
+  426: "Actualiza la interfaz para generar o guardar con revisión y trazabilidad",
   503: "Servicio temporalmente no disponible", 504: "Tiempo de espera del proveedor agotado",
 };
 
@@ -341,19 +346,23 @@ export default {
     }) },
     [rutaInforme]: {
       get: operacion("IA", "Leer informe psicolaboral", { ...porId, salida: { ...informeGuardado, nullable: true } }),
-      put: operacion("IA", "Guardar informe revisado (responsable/admin)", { ...porId, body: datosInforme, salida: informeGuardado, errores: [400, 404, 409], ejemplo: informeEjemplo }),
+      put: { ...operacion("IA", "Ruta anterior: requiere actualizar interfaz", { ...porId, status: 426, errores: [426] }), deprecated: true },
     },
-    [`${rutaInforme}/generar`]: { post: operacion("IA", "Generar borrador desde apuntes ficticios (responsable/admin)", {
+    [`${rutaInforme}/revision`]: { put: operacion("IA", "Guardar informe revisado (responsable/admin)", { ...porId, body: datosInforme, salida: informeGuardado, errores: [400, 404, 409], ejemplo: informeEjemplo }) },
+    [`${rutaInforme}/generar`]: { post: { ...operacion("IA", "Ruta anterior: requiere actualizar interfaz", { ...porId, status: 426, errores: [426] }), deprecated: true } },
+    [`${rutaInforme}/revision/generar`]: { post: operacion("IA", "Generar borrador desde apuntes ficticios (responsable/admin)", {
       ...ia, body: objeto({ apuntes: { ...texto, minLength: 1, maxLength: 20000 }, instrucciones: { ...texto, maxLength: 2000 } }, ["apuntes"]),
-      salida: objeto({ secciones: datosInforme.properties.secciones, modeloIa: texto, generadoEn: fecha }),
+      salida: objeto({ secciones: datosInforme.properties.secciones, modeloIa: texto, generadoEn: fecha, generacionIa }),
       ejemplo: { apuntes: "Apuntes ficticios de entrevista", instrucciones: "Breve" },
     }) },
     [rutaNota]: {
       get: operacion("IA", "Leer evaluación de apoyo", { ...porId, salida: { ...apoyo, nullable: true } }),
-      put: operacion("IA", "Guardar evaluación de apoyo revisada (responsable/admin)", { ...porId, body: apoyo, salida: apoyo, errores: [400, 404, 409],
-        ejemplo: { puntajeGlobal: 50, competencias: [], fortalezas: [], areasDeMejora: [], recomendaciones: [], resumen: "Ejemplo orientativo" } }),
+      put: { ...operacion("IA", "Ruta anterior: requiere actualizar interfaz", { ...porId, status: 426, errores: [426] }), deprecated: true },
     },
-    [`${rutaNota}/generar`]: { post: operacion("IA", "Generar evaluación de apoyo con archivos ficticios (responsable/admin)", {
+    [`${rutaNota}/revision`]: { put: operacion("IA", "Guardar evaluación de apoyo revisada (responsable/admin)", { ...porId, body: apoyo, salida: apoyo, errores: [400, 404, 409],
+      ejemplo: { puntajeGlobal: 50, competencias: [], fortalezas: [], areasDeMejora: [], recomendaciones: [], resumen: "Ejemplo orientativo" } }) },
+    [`${rutaNota}/generar`]: { post: { ...operacion("IA", "Ruta anterior: requiere actualizar interfaz", { ...porId, status: 426, errores: [426] }), deprecated: true } },
+    [`${rutaNota}/revision/generar`]: { post: operacion("IA", "Generar evaluación de apoyo con archivos ficticios (responsable/admin)", {
       ...ia, body: objeto({ apuntes: texto }), bodyOpcional: true, salida: apoyo, ejemplo: { apuntes: "Observación ficticia opcional" },
     }) },
     "/solicitudes/{id}/preguntas-entrevista/generar": { post: operacion("IA", "Sugerir preguntas generales y verificar requisitos excluyentes (responsable/admin)", {

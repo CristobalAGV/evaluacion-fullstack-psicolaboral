@@ -24,11 +24,20 @@ test("OpenAPI cubre las rutas explícitas de Express y documenta parámetros, se
   assert.equal(especificacion.components.securitySchemes.bearerAuth.scheme, "bearer");
 
   const documentadas = [];
+  const anteriores = new Set(["put /solicitudes/{id}/informe", "post /solicitudes/{id}/informe/generar", "put /solicitudes/{id}/informe/evaluacion", "post /solicitudes/{id}/informe/evaluacion/generar"]);
+  const obsoletas = [];
   for (const [ruta, operaciones] of Object.entries(especificacion.paths)) {
     for (const [metodo, operacion] of Object.entries(operaciones)) {
       documentadas.push(`${metodo.toUpperCase()} /api${ruta}`);
       assert.ok(operacion.summary);
-      assert.ok(Object.keys(operacion.responses).some((codigo) => /^2\d\d$/.test(codigo) || (codigo === "303" && operacion.responses[codigo].headers?.Location)));
+      if (operacion.deprecated) {
+        assert.ok(anteriores.has(`${metodo} ${ruta}`), "Sólo las cuatro escrituras antiguas requieren actualizar cliente");
+        assert.ok(operacion.responses[426]);
+        assert.equal(Object.keys(operacion.responses).some(codigo => /^2\d\d$/.test(codigo)), false);
+        obsoletas.push(`${metodo} ${ruta}`);
+      } else {
+        assert.ok(Object.keys(operacion.responses).some((codigo) => /^2\d\d$/.test(codigo) || (codigo === "303" && operacion.responses[codigo].headers?.Location)));
+      }
       if (!operacion.security) assert.ok(operacion.responses[401]);
       for (const [, nombre] of ruta.matchAll(/\{(\w+)\}/g)) {
         assert.ok(operacion.parameters?.some((p) => p.name === nombre && p.in === "path" && p.required), ruta);
@@ -37,6 +46,7 @@ test("OpenAPI cubre las rutas explícitas de Express y documenta parámetros, se
     }
   }
   assert.deepEqual(documentadas.sort(), rutas.sort());
+  assert.deepEqual(obsoletas.sort(), [...anteriores].sort());
 
   function comprobarReferencias(nodo) {
     if (!nodo || typeof nodo !== "object") return;

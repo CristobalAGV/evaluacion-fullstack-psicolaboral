@@ -15,7 +15,7 @@ export async function obtenerInforme(solicitudId) {
 }
 
 export async function generarInforme(solicitudId, apuntes, instrucciones) {
-  const { data } = await api.post(`/solicitudes/${solicitudId}/informe/generar`, {
+  const { data } = await api.post(`/solicitudes/${solicitudId}/informe/revision/generar`, {
     apuntes,
     instrucciones,
   }, configGeneracion);
@@ -24,14 +24,15 @@ export async function generarInforme(solicitudId, apuntes, instrucciones) {
 
 export async function guardarInforme(
   solicitudId,
-  { secciones, apuntes, instrucciones, modeloIa, estado }
+  { secciones, apuntes, instrucciones, modeloIa, estado, generacionIa }
 ) {
-  const { data } = await api.put(`/solicitudes/${solicitudId}/informe`, {
+  const { data } = await api.put(`/solicitudes/${solicitudId}/informe/revision`, {
     secciones,
     apuntes,
     instrucciones,
     modeloIa,
     estado,
+    ...(generacionIa && { generacionIa }),
   });
   return data;
 }
@@ -43,15 +44,15 @@ export async function obtenerEvaluacionIa(solicitudId) {
 }
 
 export async function generarEvaluacionIa(solicitudId, apuntes) {
-  const { data } = await api.post(`/solicitudes/${solicitudId}/informe/evaluacion/generar`, { apuntes }, configGeneracion);
+  const { data } = await api.post(`/solicitudes/${solicitudId}/informe/evaluacion/revision/generar`, { apuntes }, configGeneracion);
   return data;
 }
 
 export async function guardarEvaluacionIa(
   solicitudId,
-  { puntajeGlobal, competencias, fortalezas, areasDeMejora, recomendaciones, resumen, modeloIa }
+  { puntajeGlobal, competencias, fortalezas, areasDeMejora, recomendaciones, resumen, modeloIa, generacionIa }
 ) {
-  const { data } = await api.put(`/solicitudes/${solicitudId}/informe/evaluacion`, {
+  const { data } = await api.put(`/solicitudes/${solicitudId}/informe/evaluacion/revision`, {
     puntajeGlobal,
     competencias,
     fortalezas,
@@ -59,6 +60,7 @@ export async function guardarEvaluacionIa(
     recomendaciones,
     resumen,
     modeloIa,
+    ...(generacionIa && { generacionIa }),
   });
   return data;
 }

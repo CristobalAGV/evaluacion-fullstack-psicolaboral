@@ -118,7 +118,7 @@ describe("EvaluacionIa: marcado de Bootstrap", () => {
     // Confirmar: se guarda una sola vez y aparece el aviso de éxito.
     fireEvent.click(botonGenerar());
     await screen.findByText(/Borrador sin guardar/);
-    const confirmar = screen.getByRole("button", { name: "Confirmar y guardar" });
+    const confirmar = screen.getByRole("button", { name: "Confirmar y guardar revisión" });
     expect(confirmar.classList.contains("btn-success")).toBe(true);
     expect(screen.getByRole("button", { name: "Descartar borrador" }).classList.contains("btn-outline-secondary")).toBe(true);
     fireEvent.click(confirmar);
@@ -134,7 +134,7 @@ describe("EvaluacionIa: marcado de Bootstrap", () => {
     fireEvent.click(botonGenerar());
     await screen.findByText(/Borrador sin guardar/);
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar revisión" }));
 
     const guardando = await screen.findByRole("button", { name: "Guardando..." });
     expect(guardando.disabled).toBe(true);

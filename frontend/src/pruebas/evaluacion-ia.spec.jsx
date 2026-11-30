@@ -7,7 +7,7 @@ import { MENSAJE_CUOTA_AGOTADA } from "../utils/mensajeErrorIa";
 import { simularGet, errorAxios, esperarQue } from "./ayudantes";
 
 const RUTA_GET = "/solicitudes/s1/informe/evaluacion";
-const RUTA_GENERAR = "/solicitudes/s1/informe/evaluacion/generar";
+const RUTA_GENERAR = "/solicitudes/s1/informe/evaluacion/revision/generar";
 const AVISO = /Apoyo generado por IA; la decisión final es del evaluador/;
 
 function crearEvaluacion(cambios = {}) {
@@ -209,12 +209,12 @@ describe("EvaluacionIa", () => {
       expect(screen.getByRole("button", { name: "Descartar borrador" })).toBeTruthy();
 
       // Act
-      fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar revisión" }));
 
       // Assert
       expect(await screen.findByText("Evaluación guardada en la solicitud.")).toBeTruthy();
       const [ruta, cuerpo] = put.mock.lastCall;
-      expect(ruta).toBe("/solicitudes/s1/informe/evaluacion");
+      expect(ruta).toBe("/solicitudes/s1/informe/evaluacion/revision");
       expect(cuerpo).toEqual({
         puntajeGlobal: 72,
         competencias: borrador.competencias,
@@ -225,7 +225,7 @@ describe("EvaluacionIa", () => {
         modeloIa: "gemini-prueba",
       });
       expect(screen.queryByText(/Borrador sin guardar/)).toBeNull();
-      expect(screen.queryByRole("button", { name: "Confirmar y guardar" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Confirmar y guardar revisión" })).toBeNull();
       expect(screen.getByText(/Guardada por Eva Evaluadora/)).toBeTruthy();
     });
 
@@ -236,7 +236,7 @@ describe("EvaluacionIa", () => {
       fireEvent.click(botonGenerar());
       await screen.findByText(/Borrador sin guardar/);
 
-      fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar revisión" }));
 
       expect(await screen.findByText(/La evaluación no es válida/)).toBeTruthy();
       expect(screen.getByText(/Borrador sin guardar/)).toBeTruthy();
@@ -249,7 +249,7 @@ describe("EvaluacionIa", () => {
       fireEvent.click(botonGenerar());
       await screen.findByText(/Borrador sin guardar/);
 
-      fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar revisión" }));
 
       expect(await screen.findByText("No se pudo guardar la evaluación.")).toBeTruthy();
     });

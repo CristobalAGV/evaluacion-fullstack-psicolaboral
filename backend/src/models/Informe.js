@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import revisionIaSchema from "./RevisionIa.js";
 
 const seccionSchema = new mongoose.Schema(
   {
@@ -57,6 +58,8 @@ const informeSchema = new mongoose.Schema(
       enum: ["borrador", "finalizado"],
       default: "borrador",
     },
+    revisionIa: { type: revisionIaSchema, default: undefined },
+    historialIa: { type: [mongoose.Schema.Types.Mixed], default: undefined, select: false },
   },
   { timestamps: true }
 );

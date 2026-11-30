@@ -29,6 +29,10 @@ import { consultarPreseleccion, recalcularPreseleccion, autorizarContinuidad } f
 import { cancelarEntrevista, consultarCalendario, programarEntrevista, simularCalendario } from "../controllers/calendarioController.js";
 
 const router = Router();
+// Una pestaña anterior no debe guardar sin el protocolo de originales/revisión.
+const actualizarClienteIa = (_req, res) => res.status(426).json({
+  mensaje: "La revisión de IA requiere la interfaz actualizada. Conserva tus apuntes y recarga la aplicación antes de generar o guardar.",
+});
 
 // Ver: los tres roles. Crear, editar, asignar evaluador y mover de estado: analista y admin.
 // Borrar: solo admin. Las evaluaciones y el informe de entrevista además revisan, en el
@@ -64,13 +68,17 @@ router.post("/:id/preguntas-entrevista/generar", permitirRoles("evaluador", "adm
 // El informe lo puede leer cualquier usuario autenticado (por ejemplo el
 // analista), pero solo evaluador y admin pueden generarlo o editarlo.
 router.get("/:id/informe", validarId, obtenerInforme);
-router.post("/:id/informe/generar", permitirRoles("evaluador", "admin"), validarId, limiteGeneracionIa, generarInforme);
-router.put("/:id/informe", permitirRoles("evaluador", "admin"), validarId, guardarInforme);
+router.post("/:id/informe/generar", permitirRoles("evaluador", "admin"), validarId, actualizarClienteIa);
+router.put("/:id/informe", permitirRoles("evaluador", "admin"), validarId, actualizarClienteIa);
+router.post("/:id/informe/revision/generar", permitirRoles("evaluador", "admin"), validarId, limiteGeneracionIa, generarInforme);
+router.put("/:id/informe/revision", permitirRoles("evaluador", "admin"), validarId, guardarInforme);
 
 // Evaluación de apoyo con nota (CV + informe de entrevista): mismas reglas que el informe.
 router.get("/:id/informe/evaluacion", validarId, obtenerEvaluacionIa);
-router.post("/:id/informe/evaluacion/generar", permitirRoles("evaluador", "admin"), validarId, limiteGeneracionIa, generarEvaluacionIa);
-router.put("/:id/informe/evaluacion", permitirRoles("evaluador", "admin"), validarId, guardarEvaluacionIa);
+router.post("/:id/informe/evaluacion/generar", permitirRoles("evaluador", "admin"), validarId, actualizarClienteIa);
+router.put("/:id/informe/evaluacion", permitirRoles("evaluador", "admin"), validarId, actualizarClienteIa);
+router.post("/:id/informe/evaluacion/revision/generar", permitirRoles("evaluador", "admin"), validarId, limiteGeneracionIa, generarEvaluacionIa);
+router.put("/:id/informe/evaluacion/revision", permitirRoles("evaluador", "admin"), validarId, guardarEvaluacionIa);
 
 }
 

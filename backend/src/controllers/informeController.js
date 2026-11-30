@@ -13,6 +13,7 @@ import {
 import { esEvaluadorResponsable, puedeConsultarSolicitud } from "../middleware/auth.js";
 import { extraerTextoDeArchivo, ErrorLectura, LARGO_MAXIMO_DOCUMENTO } from "../utils/extraerTextoArchivo.js";
 import { obtenerCompetenciasDeFamilia } from "../utils/competenciasFamilia.js";
+import { acreditarGeneracion, prepararRevision, validarSecciones, revisarEvaluacion, archivarIa, ErrorRevisionIa } from "../services/revisionIa.js";
 
 // Topes para no mandar textos desmedidos al modelo (y no gastar cuota de más).
 const LARGO_MAXIMO_APUNTES = 20000;
@@ -77,7 +78,7 @@ export async function obtenerInforme(req, res) {
     const informe = await Informe.findOne({ solicitud: id }).populate(
       "generadoPor",
       "nombre correo rol"
-    );
+    ).populate("revisionIa.revisadoPor", "nombre rol");
 
     // Sin informe todavia no es un error: la vista necesita saberlo para
     // ofrecer la generacion del borrador.
@@ -135,10 +136,11 @@ export async function generarInforme(req, res) {
       secciones: borrador.secciones,
       modeloIa: borrador.modelo,
       generadoEn: new Date().toISOString(),
+      generacionIa: acreditarGeneracion(req, "informe", { secciones: borrador.secciones }, borrador.modelo),
     });
   } catch (error) {
     if (res.headersSent || res.destroyed) return;
-    if (error instanceof ErrorIa) {
+    if (error instanceof ErrorIa || error instanceof ErrorRevisionIa) {
       return res.status(error.estado).json({ mensaje: error.message });
     }
     return res.status(500).json({ mensaje: "Error al generar el informe" });
@@ -148,7 +150,7 @@ export async function generarInforme(req, res) {
 export async function guardarInforme(req, res) {
   try {
     const { id } = req.params;
-    const { secciones, apuntes, instrucciones, modeloIa, estado } = req.body;
+    const { secciones, apuntes, instrucciones, estado } = req.body;
 
     if (!Array.isArray(secciones) || secciones.length === 0) {
       return res.status(400).json({ mensaje: "El informe debe tener al menos una seccion." });
@@ -164,29 +166,35 @@ export async function guardarInforme(req, res) {
     }
 
     if (solicitud.estado === "Finalizada") return res.status(409).json({ mensaje: EVALUACION_CERRADA });
-    const seccionesLimpias = secciones
-      .filter((s) => s && s.titulo)
-      .map((s) => ({ titulo: String(s.titulo), contenido: String(s.contenido ?? "") }));
+    const seccionesLimpias = validarSecciones(secciones);
+    if (apuntes !== undefined && (typeof apuntes !== "string" || apuntes.length > LARGO_MAXIMO_APUNTES)) throw new ErrorRevisionIa("Los apuntes no son válidos.");
+    if (instrucciones !== undefined && (typeof instrucciones !== "string" || instrucciones.length > LARGO_MAXIMO_INSTRUCCIONES)) throw new ErrorRevisionIa("Las instrucciones no son válidas.");
 
-    const guardado = await conEvaluacionActiva(id, (session) => Informe.findOneAndUpdate(
+    const guardado = await conEvaluacionActiva(id, async (session) => {
+      const previo = await Informe.findOne({ solicitud: id }).session(session);
+      const revisionIa = prepararRevision(req, "informe", previo, { secciones: seccionesLimpias });
+      return Informe.findOneAndUpdate(
       { solicitud: id },
-      {
+      { $set: {
         solicitud: id,
         candidato: solicitud.candidato,
         secciones: seccionesLimpias,
         apuntes: apuntes ?? "",
         instrucciones: instrucciones ?? "",
-        modeloIa: modeloIa ?? "",
+        modeloIa: revisionIa.original.modeloIa,
         estado: estado === "finalizado" ? "finalizado" : "borrador",
         generadoPor: req.usuario.id,
         generadoEn: new Date(),
-      },
+        revisionIa,
+      }, ...(previo && { $push: { historialIa: archivarIa("informe", previo) } }) },
       { upsert: true, returnDocument: "after", runValidators: true, session }
-    ).populate("generadoPor", "nombre correo rol"));
+    ).populate("generadoPor", "nombre correo rol").populate("revisionIa.revisadoPor", "nombre rol");
+    });
 
     if (guardado.cerrada) return res.status(409).json({ mensaje: EVALUACION_CERRADA });
     return res.json(guardado.documento);
   } catch (error) {
+    if (error instanceof ErrorRevisionIa) return res.status(error.estado).json({ mensaje: error.message });
     return res.status(500).json({ mensaje: "Error al guardar el informe" });
   }
 }
@@ -199,7 +207,8 @@ export async function obtenerEvaluacionIa(req, res) {
   try {
     const solicitud = await Solicitud.findById(req.params.id)
       .select("evaluacionIa profesionalResponsable")
-      .populate("evaluacionIa.generadoPor", "nombre correo rol");
+      .populate("evaluacionIa.generadoPor", "nombre correo rol")
+      .populate("evaluacionIa.revisionIa.revisadoPor", "nombre rol");
     if (!solicitud) {
       return res.status(404).json({ mensaje: "Solicitud no encontrada" });
     }
@@ -274,10 +283,11 @@ export async function generarEvaluacionIa(req, res) {
       );
 
     // Igual que el informe: es un borrador y no se guarda hasta que el evaluador lo confirme.
-    return res.json({ ...evaluacion, modeloIa: modelo, generadoEn: new Date().toISOString(), avisos });
+    return res.json({ ...evaluacion, modeloIa: modelo, generadoEn: new Date().toISOString(), avisos,
+      generacionIa: acreditarGeneracion(req, "evaluacion", evaluacion, modelo) });
   } catch (error) {
     if (res.headersSent || res.destroyed) return;
-    if (error instanceof ErrorIa || error instanceof ErrorLectura) {
+    if (error instanceof ErrorIa || error instanceof ErrorLectura || error instanceof ErrorRevisionIa) {
       return res.status(error.estado).json({ mensaje: error.message });
     }
     return res.status(500).json({ mensaje: "Error al generar la evaluación" });
@@ -301,15 +311,19 @@ export async function guardarEvaluacionIa(req, res) {
 
     // Se vuelve a validar: lo que llega del navegador no es confiable aunque venga de la IA.
     let evaluacion;
+    let revisionIa;
     try {
-      evaluacion = normalizarEvaluacion(req.body, obtenerCompetenciasDeFamilia(solicitud.familiaDeCargo));
+      const previo = solicitud.evaluacionIa;
+      const compatible = previo || req.body.generacionIa ? null : normalizarEvaluacion(req.body, obtenerCompetenciasDeFamilia(solicitud.familiaDeCargo));
+      revisionIa = prepararRevision(req, "evaluacion", previo, compatible);
+      evaluacion = compatible ?? revisarEvaluacion(req.body, revisionIa.original.contenido);
     } catch (error) {
       return res.status(400).json({ mensaje: `La evaluación no es válida: ${error.message}` });
     }
 
     const actualizada = await Solicitud.findOneAndUpdate(
       {
-        _id: id, estado: { $ne: "Finalizada" },
+        _id: id, __v: solicitud.__v, estado: { $ne: "Finalizada" },
         $or: [{ estado: "En proceso" }, { evaluacionIa: null }],
         $and: [{ $or: [
           { "preseleccion.estadoPreseleccion": { $exists: false } },
@@ -321,16 +335,20 @@ export async function guardarEvaluacionIa(req, res) {
         $set: {
           evaluacionIa: {
             ...evaluacion,
-            modeloIa: typeof req.body.modeloIa === "string" ? req.body.modeloIa.slice(0, 100) : "",
+            modeloIa: revisionIa.original.modeloIa,
             generadoPor: req.usuario.id,
             generadoEn: new Date(),
+            revisionIa,
           },
         },
+        $inc: { __v: 1 },
+        ...(solicitud.evaluacionIa && { $push: { historialEvaluacionesIa: archivarIa("evaluacion", solicitud.evaluacionIa) } }),
       },
       { returnDocument: "after", runValidators: true }
     )
       .select("evaluacionIa")
-      .populate("evaluacionIa.generadoPor", "nombre correo rol");
+      .populate("evaluacionIa.generadoPor", "nombre correo rol")
+      .populate("evaluacionIa.revisionIa.revisadoPor", "nombre rol");
 
     if (!actualizada) return res.status(409).json({ mensaje: "Cambió la solicitud. Actualiza el detalle antes de guardar la evaluación." });
     return res.json(actualizada.evaluacionIa);

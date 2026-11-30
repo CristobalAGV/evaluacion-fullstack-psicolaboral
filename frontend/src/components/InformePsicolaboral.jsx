@@ -5,6 +5,7 @@ import { mensajeErrorIa } from "../utils/mensajeErrorIa";
 import EvaluacionIa from "./EvaluacionIa";
 import Icono from "./ui/Icono";
 import FormularioProtegido from "./FormularioProtegido";
+import RevisionIa from "./RevisionIa";
 
 function AvisoIa({ guardado = false }) {
   return (
@@ -38,6 +39,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
   const [instrucciones, setInstrucciones] = useState("");
   const [secciones, setSecciones] = useState([]);
   const [modeloIa, setModeloIa] = useState("");
+  const [generacionIa, setGeneracionIa] = useState(null);
 
   const [cargando, setCargando] = useState(true);
   const [generando, setGenerando] = useState(false);
@@ -56,6 +58,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
     setApuntes(data?.apuntes ?? "");
     setInstrucciones(data?.instrucciones ?? "");
     setModeloIa(data?.modeloIa ?? "");
+    setGeneracionIa(null);
     setHayCambios(false);
   }
 
@@ -95,6 +98,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
       if (!Array.isArray(borrador?.secciones)) throw new Error("Respuesta inválida");
       setSecciones(borrador.secciones);
       setModeloIa(borrador.modeloIa || "");
+      setGeneracionIa(borrador.generacionIa ?? null);
       setHayCambios(true);
       setAviso("Borrador generado. Revísalo y corrígelo antes de guardar.");
     } catch (err) {
@@ -117,6 +121,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
         apuntes,
         instrucciones,
         modeloIa,
+        ...(generacionIa && { generacionIa }),
         estado: informe?.estado === "finalizado" ? "finalizado" : "borrador",
       });
       if (!Array.isArray(guardado?.secciones)) throw new Error("Respuesta inválida");
@@ -206,15 +211,17 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
               {informe.modeloIa && <p className="mb-0">Modelo de IA: {informe.modeloIa}</p>}
             </div>
           )}
-          <OrigenIa modelo={informe.modeloIa} />
+          <OrigenIa modelo={informe.modeloIa} acreditado={informe.revisionIa?.originalVerificado} />
+          <RevisionIa revision={informe.revisionIa} />
           <AvisoIa guardado />
         </div>
       )}
       {mostrarEditor && (
-        <FormularioProtegido elemento="fieldset" habilitado={hayCambios} disabled={ocupado} className="d-flex flex-column gap-4">
+        <FormularioProtegido elemento="fieldset" habilitado={hayCambios} cambiosPendientes={hayCambios} disabled={ocupado} className="d-flex flex-column gap-4">
           {!informe && hayContenido && <span className="badge text-bg-warning align-self-start">Borrador sin guardar</span>}
           <OrigenIa modelo={modeloIa} />
           <AvisoIa />
+          {hayContenido && <RevisionIa generacion={generacionIa} revision={informe?.revisionIa} pendiente />}
 
           <div>
             <label htmlFor={`${prefijoId}-apuntes`} className="form-label">
@@ -310,6 +317,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
                     value={seccion.contenido}
                     onChange={(e) => cambiarSeccion(indice, e.target.value)}
                     rows={5}
+                    maxLength={10000}
                     className="form-control"
                   />
                 </div>

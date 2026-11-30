@@ -24,19 +24,20 @@ function FormularioEnRouter(props) {
   return <FormularioBase {...props} ubicacion={ubicacion} />;
 }
 
-function FormularioBase({ revisionGuardada = 0, ubicacion, elemento: Elemento = "form", habilitado = true, children, ...props }) {
+function FormularioBase({ revisionGuardada = 0, ubicacion, elemento: Elemento = "form", habilitado = true, cambiosPendientes = false, children, ...props }) {
   const formularioRef = useRef(null);
   const base = useRef("");
   const ubicacionRef = useRef(ubicacion);
   const habilitadoRef = useRef(habilitado);
-  useLayoutEffect(() => { ubicacionRef.current = ubicacion; habilitadoRef.current = habilitado; });
+  const pendientesRef = useRef(cambiosPendientes);
+  useLayoutEffect(() => { ubicacionRef.current = ubicacion; habilitadoRef.current = habilitado; pendientesRef.current = cambiosPendientes; });
   useLayoutEffect(() => {
     base.current = contenido(formularioRef.current);
   }, [revisionGuardada]);
 
   useLayoutEffect(() => {
     const formulario = formularioRef.current;
-    const tieneCambios = () => habilitadoRef.current && contenido(formulario) !== base.current;
+    const tieneCambios = () => habilitadoRef.current && (pendientesRef.current || contenido(formulario) !== base.current);
     const confirmar = (evento) => {
       if (evento.aquachileSalidaConfirmada || !tieneCambios()) return;
       if (window.confirm("Tienes cambios sin guardar. ¿Quieres salir y descartarlos?")) {
