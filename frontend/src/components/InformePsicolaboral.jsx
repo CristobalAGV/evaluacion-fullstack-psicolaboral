@@ -96,6 +96,13 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
       // falle, el evaluador no pierde lo que escribio.
       const borrador = await generarInforme(solicitudId, apuntes, instrucciones);
       if (!Array.isArray(borrador?.secciones)) throw new Error("Respuesta inválida");
+      if (!borrador.secciones.length || borrador.secciones.some((s) =>
+        !s || typeof s.titulo !== "string" || !s.titulo.trim() ||
+        typeof s.contenido !== "string" || !s.contenido.trim()) ||
+        new Set(borrador.secciones.map((s) => s.titulo)).size !== borrador.secciones.length) {
+        setError("La IA devolvió un informe incompleto o inválido. Se conserva el contenido anterior para su revisión.");
+        return;
+      }
       setSecciones(borrador.secciones);
       setModeloIa(borrador.modeloIa || "");
       setGeneracionIa(borrador.generacionIa ?? null);

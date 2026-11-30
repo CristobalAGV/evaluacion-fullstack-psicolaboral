@@ -17,6 +17,7 @@ import { construirCorreo, crearTransporteResend, registrarNotificacion } from ".
 import Usuario from "../src/models/Usuario.js";
 import { extraerTextoDeArchivo } from "../src/utils/extraerTextoArchivo.js";
 import { calcularPreseleccion } from "../src/utils/preseleccion.js";
+import { obtenerSeccionesDeFamilia } from "../src/utils/estructuraInforme.js";
 
 const secreto = "jwt-exclusivo-de-la-suite-ficticia";
 const password = "password-academica-ficticia";
@@ -433,7 +434,14 @@ async function comprobarIa(ruta) {
     const nota = `${informe}/evaluacion`;
     assert.equal((await pedir(informe, { rol: "analista" })).resultado, null);
     await pedir(`${informe}/generar`, { rol: "evaluador", metodo: "POST", datos: {}, estado: 400 });
-    respuestaIa = { secciones: [{ titulo: "Fortalezas", contenido: "Antecedentes ficticios" }] };
+    respuestaIa = { secciones: [{ titulo: "Conclusion", contenido: "Antecedentes ficticios" }] };
+    const incompleto = await pedir(`${informe}/generar`, {
+      rol: "evaluador", metodo: "POST", datos: { apuntes: "Antecedentes simulados" }, estado: 502,
+    });
+    assert.match(incompleto.resultado.mensaje, /informe incompleto/);
+    assert.equal(incompleto.resultado.generacionIa, undefined);
+    assert.equal((await pedir(informe, { rol: "analista" })).resultado, null);
+    respuestaIa = { secciones: (await obtenerSeccionesDeFamilia(familia)).map((titulo) => ({ titulo, contenido: "Antecedentes ficticios" })) };
     const { resultado: borrador } = await pedir(`${informe}/generar`, {
       rol: "evaluador", metodo: "POST", datos: { apuntes: "Antecedentes simulados", instrucciones: "Breve" },
     });
@@ -464,13 +472,14 @@ test("Groq integrado conserva JWT, asignación, continuidad, borradores y decisi
   const datos = { apuntes: "Apuntes ficticios del caso académico" };
   const anteriores = Object.fromEntries(["IA_PROVEEDOR", "GROQ_API_KEY", "GROQ_ESPERAS_REINTENTO_MS", "GROQ_MODEL"].map((k) => [k, process.env[k]]));
   let peticiones = 0;
+  let informeIncompleto = false;
   Object.assign(process.env, { IA_PROVEEDOR: "groq", GROQ_API_KEY: "", GROQ_MODEL: "openai/gpt-oss-20b", GROQ_ESPERAS_REINTENTO_MS: "" });
   globalThis.fetch = async (destino, opciones) => {
     assert.equal(destino, "https://api.groq.com/openai/v1/chat/completions");
     peticiones++;
     const propiedades = JSON.parse(opciones.body).response_format.json_schema.schema.properties;
     const contenido = propiedades.preguntas ? { preguntas: ["¿Cómo organizarías un turno ficticio?"] }
-      : propiedades.secciones ? { secciones: propiedades.secciones.items.properties.titulo.enum.map((titulo) => ({ titulo, contenido: "Antecedentes ficticios para revisión humana." })) }
+      : propiedades.secciones ? { secciones: propiedades.secciones.items.properties.titulo.enum.map((titulo, indice) => ({ titulo, contenido: informeIncompleto && indice < 2 ? "" : "Antecedentes ficticios para revisión humana." })) }
         : { puntaje_global: 60, competencias: propiedades.competencias.items.properties.nombre.enum.map((nombre) => ({ nombre, puntaje: 60, justificacion: "Ejemplo ficticio observado" })),
           fortalezas: ["Práctica académica"], areas_de_mejora: ["Profundizar evidencia"], recomendaciones: ["Verificar antecedentes"], resumen: "Análisis ficticio de apoyo" };
     return Response.json({ model: "openai/gpt-oss-20b", choices: [{ finish_reason: "stop", message: { content: JSON.stringify(contenido) } }] });
@@ -494,6 +503,15 @@ test("Groq integrado conserva JWT, asignación, continuidad, borradores y decisi
     const antes = await decision();
     const preguntas = (await pedir(rutas[0], { rol: "evaluador", metodo: "POST", datos })).resultado;
     assert.equal(preguntas.modelo, "openai/gpt-oss-20b");
+    informeIncompleto = true;
+    const intentosAntes = peticiones;
+    const invalido = (await pedir(rutas[1], { rol: "evaluador", metodo: "POST", datos, estado: 502 })).resultado;
+    assert.match(invalido.mensaje, /informe incompleto/);
+    assert.equal(invalido.generacionIa, undefined);
+    assert.equal(peticiones, intentosAntes + 1);
+    assert.equal((await pedir(`${base}/informe`, { rol: "evaluador" })).resultado, null);
+    assert.deepEqual(await decision(), antes);
+    informeIncompleto = false;
     const informe = (await pedir(rutas[1], { rol: "evaluador", metodo: "POST", datos })).resultado;
     const apoyo = (await pedir(rutas[2], { rol: "evaluador", metodo: "POST", datos })).resultado;
     assert.equal(informe.modeloIa, "openai/gpt-oss-20b");

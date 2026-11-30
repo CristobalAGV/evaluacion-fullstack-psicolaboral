@@ -127,6 +127,62 @@ describe("InformePsicolaboral", () => {
   });
 
   describe("generar borrador", () => {
+    it.each([
+      ["secciones vacías con conclusión", [
+        { titulo: "Fortalezas", contenido: "" }, { titulo: "Areas de mejora", contenido: "" },
+        { titulo: "Conclusion", contenido: "Información ficticia limitada." },
+      ]],
+      ["espacios", [{ titulo: "Fortalezas", contenido: " \n\t " }]],
+      ["lista vacía", []],
+      ["contenido como array", [{ titulo: "Fortalezas", contenido: ["Texto ficticio"] }]],
+      ["sección nula", [null]],
+      ["título vacío", [{ titulo: " ", contenido: "Texto ficticio" }]],
+      ["título no textual", [{ titulo: 1, contenido: "Texto ficticio" }]],
+      ["títulos duplicados", [{ titulo: "Fortalezas", contenido: "Texto ficticio" }, { titulo: "Fortalezas", contenido: "Otro texto" }]],
+    ])("rechaza %s sin mostrar éxito, guardar ni perder apuntes", async (_caso, secciones) => {
+      const post = vi.spyOn(api, "post").mockResolvedValue({ data: { secciones, modeloIa: "openai/gpt-oss-20b" } });
+      const put = vi.spyOn(api, "put");
+      await abrir();
+      fireEvent.change(campoApuntes(), { target: { value: "Apuntes ficticios conservados" } });
+      fireEvent.click(botonBorrador());
+      expect((await screen.findByRole("alert")).textContent).toMatch(/informe incompleto o inválido/);
+      expect(screen.queryByText("Borrador generado. Revísalo y corrígelo antes de guardar.")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Guardar informe" })).toBeNull();
+      expect(campoApuntes().value).toBe("Apuntes ficticios conservados");
+      expect(botonBorrador().disabled).toBe(false);
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it("una regeneración incompleta conserva correcciones locales, original, modelo y protección sin guardar", async () => {
+      const secciones = [{ titulo: "Fortalezas", contenido: "Declaración ficticia original" }];
+      const generacionIa = { original: { contenido: { secciones }, proveedor: "groq", modeloIa: "openai/gpt-oss-20b" }, comprobante: "comprobante-ficticio" };
+      const post = vi.spyOn(api, "post")
+        .mockResolvedValueOnce({ data: { secciones, modeloIa: "openai/gpt-oss-20b", generacionIa } })
+        .mockResolvedValueOnce({ data: { secciones: [{ titulo: "Conclusion", contenido: "" }], modeloIa: "modelo-invalido" } });
+      const put = vi.spyOn(api, "put").mockResolvedValue({ data: { ...INFORME_GUARDADO, secciones: [{ titulo: "Fortalezas", contenido: "Texto corregido por el evaluador" }] } });
+      await abrir();
+      fireEvent.change(campoApuntes(), { target: { value: "Apuntes ficticios" } });
+      fireEvent.click(botonBorrador());
+      await screen.findByText("Borrador generado. Revísalo y corrígelo antes de guardar.");
+      fireEvent.change(screen.getByLabelText("Fortalezas"), { target: { value: "Texto corregido por el evaluador" } });
+      fireEvent.click(botonBorrador());
+      await screen.findByRole("alert");
+      expect(screen.queryByText("Borrador generado. Revísalo y corrígelo antes de guardar.")).toBeNull();
+      expect(screen.getByLabelText("Fortalezas").value).toBe("Texto corregido por el evaluador");
+      expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: "Comparar con el contenido original conservado" }));
+      expect(screen.getByRole("region", { name: "Contenido original conservado" }).textContent).toContain("Declaración ficticia original");
+      expect(put).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Guardar informe" }));
+      await screen.findByText("Informe guardado.");
+      expect(put.mock.lastCall[1]).toMatchObject({
+        secciones: [{ titulo: "Fortalezas", contenido: "Texto corregido por el evaluador" }],
+        modeloIa: "openai/gpt-oss-20b", generacionIa,
+      });
+      expect(post).toHaveBeenCalledTimes(2);
+    });
+
     it("muestra el estado de carga y luego el borrador por secciones", async () => {
       // Arrange
       let responder;
