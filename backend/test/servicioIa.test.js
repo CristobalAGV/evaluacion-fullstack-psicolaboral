@@ -32,7 +32,7 @@ function simularGemini(...respuestas) {
 }
 
 const modeloDe = (llamada) => llamada.url.match(/\/models\/([^:]+):generateContent$/)?.[1];
-const generar = () => generarBorradorInforme({ cargo: "Ejecutiva", familia: "Ventas", secciones: ["Fortalezas"], apuntes: "Apuntes", instrucciones: "" });
+const generar = (opciones = {}) => generarBorradorInforme({ cargo: "Ejecutiva", familia: "Ventas", secciones: ["Fortalezas"], apuntes: "Apuntes", instrucciones: "", ...opciones });
 
 describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
   beforeEach(() => {
@@ -40,6 +40,7 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
     avisos = [];
     console.warn = (mensaje) => avisos.push(String(mensaje));
     process.env.GEMINI_API_KEY = "clave-de-prueba";
+    process.env.IA_PROVEEDOR = "gemini";
     process.env.GEMINI_MODEL = "modelo-principal";
     process.env.GEMINI_ESPERAS_REINTENTO_MS = "0,0"; // 2 reintentos sin esperar
     delete process.env.GEMINI_MODEL_RESPALDO;
@@ -89,7 +90,7 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
 
   test("sin respaldo el 429 conserva el error de cuota", async () => {
     simularGemini(429);
-    await assert.rejects(generar(), (error) => error.estado === 429 && /cuota/.test(error.message));
+    await assert.rejects(generar(), (error) => error.estado === 429 && /límite de uso/.test(error.message));
     assert.equal(llamadas.length, 1);
   });
 
@@ -139,7 +140,7 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
   for (const [status, patron] of [
     [400, /error \(400\)/],
     [401, /autenticarse/],
-    [404, /no esta disponible/],
+    [403, /acceso/],
   ]) {
     test(`un ${status} NO se reintenta ni usa el respaldo`, async () => {
       process.env.GEMINI_MODEL_RESPALDO = "modelo-respaldo";
@@ -157,12 +158,12 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
     assert.deepEqual(llamadas.map(modeloDe), ["modelo-principal", "modelo-principal", "modelo-principal"]);
   });
 
-  test("si el respaldo falla con otro error, igual se responde alta demanda y queda en el log", async () => {
+  test("si el respaldo falla con 404 conserva la causa, sin presentarla como alta demanda", async () => {
     process.env.GEMINI_MODEL_RESPALDO = "modelo-respaldo";
     simularGemini(503, 503, 503, 404);
 
-    await assert.rejects(generar(), (error) => error.estado === 503 && MENSAJE_ALTA_DEMANDA.test(error.message));
-    assert.ok(avisos.some((a) => a.includes("Modelo principal y respaldo no disponibles (HTTP 503/502)")));
+    await assert.rejects(generar(), (error) => error.estado === 502 && /no esta disponible/.test(error.message) && error.estadoProveedor === 404);
+    assert.ok(avisos.some((a) => a.includes("aplicación 503/502; proveedor 503/404")));
   });
 
   test("un respaldo igual al principal no genera una llamada extra", async () => {
@@ -229,6 +230,136 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
     assert.equal(llamadas[0].clave, "clave-de-prueba");
     assert.ok(!llamadas[0].url.includes("clave-de-prueba") && !/[?&]key=/.test(llamadas[0].url));
   });
+
+  test("404 usa sólo el respaldo configurado, sin reintentar el modelo inexistente", async () => {
+    process.env.GEMINI_MODEL_RESPALDO = "modelo-respaldo";
+    simularGemini(404, respuestaExitosa());
+    assert.equal((await generar()).modelo, "modelo-respaldo");
+    assert.equal(llamadas.length, 2);
+  });
+
+  test("404 sin respaldo conserva el error del modelo", async () => {
+    simularGemini(404);
+    await assert.rejects(generar(), (e) => e.estadoProveedor === 404 && e.estado === 502);
+    assert.equal(llamadas.length, 1);
+  });
+
+  test("429 con Retry-After detiene llamadas, incluso al respaldo", async () => {
+    process.env.GEMINI_MODEL_RESPALDO = "modelo-respaldo";
+    simularGemini(new Response("", { status: 429, headers: { "Retry-After": "60" } }));
+    await assert.rejects(generar(), (e) => e.estado === 429 && e.esperarCuota);
+    assert.equal(llamadas.length, 1);
+  });
+
+  test("500 transitorio permite un reintento controlado", async () => {
+    simularGemini(500, respuestaExitosa());
+    assert.equal((await generar()).modelo, "modelo-principal");
+    assert.equal(llamadas.length, 2);
+  });
+
+  for (const [nombre, respuesta, patron] of [
+    ["respuesta vacía", Response.json({ candidates: [] }), /vacia/],
+    ["JSON generado inválido", Response.json({ candidates: [{ content: { parts: [{ text: "{invalido" }] } }] }), /formato inesperado/],
+    ["JSON HTTP inválido", new Response("{invalido"), /formato inesperado/],
+    ["filtro de seguridad", Response.json({ promptFeedback: { blockReason: "SAFETY" } }), /filtros/],
+    ["respuesta truncada", Response.json({ candidates: [{ finishReason: "MAX_TOKENS" }] }), /no completó/],
+    ["sección con objeto como contenido", respuestaExitosa({ secciones: [{ titulo: "Fortalezas", contenido: {} }] }), /formato inesperado/],
+    ["secciones duplicadas", respuestaExitosa({ secciones: [{ titulo: "Fortalezas", contenido: "a" }, { titulo: "Fortalezas", contenido: "b" }] }), /formato inesperado/],
+  ]) {
+    test(`${nombre}: error controlado sin reintentos`, async () => {
+      simularGemini(respuesta);
+      await assert.rejects(generar(), (e) => e.estado === 502 && patron.test(e.message));
+      assert.equal(llamadas.length, 1);
+    });
+  }
+
+  test("omite partes thought y une las partes de texto", async () => {
+    simularGemini(Response.json({ candidates: [{ content: { parts: [
+      { thought: true, text: "razonamiento que no es JSON" },
+      { text: '{"secciones":[' }, { text: '{"titulo":"Fortalezas","contenido":"Texto ficticio"}]}' },
+    ] } }] }));
+    assert.equal((await generar()).secciones[0].contenido, "Texto ficticio");
+  });
+
+  for (const codigo of ["ENOTFOUND", "EAI_AGAIN", "ECONNRESET", "CERT_HAS_EXPIRED", "UNABLE_TO_VERIFY_LEAF_SIGNATURE"]) {
+    test(`${codigo}: diagnóstico sin detalles ni reintentos de credenciales/red`, async () => {
+      simularGemini(() => { throw new TypeError("clave-de-prueba y datos privados", { cause: { code: codigo } }); });
+      await assert.rejects(generar(), (e) => e.codigo === codigo && e.origen === "transporte" && !e.message.includes("clave-de-prueba"));
+      assert.equal(llamadas.length, 1);
+    });
+  }
+
+  test("cancelación previa no despacha ni usa respaldo", async () => {
+    simularGemini();
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(generar({ signal: controller.signal }), (e) => e.estado === 499);
+    assert.equal(llamadas.length, 0);
+  });
+
+  test("cancelación durante fetch aborta el transporte y nunca reintenta", async () => {
+    process.env.GEMINI_MODEL_RESPALDO = "modelo-respaldo";
+    const controller = new AbortController();
+    simularGemini(({ signal }) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      controller.abort();
+    }));
+    await assert.rejects(generar({ signal: controller.signal }), (e) => e.estado === 499 && e.origen === "cancelacion_local");
+    assert.equal(llamadas.length, 1);
+  });
+
+  test("cancelación durante backoff limpia la espera y detiene reintentos", async () => {
+    process.env.GEMINI_ESPERAS_REINTENTO_MS = "5000";
+    const controller = new AbortController();
+    const aviso = console.warn;
+    console.warn = (mensaje) => { aviso(mensaje); if (mensaje.includes("reintento")) controller.abort(); };
+    simularGemini(503);
+    await assert.rejects(generar({ signal: controller.signal }), (e) => e.estado === 499);
+    assert.equal(llamadas.length, 1);
+  });
+
+  test("timeout local sin respaldo termina a 90 s y cancela la lectura", async (t) => {
+    process.env.GEMINI_ESPERAS_REINTENTO_MS = "";
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    let iniciar;
+    const listo = new Promise((resolve) => { iniciar = resolve; });
+    simularGemini(({ signal }) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      iniciar();
+    }));
+    const resultado = generar();
+    const rechazo = assert.rejects(resultado, (e) => e.estado === 504 && e.origen === "timeout_local" && e.estadoProveedor === undefined);
+    await listo;
+    t.mock.timers.tick(90_000);
+    await rechazo;
+    assert.equal(llamadas.length, 1);
+  });
+
+  test("identificador de modelo inválido no despacha ni se registra", async () => {
+    process.env.GEMINI_MODEL = "modelo?key=secreto";
+    simularGemini();
+    await assert.rejects(generar(), (e) => e.estado === 503 && !e.message.includes("secreto"));
+    assert.equal(llamadas.length, 0);
+  });
+
+  test("modelos 3.8 y 3.6 omiten temperature; minimal se ajusta sólo para 3.8", async () => {
+    process.env.GEMINI_MODEL = "gemini-3.8-flash";
+    process.env.GEMINI_MODEL_RESPALDO = "gemini-3.6-flash";
+    process.env.GEMINI_NIVEL_RAZONAMIENTO = "minimal";
+    process.env.GEMINI_ESPERAS_REINTENTO_MS = "";
+    simularGemini(503, respuestaExitosa());
+    await generar();
+    assert.ok(llamadas.every((l) => !("temperature" in l.cuerpo.generationConfig)));
+    assert.deepEqual(llamadas.map((l) => l.cuerpo.generationConfig.thinkingConfig.thinkingLevel), ["low", "minimal"]);
+  });
+
+  test("respaldo Gemini 2 no recibe thinkingLevel de Gemini 3", async () => {
+    process.env.GEMINI_MODEL_RESPALDO = "gemini-2.5-flash-lite";
+    process.env.GEMINI_ESPERAS_REINTENTO_MS = "";
+    simularGemini(503, respuestaExitosa());
+    await generar();
+    assert.equal("thinkingConfig" in llamadas[1].cuerpo.generationConfig, false);
+  });
 });
 
 describe("esperasDeReintento", () => {
@@ -260,6 +391,7 @@ describe("servicioIa: nivel de razonamiento (thinkingConfig)", () => {
     avisos = [];
     console.warn = (mensaje) => avisos.push(String(mensaje));
     process.env.GEMINI_API_KEY = "clave-de-prueba";
+    process.env.IA_PROVEEDOR = "gemini";
     process.env.GEMINI_MODEL = "modelo-principal";
     process.env.GEMINI_ESPERAS_REINTENTO_MS = "0,0";
     delete process.env.GEMINI_MODEL_RESPALDO;

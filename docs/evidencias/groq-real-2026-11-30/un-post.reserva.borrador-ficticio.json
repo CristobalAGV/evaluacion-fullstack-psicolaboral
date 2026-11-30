@@ -1,0 +1,18 @@
+{
+  "secciones": [
+    {
+      "titulo": "Fortalezas",
+      "contenido": "El candidato mostró capacidad para describir una API REST sencilla en Node.js, así como el manejo de formularios con React y la realización de consultas básicas a bases de datos."
+    },
+    {
+      "titulo": "Areas de mejora",
+      "contenido": "No se obtuvo evidencia sobre experiencia con infraestructura en producción, lo cual representa una área de mejora para el puesto."
+    },
+    {
+      "titulo": "Conclusion",
+      "contenido": "La información disponible es limitada; se requiere evidencia adicional para evaluar competencias específicas relacionadas con la infraestructura y el despliegue en entornos productivos."
+    }
+  ],
+  "modelo": "openai/gpt-oss-20b",
+  "estado": "pendiente_revision_humana"
+}

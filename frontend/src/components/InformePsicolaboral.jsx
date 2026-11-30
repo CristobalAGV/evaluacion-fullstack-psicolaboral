@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { obtenerInforme, generarInforme, guardarInforme } from "../services/informeService";
+import OrigenIa from "./OrigenIa";
 import { mensajeErrorIa } from "../utils/mensajeErrorIa";
 import EvaluacionIa from "./EvaluacionIa";
 import Icono from "./ui/Icono";
@@ -205,12 +206,14 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
               {informe.modeloIa && <p className="mb-0">Modelo de IA: {informe.modeloIa}</p>}
             </div>
           )}
+          <OrigenIa modelo={informe.modeloIa} />
           <AvisoIa guardado />
         </div>
       )}
       {mostrarEditor && (
         <FormularioProtegido elemento="fieldset" habilitado={hayCambios} disabled={ocupado} className="d-flex flex-column gap-4">
           {!informe && hayContenido && <span className="badge text-bg-warning align-self-start">Borrador sin guardar</span>}
+          <OrigenIa modelo={modeloIa} />
           <AvisoIa />
 
           <div>
@@ -286,7 +289,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
           {generando && (
             <div className="d-flex align-items-center gap-2 text-secondary" role="status">
               <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-              <span>Redactando el borrador, esto puede tardar unos segundos. Tus apuntes no se pierden.</span>
+              <span>Redactando el borrador, esto puede tardar hasta 2 minutos y 25 segundos. Tus apuntes no se pierden.</span>
             </div>
           )}
           {error && (

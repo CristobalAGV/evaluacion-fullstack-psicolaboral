@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { obtenerEvaluacionIa, generarEvaluacionIa, guardarEvaluacionIa } from "../services/informeService";
+import OrigenIa from "./OrigenIa";
 import { mensajeErrorIa } from "../utils/mensajeErrorIa";
 import Modal from "./Modal";
 
@@ -232,7 +233,7 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
             {generando && activa && (
               <div className="d-flex align-items-center gap-2 text-secondary" role="status">
                 <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-                <span>Generando… puede tardar hasta 1 minuto.</span>
+                <span>Generando… puede tardar hasta 2 minutos y 25 segundos.</span>
               </div>
             )}
             {error && (
@@ -259,6 +260,7 @@ export default function EvaluacionIa({ solicitudId, puedeEditar, estadoSolicitud
               </div>
             )}
 
+            <OrigenIa modelo={mostrada?.modeloIa} />
             {mostrada ? (
               <VistaEvaluacion evaluacion={mostrada} />
             ) : (

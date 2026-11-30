@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "consolidadoEnUTC": "2026-11-30T11:49:41.586Z",
+  "rama": "feat/redisenio-visual-aquachile",
+  "head": "ae8a701a052c96031e3eed3b9b203c1eb8af54e4",
+  "arbol": "cambios_locales_sin_commit",
+  "origen": "TEMP/ea3-groq-autorizacion-02-despacho",
+  "sha256RespuestaRemotaRegistrado": "e93429d9fe103de57c0771c8e70b7d0059be812daa8390b5d9dda3969d13376b",
+  "respuestaHTTPcrudaConservada": false,
+  "codigoSalida": {
+    "valor": 0,
+    "fuente": "informado_por_usuario_no_registrado_en_JSON"
+  },
+  "archivos": [
+    {
+      "archivo": "un-post.reserva",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "procedencia": "copia_binaria_del_original_depurado"
+    },
+    {
+      "archivo": "un-post.reserva.resultado.json",
+      "bytes": 850,
+      "sha256": "5c319ea8522dad0209cd7671095754c4bae99d7a1b7a40dfc368fec7bd74de06",
+      "procedencia": "copia_binaria_del_original_depurado"
+    },
+    {
+      "archivo": "un-post.reserva.borrador-ficticio.json",
+      "bytes": 798,
+      "sha256": "49ab2c023964c8b3c4a9a3c1f6a2d9496700e89a7e8d9eedbfb7141d978a4eb9",
+      "procedencia": "copia_binaria_del_original_depurado"
+    },
+    {
+      "archivo": "caso-ficticio.json",
+      "bytes": 605,
+      "sha256": "b14d00e5da0f97d7d901a77b5f48dc8121f35053872eca69a0cebf8b9574be73",
+      "procedencia": "caso_fijo_del_ejecutor_inspeccionado_al_consolidar"
+    }
+  ]
+}

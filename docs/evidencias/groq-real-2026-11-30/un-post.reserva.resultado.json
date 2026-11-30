@@ -1,0 +1,30 @@
+{
+  "tipo": "intento_real_groq_controlado",
+  "proveedor": "groq",
+  "modeloSolicitado": "openai/gpt-oss-20b",
+  "modeloInformado": "openai/gpt-oss-20b",
+  "estadoProveedor": 200,
+  "despachos": 1,
+  "limiteMs": 40000,
+  "maxCompletionTokens": 4096,
+  "datos": "ficticios_fijos_sin_adjuntos",
+  "estado": "respuesta_real_groq_valida_pendiente_revision_humana",
+  "iniciadoEn": "2026-11-30T11:42:30.224Z",
+  "fases": {
+    "requestDevuelto": 19,
+    "requestCreado": 19,
+    "socketAsignado": 21,
+    "dns": 29,
+    "tcp": 51,
+    "tls": 78,
+    "escrituraLocal": 79,
+    "cabeceras": 562,
+    "cuerpoCompleto": 564
+  },
+  "tlsVerificado": true,
+  "codificacionRespuesta": "identity",
+  "bytesTransportados": 1338,
+  "sha256Respuesta": "e93429d9fe103de57c0771c8e70b7d0059be812daa8390b5d9dda3969d13376b",
+  "bytesRespuesta": 1338,
+  "duracionMs": 572
+}

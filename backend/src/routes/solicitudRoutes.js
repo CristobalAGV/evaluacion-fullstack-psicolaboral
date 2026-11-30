@@ -23,6 +23,7 @@ import {
   generarPreguntas,
 } from "../controllers/informeController.js";
 import { verificarToken, permitirRoles } from "../middleware/auth.js";
+import { limiteGeneracionIa } from "../middleware/limiteGeneracionIa.js";
 import { recibirArchivo } from "../middleware/upload.js";
 import { consultarPreseleccion, recalcularPreseleccion, autorizarContinuidad } from "../controllers/preseleccionController.js";
 import { cancelarEntrevista, consultarCalendario, programarEntrevista, simularCalendario } from "../controllers/calendarioController.js";
@@ -59,16 +60,16 @@ router.get("/:id/evaluaciones", validarId, listarEvaluacionesPorSolicitud);
 router.post("/:id/evaluaciones", permitirRoles("evaluador", "admin"), validarId, crearEvaluacion);
 
 if (process.env.IA_HABILITADA === "true") {
-router.post("/:id/preguntas-entrevista/generar", permitirRoles("evaluador", "admin"), validarId, generarPreguntas);
+router.post("/:id/preguntas-entrevista/generar", permitirRoles("evaluador", "admin"), validarId, limiteGeneracionIa, generarPreguntas);
 // El informe lo puede leer cualquier usuario autenticado (por ejemplo el
 // analista), pero solo evaluador y admin pueden generarlo o editarlo.
 router.get("/:id/informe", validarId, obtenerInforme);
-router.post("/:id/informe/generar", permitirRoles("evaluador", "admin"), validarId, generarInforme);
+router.post("/:id/informe/generar", permitirRoles("evaluador", "admin"), validarId, limiteGeneracionIa, generarInforme);
 router.put("/:id/informe", permitirRoles("evaluador", "admin"), validarId, guardarInforme);
 
 // Evaluación de apoyo con nota (CV + informe de entrevista): mismas reglas que el informe.
 router.get("/:id/informe/evaluacion", validarId, obtenerEvaluacionIa);
-router.post("/:id/informe/evaluacion/generar", permitirRoles("evaluador", "admin"), validarId, generarEvaluacionIa);
+router.post("/:id/informe/evaluacion/generar", permitirRoles("evaluador", "admin"), validarId, limiteGeneracionIa, generarEvaluacionIa);
 router.put("/:id/informe/evaluacion", permitirRoles("evaluador", "admin"), validarId, guardarEvaluacionIa);
 
 }

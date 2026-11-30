@@ -1,5 +1,7 @@
 # AquaChile EA3 · Diagnóstico offline del timeout de Gemini
 
+Complemento posterior: la [preparación local de la integración](integracion-gemini-preparacion-ea3.md) documenta los límites corregidos, pruebas y ejecutor futuro. Se mantiene este diagnóstico histórico: el límite conocido fue local y la causa de fondo de la demora sigue sin determinarse. No se ejecutó otra llamada real.
+
 **Estado de la evidencia · generación real pendiente de acreditar.** La autorización anterior se consumió al iniciar el único despacho. Este diagnóstico es de solo lectura sobre el código y la evidencia local. Se efectuaron **cero peticiones nuevas a Gemini**.
 
 ## Qué se pudo establecer

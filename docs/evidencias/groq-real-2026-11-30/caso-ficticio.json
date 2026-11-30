@@ -1,0 +1,11 @@
+{
+  "cargo": "Analista de Sistemas (caso académico ficticio)",
+  "familia": "Tecnología ficticia",
+  "secciones": [
+    "Fortalezas",
+    "Areas de mejora",
+    "Conclusion"
+  ],
+  "apuntes": "Caso completamente ficticio. En un ejercicio académico la persona describió una API REST sencilla en Node.js, formularios React y consultas básicas de bases de datos. No se obtuvo evidencia sobre infraestructura en producción.",
+  "instrucciones": "Redactar tres secciones breves basadas sólo en estos apuntes ficticios. Declarar falta de evidencia. Omitir diagnósticos y decisiones de contratación."
+}

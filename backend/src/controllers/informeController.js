@@ -49,12 +49,14 @@ export async function generarPreguntas(req, res) {
     if (solicitud.estado === "Finalizada") return res.status(409).json({ mensaje: EVALUACION_CERRADA });
     if (requiereContinuidad(solicitud)) return res.status(409).json({ mensaje: MENSAJE_PRESELECCION });
     const resultado = await sugerirPreguntasEntrevista({
+      signal: req.signalIa,
       cargo: solicitud.cargo,
       familia: solicitud.familiaDeCargo?.nombre || "",
       preseleccion: solicitud.preseleccion,
     });
     return res.json(resultado);
   } catch (error) {
+    if (res.headersSent || res.destroyed) return;
     if (error instanceof ErrorIa) return res.status(error.estado).json({ mensaje: error.message });
     return res.status(500).json({ mensaje: "No se pudieron generar las preguntas de entrevista" });
   }
@@ -119,6 +121,7 @@ export async function generarInforme(req, res) {
     const secciones = await obtenerSeccionesDeFamilia(solicitud.familiaDeCargo);
 
     const borrador = await generarBorradorInforme({
+      signal: req.signalIa,
       cargo: solicitud.cargo,
       familia: solicitud.familiaDeCargo?.nombre || "Sin familia",
       secciones,
@@ -134,6 +137,7 @@ export async function generarInforme(req, res) {
       generadoEn: new Date().toISOString(),
     });
   } catch (error) {
+    if (res.headersSent || res.destroyed) return;
     if (error instanceof ErrorIa) {
       return res.status(error.estado).json({ mensaje: error.message });
     }
@@ -250,6 +254,7 @@ export async function generarEvaluacionIa(req, res) {
     const competencias = obtenerCompetenciasDeFamilia(solicitud.familiaDeCargo);
 
     const { evaluacion, modelo } = await generarEvaluacionCandidato({
+      signal: req.signalIa,
       cargo: solicitud.cargo,
       familia: solicitud.familiaDeCargo?.nombre || "Sin familia",
       competencias,
@@ -271,6 +276,7 @@ export async function generarEvaluacionIa(req, res) {
     // Igual que el informe: es un borrador y no se guarda hasta que el evaluador lo confirme.
     return res.json({ ...evaluacion, modeloIa: modelo, generadoEn: new Date().toISOString(), avisos });
   } catch (error) {
+    if (res.headersSent || res.destroyed) return;
     if (error instanceof ErrorIa || error instanceof ErrorLectura) {
       return res.status(error.estado).json({ mensaje: error.message });
     }

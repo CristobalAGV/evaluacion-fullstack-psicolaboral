@@ -1,7 +1,11 @@
 import api from "./api";
 
+// Principal y respaldo del backend <=135 s; ruta <=140 s; margen de transporte 5 s.
+export const LIMITE_CLIENTE_IA_MS = 145_000;
+const configGeneracion = { timeout: LIMITE_CLIENTE_IA_MS };
+
 export async function generarPreguntasEntrevista(id) {
-  const { data } = await api.post(`/solicitudes/${id}/preguntas-entrevista/generar`);
+  const { data } = await api.post(`/solicitudes/${id}/preguntas-entrevista/generar`, undefined, configGeneracion);
   return data;
 }
 
@@ -14,7 +18,7 @@ export async function generarInforme(solicitudId, apuntes, instrucciones) {
   const { data } = await api.post(`/solicitudes/${solicitudId}/informe/generar`, {
     apuntes,
     instrucciones,
-  });
+  }, configGeneracion);
   return data;
 }
 
@@ -39,7 +43,7 @@ export async function obtenerEvaluacionIa(solicitudId) {
 }
 
 export async function generarEvaluacionIa(solicitudId, apuntes) {
-  const { data } = await api.post(`/solicitudes/${solicitudId}/informe/evaluacion/generar`, { apuntes });
+  const { data } = await api.post(`/solicitudes/${solicitudId}/informe/evaluacion/generar`, { apuntes }, configGeneracion);
   return data;
 }
 

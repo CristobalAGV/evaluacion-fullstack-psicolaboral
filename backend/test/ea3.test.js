@@ -47,6 +47,7 @@ const realFetch = globalThis.fetch;
 before(async () => {
   process.env.JWT_SECRET = secreto;
   process.env.IA_HABILITADA = "true";
+  process.env.IA_PROVEEDOR = "gemini";
   process.env.CORS_ORIGIN = "http://localhost:5173, https://frontend.example.invalid";
   delete process.env.GEMINI_API_KEY;
   process.env.MAIL_MODE = "simulation";
@@ -403,6 +404,8 @@ test("flujo integrado de dos ofertas reutiliza candidato y mantiene separados lo
 });
 
 async function comprobarIa(ruta) {
+  const decision = () => Solicitud.findById(ruta.split("/").at(-1)).select("estado resultado preseleccion").lean();
+  const decisionAntes = await decision();
   const preguntas = `${ruta}/preguntas-entrevista/generar`;
   await pedir(preguntas, { rol: "ajeno", metodo: "POST", estado: 403 });
   await pedir(preguntas, { rol: "analista", metodo: "POST", estado: 403 });
@@ -440,11 +443,78 @@ async function comprobarIa(ruta) {
     const { resultado: apoyo } = await pedir(`${nota}/generar`, { rol: "evaluador", metodo: "POST", datos: {} });
     assert.equal((await pedir(nota, { rol: "evaluador" })).resultado, null);
     await pedir(nota, { rol: "evaluador", metodo: "PUT", datos: apoyo });
+    assert.deepEqual(await decision(), decisionAntes, "Generar y guardar apoyo no decide selección ni cambia preselección");
   } finally {
     globalThis.fetch = realFetch;
     delete process.env.GEMINI_API_KEY;
   }
 }
+
+test("Groq integrado conserva JWT, asignación, continuidad, borradores y decisión exclusivamente humana", async () => {
+  const { resultado: creada } = await pedir("/solicitudes", { rol: "analista", metodo: "POST", estado: 201,
+    datos: formulario({ candidatoNombre: "Caso Groq Ficticio", candidatoCorreo: "groq-academico@example.invalid",
+      candidatoTelefono: telefono, cargo: "Cargo Groq ficticio", familiaDeCargo: familia.id, profesionalResponsable: evaluador.id },
+    { campo: "cv", bytes: documentoWord, mime: tipoWord, nombre: "CV_Groq_Ficticio.docx" }) });
+  const base = `/solicitudes/${creada._id}`;
+  const rutas = [`${base}/preguntas-entrevista/generar`, `${base}/informe/generar`, `${base}/informe/evaluacion/generar`];
+  const datos = { apuntes: "Apuntes ficticios del caso académico" };
+  const anteriores = Object.fromEntries(["IA_PROVEEDOR", "GROQ_API_KEY", "GROQ_ESPERAS_REINTENTO_MS", "GROQ_MODEL"].map((k) => [k, process.env[k]]));
+  let peticiones = 0;
+  Object.assign(process.env, { IA_PROVEEDOR: "groq", GROQ_API_KEY: "", GROQ_MODEL: "openai/gpt-oss-20b", GROQ_ESPERAS_REINTENTO_MS: "" });
+  globalThis.fetch = async (destino, opciones) => {
+    assert.equal(destino, "https://api.groq.com/openai/v1/chat/completions");
+    peticiones++;
+    const propiedades = JSON.parse(opciones.body).response_format.json_schema.schema.properties;
+    const contenido = propiedades.preguntas ? { preguntas: ["¿Cómo organizarías un turno ficticio?"] }
+      : propiedades.secciones ? { secciones: propiedades.secciones.items.properties.titulo.enum.map((titulo) => ({ titulo, contenido: "Antecedentes ficticios para revisión humana." })) }
+        : { puntaje_global: 60, competencias: propiedades.competencias.items.properties.nombre.enum.map((nombre) => ({ nombre, puntaje: 60, justificacion: "Ejemplo ficticio observado" })),
+          fortalezas: ["Práctica académica"], areas_de_mejora: ["Profundizar evidencia"], recomendaciones: ["Verificar antecedentes"], resumen: "Análisis ficticio de apoyo" };
+    return Response.json({ model: "openai/gpt-oss-20b", choices: [{ finish_reason: "stop", message: { content: JSON.stringify(contenido) } }] });
+  };
+  try {
+    for (const ruta of rutas) {
+      for (const [rol, estado] of [[undefined, 401], ["analista", 403], ["ajeno", 403]]) {
+        await pedir(ruta, { metodo: "POST", rol, datos, estado });
+      }
+    }
+    await pedir(rutas[1], { rol: "evaluador", metodo: "POST", datos, estado: 503 });
+    assert.equal(peticiones, 0);
+    process.env.GROQ_API_KEY = "doble-local-groq-sin-credencial";
+    await Solicitud.updateOne({ _id: creada._id }, { estado: "En proceso", preseleccion: calcularPreseleccion({ requisitosEstructurados: { experienciaAnios: 1 } }, {}) });
+    for (const ruta of rutas) await pedir(ruta, { rol: "evaluador", metodo: "POST", datos, estado: 409 });
+    assert.equal(peticiones, 0);
+    await pedir(`${base}/preseleccion/continuar`, { rol: "analista", metodo: "POST", datos: { motivo: "Revisión de antecedentes ficticios" } });
+    await pedir(`${base}/informe-entrevista`, { rol: "evaluador", metodo: "PUT", datos: formulario({},
+      { campo: "informe", bytes: documentoWord, mime: tipoWord, nombre: "Entrevista_Groq_Ficticia.docx" }) });
+    const decision = () => Solicitud.findById(creada._id).select("estado resultado preseleccion").lean();
+    const antes = await decision();
+    const preguntas = (await pedir(rutas[0], { rol: "evaluador", metodo: "POST", datos })).resultado;
+    assert.equal(preguntas.modelo, "openai/gpt-oss-20b");
+    const informe = (await pedir(rutas[1], { rol: "evaluador", metodo: "POST", datos })).resultado;
+    const apoyo = (await pedir(rutas[2], { rol: "evaluador", metodo: "POST", datos })).resultado;
+    assert.equal(informe.modeloIa, "openai/gpt-oss-20b");
+    assert.equal(apoyo.modeloIa, "openai/gpt-oss-20b");
+    assert.equal((await pedir(`${base}/informe`, { rol: "analista" })).resultado, null);
+    assert.equal((await pedir(`${base}/informe/evaluacion`, { rol: "analista" })).resultado, null);
+    assert.deepEqual(await decision(), antes);
+    await pedir(`${base}/informe`, { rol: "analista", metodo: "PUT", datos: informe, estado: 403 });
+    await pedir(`${base}/informe/evaluacion`, { rol: "analista", metodo: "PUT", datos: apoyo, estado: 403 });
+    const guardado = (await pedir(`${base}/informe`, { rol: "evaluador", metodo: "PUT", datos: { ...informe, estado: "borrador" } })).resultado;
+    assert.equal(guardado.estado, "borrador");
+    await pedir(`${base}/informe/evaluacion`, { rol: "evaluador", metodo: "PUT", datos: apoyo });
+    assert.equal((await pedir(`${base}/informe/evaluacion`, { rol: "analista" })).resultado.modeloIa, "openai/gpt-oss-20b");
+    assert.deepEqual(await decision(), antes, "Guardar sugerencias de Groq no decide contratación, rechazo ni preselección");
+    const llamadasAntes = peticiones;
+    await Solicitud.updateOne({ _id: creada._id }, { estado: "Finalizada", resultado: "Rechazada" });
+    for (const ruta of rutas) await pedir(ruta, { rol: "admin", metodo: "POST", datos, estado: 409 });
+    assert.equal(peticiones, llamadasAntes);
+    assert.equal((await decision()).resultado, "Rechazada");
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [k, v] of Object.entries(anteriores)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    await pedir(base, { rol: "admin", metodo: "DELETE" });
+  }
+});
 
 test("regresión EP2: postulación general, solicitud manual, carpeta local y archivos antiguos", async () => {
   const ip = "192.0.2.24";

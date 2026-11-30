@@ -5,5 +5,7 @@ export const MENSAJE_CUOTA_AGOTADA =
 
 export function mensajeErrorIa(err, porDefecto) {
   if (err?.response?.status === 429) return MENSAJE_CUOTA_AGOTADA;
+  if (["ECONNABORTED", "ETIMEDOUT"].includes(err?.code)) return "La espera local de la generación con IA terminó. Tus apuntes se mantienen. Vuelve a intentarlo.";
+  if (err?.code === "ERR_CANCELED") return "La generación con IA fue cancelada. Tus apuntes se mantienen.";
   return err?.response?.data?.mensaje || porDefecto;
 }

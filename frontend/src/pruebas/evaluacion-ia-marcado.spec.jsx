@@ -86,7 +86,7 @@ describe("EvaluacionIa: marcado de Bootstrap", () => {
     expect(boton.disabled).toBe(true);
     expect(boton.querySelector(".spinner-border")).not.toBeNull();
     const estado = screen.getByRole("status");
-    expect(within(estado).getByText("Generando… puede tardar hasta 1 minuto.")).toBeTruthy();
+    expect(within(estado).getByText("Generando… puede tardar hasta 2 minutos y 25 segundos.")).toBeTruthy();
     expect(estado.querySelector(".spinner-border")).not.toBeNull();
   });
 

@@ -216,7 +216,7 @@ it("la IA solo se invoca por acción explícita y permite reintentar un error", 
   expect((await screen.findByRole("alert")).textContent).toMatch(/no se pudieron generar/i);
   await usuario.click(screen.getByRole("button", { name: "Sugerir preguntas" }));
   expect(await screen.findByText("¿Cómo priorizarías turnos?")).toBeTruthy();
-  expect(pedir).toHaveBeenCalledWith("/solicitudes/solicitud-demo/preguntas-entrevista/generar");
+  expect(pedir).toHaveBeenCalledWith("/solicitudes/solicitud-demo/preguntas-entrevista/generar", undefined, { timeout: 145_000 });
 });
 
 it("muestra las verificaciones locales con un aviso si Gemini falla", async () => {

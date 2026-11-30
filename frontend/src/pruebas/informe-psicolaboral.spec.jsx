@@ -27,8 +27,10 @@ async function abrir({ informe = null, puedeEditar = true, tieneInforme = true, 
     "/solicitudes/s1/informe": informe,
     "/solicitudes/s1/informe/evaluacion": null,
   });
-  render(<InformePsicolaboral solicitudId="s1" puedeEditar={puedeEditar} tieneCv
-    tieneInforme={tieneInforme} estadoSolicitud={estadoSolicitud} />);
+  await act(async () => {
+    render(<InformePsicolaboral solicitudId="s1" puedeEditar={puedeEditar} tieneCv
+      tieneInforme={tieneInforme} estadoSolicitud={estadoSolicitud} />);
+  });
   await esperarQue(() => !screen.queryByText("Cargando informe..."), "que cargue el informe");
   return get;
 }
@@ -142,7 +144,7 @@ describe("InformePsicolaboral", () => {
       expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/informe/generar", {
         apuntes: "Relata manejo de reclamos",
         instrucciones: "Breve",
-      });
+      }, { timeout: 145_000 });
 
       // Act: llega el borrador
       responder({ data: { secciones: [{ titulo: "Fortalezas", contenido: "Maneja reclamos." }], modeloIa: "gemini-prueba" } });
@@ -184,7 +186,7 @@ describe("InformePsicolaboral", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Generar evaluación con IA" }));
 
-      expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/informe/evaluacion/generar", { apuntes: "Apuntes compartidos" });
+      expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/informe/evaluacion/generar", { apuntes: "Apuntes compartidos" }, { timeout: 145_000 });
     });
   });
 

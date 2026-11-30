@@ -123,9 +123,9 @@ describe("EvaluacionIa", () => {
       fireEvent.click(botonGenerar());
 
       // Assert: cargando
-      expect(await screen.findByText("Generando… puede tardar hasta 1 minuto.")).toBeTruthy();
+      expect(await screen.findByText("Generando… puede tardar hasta 2 minutos y 25 segundos.")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Generando..." }).disabled).toBe(true);
-      expect(post).toHaveBeenCalledExactlyOnceWith(RUTA_GENERAR, { apuntes: "Buena disposición" });
+      expect(post).toHaveBeenCalledExactlyOnceWith(RUTA_GENERAR, { apuntes: "Buena disposición" }, { timeout: 145_000 });
 
       // Act: llega el borrador
       responder({ data: { ...crearEvaluacion(), avisos: ["El CV es largo: la IA solo analizó los primeros 15.000."] } });
@@ -135,7 +135,7 @@ describe("EvaluacionIa", () => {
       expect(screen.getByLabelText("Nota global: 72 de 100")).toBeTruthy();
       expect(screen.getByText("El CV es largo: la IA solo analizó los primeros 15.000.")).toBeTruthy();
       expect(screen.getByText(AVISO)).toBeTruthy();
-      expect(screen.queryByText("Generando… puede tardar hasta 1 minuto.")).toBeNull();
+      expect(screen.queryByText("Generando… puede tardar hasta 2 minutos y 25 segundos.")).toBeNull();
       expect(put).not.toHaveBeenCalled();
     });
 

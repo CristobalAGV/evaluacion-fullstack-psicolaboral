@@ -1,8 +1,10 @@
 # AquaChile · Guía EA3
 
+**Actualización IA y release del 30-11-2026:** [Groq 20B tiene generación auténtica acreditada](evidencia-groq-real-ea3.md) para un borrador ficticio aislado; revisión humana y despliegue pendientes. Gemini es alternativa configurable. Para configuración vigente de Render/Vercel y publicación/rollback, seguir [release IA](release-final-ia-ea3.md). Las capturas y comandos históricos de simulación conservan ese alcance; no autorizan llamadas nuevas.
+
 ## Arquitectura y datos
 
-React, Vite y Bootstrap construyen el portal público y el panel. Axios conecta el frontend de Vercel con la API Express de Render. Mongoose guarda el flujo y los archivos en MongoDB Atlas. Gemini recibe las peticiones desde Express.
+React, Vite y Bootstrap construyen el portal público y el panel. Axios conecta el frontend de Vercel con la API Express de Render. Mongoose guarda el flujo y los archivos en MongoDB Atlas. El proveedor seleccionado en Express mediante `IA_PROVEEDOR` recibe las peticiones IA: Groq o Gemini, sin fallback cruzado. La clave permanece sólo en backend.
 
 ### Referencia profesional AquaChile
 
@@ -221,13 +223,15 @@ En `frontend` ejecuta `npm ci` y `npm run dev`. Abre `http://localhost:5173/ofer
 | Seed académico | `SEED_PASSWORD` | Contraseña local elegida para las cuentas del seed. El script requiere este valor y lo mantiene fuera de su salida. |
 | API | `CORS_ORIGIN` | Orígenes exactos separados por coma, sin rutas ni barra final. En Render usa el origen HTTPS definitivo de Vercel, por ejemplo `https://frontend.example.invalid`. Sin configuración, producción omite el permiso CORS y desarrollo admite `http://localhost:5173` y `http://127.0.0.1:5173`. Para otro puerto de Vite, configura su origen explícitamente. |
 | API | `NODE_ENV` | Usa `production` en Render. Esto también aplica el comportamiento restrictivo de CORS cuando se omite su lista de orígenes. |
-| API | `IA_HABILITADA`, `GEMINI_API_KEY` | `true` y una clave habilitada para el proyecto en Google AI Studio. Sin clave, las peticiones de generación devuelven un 503 explicativo. |
-| API | `GEMINI_MODEL` | Modelo habilitado para la clave. El ejemplo usa `gemini-3.8-flash`. |
+| API | `IA_HABILITADA`, `IA_PROVEEDOR` | `true` y `groq` para el release propuesto. Sin selector se conserva Gemini por compatibilidad; no hay fallback cruzado. |
+| API | `GROQ_API_KEY`, `GROQ_MODEL` | Clave segura sólo backend, configurada por el titular; modelo `openai/gpt-oss-20b`. El borrador ficticio tiene generación real acreditada. Sin clave, error 503 sin contactar al proveedor. |
+| API | `GROQ_MAX_COMPLETION_TOKENS`, `GROQ_ESPERAS_REINTENTO_MS` | 4096 por defecto; hasta dos reintentos explícitos configurables. Vacío desactiva las esperas/reintentos Groq; el ejecutor aislado siempre los desactiva. |
+| API alternativa | `GEMINI_API_KEY`, `GEMINI_MODEL` | Sólo si se selecciona expresamente `gemini`, con clave vigente autorizada y acceso/modelo por comprobar. El predeterminado en código es `gemini-3.8-flash`; esta evidencia no acredita generación Gemini. |
 | API | `GEMINI_MODEL_RESPALDO`, `GEMINI_NIVEL_RAZONAMIENTO`, `GEMINI_ESPERAS_REINTENTO_MS` | Opcionales. El ejemplo describe ajustes de modelo, razonamiento y esperas ante 503. |
 | Web | `VITE_API_URL` | Origen de Express más `/api`. |
 | Web | `VITE_IA_HABILITADA` | `true` para mostrar los controles EA3. Se lee al compilar. |
 
-El CV reutiliza `MONGO_URI`. Las claves y credenciales se configuran fuera del repositorio. Comprueba que el modelo elegido esté disponible para tu proyecto. [Modelos de la API de Gemini](https://ai.google.dev/gemini-api/docs/models).
+El CV reutiliza `MONGO_URI`. Las claves y credenciales se configuran fuera del repositorio, exclusivamente en backend. La cuenta/modelo deben estar autorizados para el uso previsto; el éxito Groq puntual no acredita acceso futuro ni disponibilidad Gemini. [Configuración futura de Render/Vercel](release-final-ia-ea3.md).
 
 ## IA en la demostración
 
@@ -235,9 +239,11 @@ El CV reutiliza `MONGO_URI`. Las claves y credenciales se configuran fuera del r
 
 Después de asignar un evaluador, entra con esa cuenta y elige **Sugerir preguntas**. Para una solicitud en **Revisión** o **No cumple**, primero se necesita una autorización de continuidad registrada por analista o administrador. En solicitudes finalizadas la generación está bloqueada en la API y el botón no aparece.
 
-Gemini sugiere hasta cinco preguntas generales sobre el cargo. Con cinco o más verificaciones la solicitud a Gemini se limita a tres preguntas generales. Desde la comparación guardada, el backend agrega una pregunta por cada excluyente pertinente pendiente o incumplido. El detalle muestra el requisito y el motivo **Pendiente** o **No cumple**. Un año de experiencia sin declarar se verifica preguntando por trabajos, prácticas o proyectos, su duración y las responsabilidades. El evaluador verifica la respuesta durante la entrevista.
+El proveedor seleccionado sugiere hasta cinco preguntas generales sobre el cargo. Con cinco o más verificaciones la solicitud IA se limita a tres preguntas generales. Desde la comparación guardada, el backend agrega una pregunta local por cada excluyente pertinente pendiente o incumplido. El detalle muestra el requisito y el motivo **Pendiente** o **No cumple**. Un año de experiencia sin declarar se verifica preguntando por trabajos, prácticas o proyectos, su duración y las responsabilidades. El evaluador verifica la respuesta durante la entrevista.
 
-El endpoint conserva `preguntas` y `modelo` y agrega `preguntasVerificacion`. Si Gemini falla y hay verificaciones, devuelve un aviso y las preguntas locales. Ante un fallo sin verificaciones, mantiene el error habitual de la API. Las sugerencias se mantienen temporalmente en la pantalla. Generar preguntas no cambia la solicitud, la preselección, su porcentaje ni el resultado final.
+El endpoint conserva `preguntas` y `modelo` y agrega `preguntasVerificacion`. Si el proveedor falla y hay verificaciones, devuelve un aviso y las preguntas locales, sin presentarlas como generación IA. Ante un fallo sin verificaciones, mantiene el error habitual de la API. Las sugerencias se mantienen temporalmente en la pantalla. Generar preguntas no cambia la solicitud, la preselección, su porcentaje ni el resultado final.
+
+La [evidencia real Groq](evidencia-groq-real-ea3.md) se presenta desde los archivos conservados, sin repetir llamadas. El [guion](guion-demo-paso-a-paso-ea3.md) separa ese bloque de la demo UI simulada. Revisión académica manual y profesional pendientes.
 
 Para esta demo utiliza cargos, archivos y apuntes ficticios. La función de preguntas envía el cargo, la familia y, si corresponde, los tipos de requisitos por verificar, sus motivos y el indicador booleano de continuidad. Los antecedentes declarados, las etiquetas libres de requisitos, el motivo escrito de continuidad, los datos de contacto y los documentos quedan fuera de esta llamada. Las funciones preexistentes de borrador de informe y evaluación de apoyo usan los apuntes o documentos que selecciona el evaluador.
 

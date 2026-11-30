@@ -2,6 +2,14 @@
 
 Usa la demo aislada del [escenario ficticio](escenario-demo-ficticio-ea3.md) y perfiles separados para público, administración y evaluación. Los ejemplos usan `http://127.0.0.1:5178`. Conserva el identificador de una misma solicitud desde la postulación hasta el cierre.
 
+## Evidencia real IA conservada — bloque de exposición sin red
+
+Antes del recorrido UI, abrir el [registro auténtico Groq](evidencia-groq-real-ea3.md) y sus [archivos depurados](evidencias/groq-real-2026-11-30/README.md). Explicar: Groq 20B respondió HTTP 200 en 572 ms, con TLS verificado y un despacho, el 30-11-2026 a las 08:42:30 UTC−03. Mostrar el caso ficticio y las tres secciones del borrador. Distinguir el hash de respuesta registrado de los hashes de los archivos JSON.
+
+Contrastar el texto con los apuntes mediante las [observaciones](evidencias/groq-real-2026-11-30/observaciones-revision.md): falta de evidencia de infraestructura no demuestra una carencia. Mostrar la [plantilla manual pendiente](evidencias/groq-real-2026-11-30/revision-academica-pendiente.md). El estudiante puede completarla después de revisar personalmente; no afirmar validación profesional. Aclarar que fue una prueba aislada del servicio compartido y no el recorrido UI/producción.
+
+**No ejecutar nuevamente el modo real ni usar botones conectados a una clave real para repetir la demostración.** El recorrido siguiente usa exclusivamente la demo sin red. Sus preguntas son simuladas; el borrador auténtico se muestra desde los archivos conservados, sin insertarlo como si lo hubiera generado esa sesión UI. Gemini se conserva como alternativa sin generación remota exitosa EA3 acreditada.
+
 ## Recorrido funcional
 
 | Paso | Ruta y rol | Control y resultado esperado | Requisito previo | Riesgo y alternativa segura |

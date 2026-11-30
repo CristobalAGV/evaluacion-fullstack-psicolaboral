@@ -4,6 +4,10 @@
 
 Referencia funcional auditada · `0406588`.
 
+Complemento IA local sobre `ae8a701a052c96031e3eed3b9b203c1eb8af54e4`: [arquitectura Gemini, correcciones, validación y prueba real pendiente](integracion-gemini-preparacion-ea3.md). No acredita generación exitosa del proveedor ni cambios en producción.
+
+Ampliación multiproveedor: [integración GroqCloud y alternativa Gemini](integracion-groq-ea3.md), con selección backend y contratos conservados. El 30-11-2026 a las 08:42:30.224 UTC−03 se acreditó una [generación auténtica Groq 20B](evidencia-groq-real-ea3.md): HTTP 200, un despacho, 572 ms, TLS verificado y tres secciones ficticias. Gemini remoto, revisión humana y recorrido productivo permanecen pendientes. Las pruebas locales y la demo simulada son evidencias distintas.
+
 ## Arquitectura y repositorio
 
 React, Vite y Bootstrap forman la SPA. Axios consume una API REST de Express con Node.js. Mongoose conecta la API con MongoDB Atlas. El backend valida permisos, organiza el expediente privado y ejecuta las integraciones externas. Vercel publica el frontend y Render ejecuta el backend.
@@ -12,7 +16,7 @@ React, Vite y Bootstrap forman la SPA. Axios consume una API REST de Express con
 flowchart LR
   web["React · Vercel"] -->|"HTTPS · REST · JWT"| api["Express · Render"]
   api -->|"Mongoose"| db[("MongoDB Atlas")]
-  api -->|"IA a solicitud del profesional"| ia["Gemini"]
+  api -->|"IA_PROVEEDOR: selección exclusiva"| ia["Groq · alternativa Gemini"]
   api -->|"Agenda y avisos simulados"| db
 ```
 
@@ -54,7 +58,9 @@ La postulación por oferta usa transacciones para vincular candidato, solicitud 
 
 ## Evaluación asistida y agenda
 
-Gemini se usa desde el backend por acción explícita. Las preguntas de verificación se apoyan en requisitos de preselección y pueden complementarse con preguntas generales. El informe usa apuntes y la evaluación orientativa puede analizar texto extraído del CV y del informe Word. En la demostración se usan documentos ficticios. El profesional revisa el resultado antes del guardado. La IA carece de permisos para cambiar preselección, estado o decisión final.
+Groq o Gemini se usan desde el backend por acción explícita y selección exclusiva mediante `IA_PROVEEDOR`. Las preguntas de verificación se preparan localmente desde preselección y pueden complementarse con preguntas generales IA. El informe usa apuntes y la evaluación orientativa puede analizar texto extraído del CV y del informe Word. En las pruebas se usan exclusivamente documentos ficticios. El profesional revisa el resultado antes del guardado. La IA carece de permisos para cambiar preselección, estado o decisión final.
+
+El ejecutor acreditado invocó el mismo `generarBorradorInforme` y adaptador Groq, con transporte HTTPS reservado de un único POST. No recorrió JWT, controladores REST, UI ni guardado. Esas capas y las otras dos funciones se validaron localmente con mocks. La revisión del texto detecta una inferencia injustificada: ausencia de evidencia de infraestructura no implica carencia de competencia. Las [observaciones](evidencias/groq-real-2026-11-30/observaciones-revision.md) y correcciones propuestas se conservan aparte del original; revisión humana pendiente.
 
 ```mermaid
 flowchart LR
@@ -68,24 +74,29 @@ flowchart LR
 
 Para una solicitud activa, `PATCH` y `DELETE /solicitudes/:id/calendario` exigen `confirmarEntrevista: true`. El horario usa `America/Santiago`. Programación, evento y aviso simulado comparten una transacción cuando corresponde. La reprogramación mantiene el identificador y la cancelación conserva el registro. El formulario general no modifica la fecha y las solicitudes finalizadas solo permiten consultar la agenda.
 
-La agenda y los avisos normales **simulan Calendar y Resend**. Los adaptadores y scripts de prueba controlada son independientes del flujo habitual. Las rutas de OAuth y prueba de Calendar se bloquean en producción. Gemini sí puede contactar al proveedor cuando se configura, aunque las suites lo simulan.
+La agenda y los avisos normales **simulan Calendar y Resend**. Los adaptadores y scripts de prueba controlada son independientes del flujo habitual. Las rutas de OAuth y prueba de Calendar se bloquean en producción. Los adaptadores IA pueden contactar exclusivamente al proveedor seleccionado cuando se configuran; las suites interceptan su transporte.
 
 ## Configuración, despliegue y operación
 
 | Entorno | Variables |
 |---|---|
 | API esencial | `MONGO_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `NODE_ENV`. `JWT_EXPIRES_IN` es opcional y Render asigna `PORT`. |
-| IA | `IA_HABILITADA`, `GEMINI_API_KEY`, `GEMINI_MODEL` y ajustes opcionales de respaldo y reintentos. |
+| IA Groq | `IA_HABILITADA=true`, `IA_PROVEEDOR=groq`, `GROQ_MODEL=openai/gpt-oss-20b`, `GROQ_API_KEY` exclusivamente backend; límites mediante `GROQ_MAX_COMPLETION_TOKENS` y `GROQ_ESPERAS_REINTENTO_MS`. |
+| IA alternativa Gemini | Selección explícita `IA_PROVEEDOR=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL` y ajustes opcionales propios de respaldo/reintentos. Sin selector se conserva Gemini; no hay fallback cruzado. |
 | Web | `VITE_API_URL` con sufijo `/api` y `VITE_IA_HABILITADA` al compilar. |
 | Simulación | `MAIL_MODE=simulation`, `CALENDAR_MODE=simulation`, `MAIL_ENABLE_REAL_SEND=false`, `CALENDAR_ENABLE_REAL_EVENTS=false`, `CALENDAR_TEST_REAL_SEND=false`, `GOOGLE_CALENDAR_OAUTH_LOCAL=false`. |
 
 En Render se usa raíz `backend`, Node 24, `npm ci` y `npm start`. Atlas debe admitir transacciones y el usuario de la API debe poder inicializar los índices requeridos. Un error en esa inicialización puede impedir el arranque. En Vercel se usa raíz `frontend`, preset Vite y salida `dist`, con reescritura para rutas SPA. Configura HTTPS y CORS con el origen exacto de la web. Los valores secretos permanecen en backend y fuera de Git. Consulta la [guía de despliegue](guia-ea3.md#despliegue-de-la-versión-ea3).
+
+La [preparación del release IA](release-final-ia-ea3.md) especifica configuración futura, inventario explícito de commit, publicación y rollback. No se modificó ninguna plataforma. Las credenciales anteriormente expuestas siguen sin rotación acreditada: bloqueo de producción.
 
 Evidencia pública de lectura del 29 de noviembre de 2026. [Login en Vercel](capturas/ea3-final/18-vercel-login-publico.png) · [Salud en Render](capturas/ea3-final/19-render-health-publico.png). Las capturas no identifican la revisión publicada.
 
 ## Testing, límites y cierre
 
 Backend usa `node:test`, Express en loopback, MongoDB efímero y proveedores simulados. Frontend usa Vitest, React Testing Library y `user-event`. El [informe de pruebas](cobertura-testing.md) documenta cobertura por capa, comandos y límites.
+
+Última validación funcional completa: **backend 229/229 y 94,46 % de líneas; frontend 444/444 y 96,63 %**. No se repitieron las suites al consolidar sólo documentación/evidencias; se verificaron integridad y `git diff --check`. No se atribuye generación remota a esas suites.
 
 La autorización de expedientes y el guardado transaccional sostienen la trazabilidad del flujo. Los JWT se guardan en `localStorage`, por lo que la seguridad del origen frontend importa. Los servicios remotos pueden tener latencia, límites o fallos. La auditoría no valida la configuración alojada. El [inventario de evidencias](evidencias-pendientes-ea3.md) separa las pruebas locales de las lecturas públicas y las evidencias pendientes para la entrega.
 

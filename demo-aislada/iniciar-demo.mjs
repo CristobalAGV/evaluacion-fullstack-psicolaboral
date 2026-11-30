@@ -30,7 +30,7 @@ const importar = (archivo) => import(pathToFileURL(archivo).href);
 
 // ---------- 1. Entorno: se limpian variables sensibles y se fijan valores seguros ----------
 for (const clave of Object.keys(process.env)) {
-  if (/^(MONGO|GEMINI|RESEND|GOOGLE|MAIL|CALENDAR|SEED|JWT|CORS|VITE)_/i.test(clave) || clave === "MONGO_URI") {
+  if (/^(MONGO|GEMINI|GROQ|IA|RESEND|GOOGLE|MAIL|CALENDAR|SEED|JWT|CORS|VITE)_/i.test(clave) || clave === "MONGO_URI") {
     delete process.env[clave];
   }
 }
@@ -38,7 +38,9 @@ Object.assign(process.env, {
   NODE_ENV: "development",
   JWT_SECRET: randomBytes(32).toString("hex"),
   IA_HABILITADA: "true",
+  IA_PROVEEDOR: "gemini", // Transporte simulado, nunca llama a Gemini ni a Groq.
   GEMINI_API_KEY: "clave-inexistente-solo-simulador-local",
+  GEMINI_MODEL: "simulador-local-demo",
   GEMINI_ESPERAS_REINTENTO_MS: "0,0",
   MAIL_MODE: "simulation",
   MAIL_ENABLE_REAL_SEND: "false",

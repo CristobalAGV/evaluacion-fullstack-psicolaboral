@@ -258,7 +258,7 @@ describe("SolicitudDetalle", () => {
     } else {
       expect(screen.queryByRole("heading", { name: "Preguntas para verificar requisitos" })).toBeNull();
     }
-    expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/preguntas-entrevista/generar");
+    expect(post).toHaveBeenCalledExactlyOnceWith("/solicitudes/s1/preguntas-entrevista/generar", undefined, { timeout: 145_000 });
   });
 
   it("consulta la trazabilidad, corrige antecedentes y conserva el detalle ante un error de recálculo", async () => {

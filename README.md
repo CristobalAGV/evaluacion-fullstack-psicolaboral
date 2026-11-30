@@ -14,9 +14,11 @@ candidato. Este MVP propone centralizar esa información en un solo lugar.
 
 ## EA3 · Ofertas, postulaciones y evaluación
 
-EA3 está implementada y publicada. La interfaz usa Vercel, la API Express usa Render y los datos persisten en MongoDB Atlas. Consulta los [enlaces de acceso](#despliegue).
+EA3 tiene una versión publicada y cambios locales posteriores pendientes de release. La arquitectura usa Vercel, Express en Render y MongoDB Atlas. La publicación de la integración IA actual aún no está acreditada. Consulta los [enlaces de acceso](#despliegue).
 
-El portal **/ofertas** permite buscar vacantes publicadas y postular con un CV ficticio. En **Gestionar ofertas**, un administrador o analista puede crear, editar, publicar, despublicar y archivar vacantes. Cada postulación genera una solicitud pendiente en el Panel y guarda su CV privado en MongoDB. El evaluador asignado puede registrar la evaluación y solicitar preguntas orientativas a Gemini.
+El portal **/ofertas** permite buscar vacantes publicadas y postular con un CV ficticio. En **Gestionar ofertas**, un administrador o analista puede crear, editar, publicar, despublicar y archivar vacantes. Cada postulación genera una solicitud pendiente en el Panel y guarda su CV privado en MongoDB. El evaluador asignado puede registrar la evaluación y solicitar preguntas orientativas al proveedor IA seleccionado en backend.
+
+**Evidencia IA actual — 30 de noviembre de 2026:** [Groq 20B generó un borrador auténtico](docs/evidencia-groq-real-ea3.md), HTTP 200, un despacho, 572 ms y TLS verificado, usando sólo apuntes ficticios. La revisión humana permanece pendiente. Gemini se conserva como alternativa sin generación exitosa EA3 acreditada. La demo sin red es simulada; las suites utilizan mocks. [Configuración Render/Vercel y plan de publicación/rollback](docs/release-final-ia-ea3.md). No se han publicado estos cambios.
 
 La ficha profesional presenta objetivo, funciones y perfil requerido. El portal filtra por área, familia, región y modalidad. Para preparar la presentación, en **Nueva oferta → Cargar ejemplo ficticio** hay cuatro vacantes editables que puedes guardar y publicar.
 
@@ -181,10 +183,14 @@ El despliegue final no se realizó durante este cierre.
 
 ## Integración con IA
 
-Para EA3, configura `VITE_IA_HABILITADA=true` en frontend y `IA_HABILITADA=true` en backend. Configura `GEMINI_API_KEY` solo en backend. En el detalle, **Sugerir preguntas** usa el cargo ficticio y su familia para obtener preguntas generales de Gemini. Cuando hay excluyentes por verificar, el backend envía a Gemini sus tipos, motivos y un indicador de continuidad autorizada. El backend prepara las preguntas específicas desde la preselección guardada y puede mostrarlas aunque el proveedor falle. Las preguntas son temporales y se revisan durante la entrevista. [Flujo de entrevista y privacidad](docs/guia-ea3.md#ia-en-la-demostración).
+Para EA3, configura `VITE_IA_HABILITADA=true` en frontend y `IA_HABILITADA=true` en backend. Selecciona explícitamente `IA_PROVEEDOR=groq`, `GROQ_MODEL=openai/gpt-oss-20b` y una `GROQ_API_KEY` segura **sólo en backend**. `IA_PROVEEDOR=gemini` conserva la alternativa con sus variables propias; sin selector se usa Gemini por compatibilidad. No existe fallback entre proveedores. [Arquitectura multiproveedor](docs/integracion-groq-ea3.md).
+
+En el detalle, **Sugerir preguntas** usa el cargo ficticio y su familia para obtener preguntas generales del proveedor seleccionado. Cuando hay excluyentes por verificar, el backend envía sus tipos y un indicador de continuidad autorizada; no envía el motivo privado de continuidad. El backend prepara las preguntas específicas desde la preselección guardada y puede mostrarlas aunque el proveedor falle. Esas verificaciones locales no son una generación IA. Las preguntas son temporales y se revisan durante la entrevista. [Flujo de entrevista y privacidad](docs/guia-ea3.md#ia-en-la-demostración).
+
+La generación remota acreditada corresponde únicamente al **borrador** mediante el servicio aislado. Preguntas y evaluación de apoyo están probadas con mocks; producción y revisión profesional siguen pendientes. Los detalles Gemini que siguen describen su alternativa conservada; Groq usa chat completions y JSON Schema estricto con los mismos contratos de aplicación.
 El frontend centraliza la lectura en `src/config/funcionalidades.js` y no monta
 la sección Informe psicolaboral ni consulta sus datos cuando está apagada.
-El backend registra sus seis rutas solo con la flag encendida; apagada responden
+El backend registra sus siete rutas IA sólo con la flag encendida; apagada responden
 con el 404 normal para solicitudes autenticadas. El informe de entrevista y las
 evaluaciones manuales siguen disponibles. Los componentes, servicios y pruebas
 de IA se conservan para EP3. Lo siguiente describe su uso al habilitarla.
@@ -194,11 +200,11 @@ de IA se conservan para EP3. Lo siguiente describe su uso al habilitarla.
 1. El evaluador escribe sus apuntes de la entrevista y, si quiere,
    indicaciones de estilo (tono, énfasis, extensión).
 2. El backend arma el prompt con las secciones del informe de la familia de
-   cargo y llama a Gemini con el endpoint `generateContent`
-   (`/v1beta/models/{modelo}:generateContent`). **La IA se usa solo desde el
-   backend:** la clave `GEMINI_API_KEY` vive en el servidor, viaja en el header
-   `x-goog-api-key` (nunca en la URL) y nunca llega al navegador.
-3. Gemini devuelve un **borrador** por secciones. **No se guarda
+   cargo y llama al proveedor seleccionado: Groq usa `/openai/v1/chat/completions`
+   con `Authorization: Bearer`; Gemini usa `/v1beta/models/{modelo}:generateContent`
+   con `x-goog-api-key`. **La IA se usa sólo desde el backend:** las claves
+   permanecen en el servidor y nunca llegan al navegador ni a la URL.
+3. El proveedor devuelve un **borrador** por secciones. **No se guarda
    automáticamente:** el evaluador lo revisa, lo corrige y decide guardarlo
    (como borrador o finalizado). La interfaz muestra un aviso permanente de
    que es texto generado por IA y que la responsabilidad del contenido final
@@ -214,9 +220,9 @@ de IA se conservan para EP3. Lo siguiente describe su uso al habilitarla.
 2. El backend extrae el texto del archivo guardado: PDF con `unpdf`, DOCX con
    `mammoth` y `.doc` antiguo con `word-extractor`. Si falta el CV o el
    informe, si el PDF es escaneado (sin texto) o si un `.doc` no se puede leer,
-   responde un error claro en español y **no llama a Gemini**. Cada documento
+   responde un error claro en español y **no llama al proveedor IA**. Cada documento
    se recorta a **15.000 caracteres**, y la respuesta lo avisa cuando pasa.
-3. Gemini responde en JSON (con `responseSchema`, igual que el informe) con
+3. El proveedor responde en JSON (`json_schema` estricto en Groq o `responseSchema` en Gemini) con
    `puntaje_global` (0-100, nivel de ajuste al cargo), `competencias`
    (`nombre`, `puntaje` 0-100 y justificación de una línea), `fortalezas`,
    `areas_de_mejora`, `recomendaciones` y `resumen` (máx. 4 líneas). **El
@@ -259,21 +265,24 @@ competencias) están restringidos a los de la familia de cargo. El backend
 valida que los apuntes sean texto de hasta 20.000 caracteres (las
 indicaciones, 2.000).
 
-**Configuración** (`backend/.env`)
+**Configuración backend** (sólo nombres/ejemplos; nunca versionar secretos)
 
 | Variable | Para qué sirve |
 | -------- | -------------- |
+| `IA_PROVEEDOR` | `groq` o `gemini`; selección exclusiva, sin fallback cruzado. |
+| `GROQ_API_KEY` | Secreto exclusivo del backend, entregado manualmente por el titular. |
+| `GROQ_MODEL` | `openai/gpt-oss-20b`, acreditado para el borrador ficticio de esta evidencia. |
+| `GROQ_MAX_COMPLETION_TOKENS` | 4096 por defecto; admite enteros de 128 a 8192. |
+| `GROQ_ESPERAS_REINTENTO_MS` | Servicio normal: hasta dos esperas, por defecto `1000,2000`; vacío desactiva reintentos explícitos. El ejecutor aislado siempre los desactiva. |
 | `GEMINI_API_KEY` | Clave de la API de Gemini (https://aistudio.google.com/apikey). Sin ella, generar responde con un aviso de "servicio no configurado". |
-| `GEMINI_MODEL` | Modelo a usar (opcional). Por defecto `gemini-3.8-flash`, con el que funcionó la verificación real del 9-10 de octubre de 2026 (`gemini-3.6-flash` respondía 503 por alta demanda). |
+| `GEMINI_MODEL` | Alternativa configurable; predeterminado en código `gemini-3.8-flash`. La generación exitosa EA3 y el acceso efectivo a estos modelos no están acreditados por la evidencia Groq. |
 | `GEMINI_MODEL_RESPALDO` | Modelo de respaldo (opcional), por ejemplo `gemini-3.6-flash`. Se intenta una vez tras un 429 del principal o al agotar sus reintentos por 503 o timeout. El principal tiene hasta 90 s compartidos, con un máximo de 60 s por intento si hay respaldo. El respaldo dispone de hasta 45 s adicionales. |
 | `GEMINI_NIVEL_RAZONAMIENTO` | Nivel de razonamiento ("thinking") del modelo, enviado como `generationConfig.thinkingConfig.thinkingLevel` (opcional). Por defecto `low`: el más bajo que acepta `gemini-3.8-flash` (`minimal` da error en ese modelo) y que también acepta `gemini-3.6-flash`; baja la latencia. Valores: `minimal`, `low`, `medium`, `high`. Vacía: no se envía y el modelo usa su nivel por defecto (`medium`). Se aplica también al modelo de respaldo. |
 | `GEMINI_ESPERAS_REINTENTO_MS` | Esperas en milisegundos antes de reintentar un 503 o timeout del principal. Por defecto `2000,5000`. Se respetan hasta dos esperas dentro del presupuesto del principal. Una variable vacía desactiva los reintentos. |
 
 **Resiliencia ante alta demanda.** Cuando Gemini responde 503 ("high
 demand"), el backend reintenta hasta 2 veces (a los 2 s y a los 5 s) y, si
-sigue saturado, prueba una vez el modelo de `GEMINI_MODEL_RESPALDO`. **Solo
-se reintenta el 503:** un 429 (cuota agotada), 400, 401, 403 o 404 no cambia
-por insistir, así que no se reintenta para no gastar cuota. Si todo falla, o
+sigue saturado, prueba una vez el modelo de `GEMINI_MODEL_RESPALDO`. También se reintentan timeouts dentro del presupuesto. Un 429 o un 404 de modelo no disponible no se repite sobre el mismo modelo y puede activar el respaldo Gemini configurado. Los errores 400, 401 y 403 no se reintentan. Si todo falla, o
 si se agota la cuota, la interfaz muestra un mensaje claro y no se pierde nada
 de lo escrito.
 
@@ -281,7 +290,7 @@ de lo escrito.
 
 | Método | Ruta | Descripción |
 | ------ | ---- | ----------- |
-| `GET` | `/api/solicitudes/:id/informe` | Informe guardado de la solicitud (o `null`). Cualquier usuario autenticado. |
+| `GET` | `/api/solicitudes/:id/informe` | Informe guardado de la solicitud (o `null`). JWT y autorización sobre el expediente. |
 | `POST` | `/api/solicitudes/:id/informe/generar` | Genera un borrador con IA a partir de `apuntes` e `instrucciones`. No lo guarda. Evaluador responsable o admin. |
 | `PUT` | `/api/solicitudes/:id/informe` | Guarda el informe (`secciones`, `apuntes`, `instrucciones`, `modeloIa`, `estado`). Evaluador responsable o admin. |
 | `GET` | `/api/solicitudes/:id/informe/evaluacion` | Evaluación con nota guardada (o `null`). Cualquier usuario autenticado. |

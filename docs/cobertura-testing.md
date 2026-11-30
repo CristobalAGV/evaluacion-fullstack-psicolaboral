@@ -1,5 +1,13 @@
 # AquaChile EA3 · Informe de pruebas y cobertura
 
+## Última validación local IA — 30 de noviembre de 2026
+
+Árbol de trabajo sobre `ae8a701a052c96031e3eed3b9b203c1eb8af54e4`, con cambios sin commit: **backend 229/229 y 94,46 % de líneas; frontend 444/444 y 96,63 % de líneas**. Backend: ramas 85,29 %, funciones 95,97 %; frontend: ramas 89,75 %, funciones 94,83 %. Patrones y umbral mínimo del 85 % conservados. Los 229 casos incluyen 193 de la integración Groq, 22 de diagnóstico y 14 nuevos de loopback. Detalle y límites: [revisión del transporte](revision-transporte-groq-ea3.md).
+
+Las suites usaron mocks/loopback, bloqueo externo y MongoDB efímero local verificado; nunca Atlas ni proveedores reales. Frontend completo pasó con un worker y `--testTimeout=15000`, tras un timeout inicial del caso existente de postulación a 5 s y su comprobación aislada. No se cambiaron sus aserciones ni el código frontend. Sintaxis correcta, lint backend sin incidencias, frontend con dos avisos Fast Refresh previos y build de 146 módulos correcto. Los scripts aislados se verifican funcionalmente; no se les atribuye el porcentaje del patrón estándar backend `src/**/*.js`.
+
+Separadamente existe [generación remota auténtica Groq](evidencia-groq-real-ea3.md), no obtenida por las suites. La consolidación posterior sólo modificó documentación y evidencia: se comprobó integridad, referencias y `git diff --check`, sin repetir las suites completas. Las secciones siguientes conservan resultados históricos con sus propios alcances.
+
 ## Validación de instalación limpia — HEAD d4764cb (29 de noviembre de 2026)
 
 Resultados vigentes de la copia aislada del HEAD definitivo:

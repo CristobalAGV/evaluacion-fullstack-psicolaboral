@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { generarPreguntasEntrevista } from "../services/informeService";
+import { mensajeErrorIa } from "../utils/mensajeErrorIa";
+import OrigenIa from "./OrigenIa";
 
 export default function PreguntasEntrevista({ id }) {
   const [estado, setEstado] = useState({});
@@ -9,7 +11,7 @@ export default function PreguntasEntrevista({ id }) {
     try {
       setEstado({ resultado: await generarPreguntasEntrevista(id) });
     } catch (error) {
-      setEstado({ error: error.response?.data?.mensaje || "No se pudieron generar las preguntas." });
+      setEstado({ error: mensajeErrorIa(error, "No se pudieron generar las preguntas.") });
     }
   }
 
@@ -24,10 +26,12 @@ export default function PreguntasEntrevista({ id }) {
       {estado.resultado?.aviso && <p className="alert alert-warning mt-3 mb-0" role="status">{estado.resultado.aviso}</p>}
       {estado.resultado?.preguntas?.length > 0 && <div className="mt-3">
         <h3 className="h6">Preguntas generales</h3>
+        <OrigenIa modelo={estado.resultado.modelo} />
         <ul className="mb-0">{estado.resultado.preguntas.map((pregunta) => <li key={pregunta}>{pregunta}</li>)}</ul>
       </div>}
       {estado.resultado?.preguntasVerificacion?.length > 0 && <div className="mt-3">
         <h3 className="h6">Preguntas para verificar requisitos</h3>
+        <p className="small text-secondary">Preparadas por el sistema a partir de los requisitos; no son una generación de IA.</p>
         <ul className="mb-0">
           {estado.resultado.preguntasVerificacion.map(({ requisito, motivo, pregunta }) => (
             <li key={requisito} className="mb-2">

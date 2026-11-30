@@ -1,25 +1,10 @@
 import { esPreguntaGeneralPermitida, normalizarPregunta, obtenerVerificaciones } from "../utils/preguntasVerificacion.js";
 
-// Endpoint clasico generateContent (el modelo va en la ruta; la clave, en el header
-// x-goog-api-key, nunca en la URL). Reemplaza a /v1beta/interactions, que es mas nuevo y
-// no acepta todos los modelos.
-const URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-// gemini-2.5-flash quedo retirado para proyectos nuevos y gemini-3.6-flash respondia 503
-// (alta demanda) con frecuencia; gemini-3.8-flash es el que la API recomienda hoy.
-const MODELO_POR_DEFECTO = "gemini-3.8-flash";
-const PRESUPUESTO_PRINCIPAL_MS = 90_000;
-const LIMITE_INTENTO_CON_RESPALDO_MS = 60_000;
-const PRESUPUESTO_RESPALDO_MS = 45_000;
-const MAX_REINTENTOS = 2;
-
-// Error con mensaje pensado para mostrarse al usuario final.
-export class ErrorIa extends Error {
-  constructor(mensaje, estado = 502) {
-    super(mensaje);
-    this.name = "ErrorIa";
-    this.estado = estado;
-  }
-}
+import { generarContenidoIa } from "./proveedores/index.js";
+import { ErrorIa } from "./proveedores/errorIa.js";
+export { ErrorIa } from "./proveedores/errorIa.js";
+// Exportaciones previas conservadas para compatibilidad.
+export { esperasDeReintento, nivelDeRazonamiento } from "./proveedores/gemini.js";
 
 // Todo texto que viene de afuera (apuntes, indicaciones, CV, informe de entrevista) va entre
 // delimitadores <<<...>>>. Se desarman las secuencias <<< y >>> dentro del texto para que un
@@ -30,277 +15,13 @@ function comoDato(texto) {
     .replace(/>{3,}/g, ">>");
 }
 
-// ---------------------------------------------------------------------------
-// Llamada comun a Gemini: misma clave, modelo, tiempo limite, errores y formato JSON.
-// ---------------------------------------------------------------------------
-
-function extraerTexto(datos) {
-  // generateContent entrega el texto en candidates[0].content.parts[].text. Se omiten las
-  // partes de razonamiento ("thought"), que no son parte de la respuesta.
-  const partes = datos?.candidates?.[0]?.content?.parts;
-  if (!Array.isArray(partes)) return "";
-
-  return partes
-    .filter((parte) => typeof parte?.text === "string" && !parte.thought)
-    .map((parte) => parte.text)
-    .join("")
-    .trim();
-}
-
-// Los esquemas se escriben en estilo JSON Schema (type: "object"); generateContent usa su
-// propio formato de Schema, con los tipos en mayusculas y format "enum" junto a enum.
-function aEsquemaGemini(esquema) {
-  if (Array.isArray(esquema)) return esquema.map(aEsquemaGemini);
-  if (!esquema || typeof esquema !== "object") return esquema;
-
-  const convertido = {};
-  for (const [clave, valor] of Object.entries(esquema)) {
-    if (clave === "type" && typeof valor === "string") convertido.type = valor.toUpperCase();
-    else if (clave === "properties") {
-      convertido.properties = Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, aEsquemaGemini(v)]));
-    } else if (clave === "items") convertido.items = aEsquemaGemini(valor);
-    else convertido[clave] = valor;
-  }
-  if (Array.isArray(esquema.enum)) convertido.format = "enum";
-  return convertido;
-}
-
-// Lanza 503 sin llamar a la API si la clave no esta configurada.
-function obtenerClave() {
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey || apiKey.startsWith("pega_aqui") || apiKey.startsWith("tu_clave")) {
-    throw new ErrorIa(
-      "El servicio de IA no esta configurado. Falta definir GEMINI_API_KEY en el servidor.",
-      503
-    );
-  }
-  return apiKey;
-}
-
-const MENSAJE_ALTA_DEMANDA =
-  "El servicio de IA esta con alta demanda en este momento. Espera unos minutos y vuelve a intentarlo.";
-
-function errorAltaDemanda() {
-  return new ErrorIa(MENSAJE_ALTA_DEMANDA, 503);
-}
-
-function errorTiempo() {
-  return new ErrorIa(
-    "La generacion con IA tardo demasiado. Tus apuntes se mantienen en el formulario. Vuelve a intentarlo.",
-    504
-  );
-}
-
-function esTimeout(error) {
-  return ["AbortError", "TimeoutError"].includes(error.name) ||
-    ["ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]
-      .includes(error.cause?.code ?? error.code);
-}
-
-// Esperas antes de reintentar por saturación o timeout. Una variable vacía desactiva los reintentos.
-const ESPERAS_POR_DEFECTO_MS = [2000, 5000];
-
-export function esperasDeReintento() {
-  const valor = process.env.GEMINI_ESPERAS_REINTENTO_MS;
-  if (valor === undefined) return ESPERAS_POR_DEFECTO_MS;
-  return valor
-    .split(",")
-    .map((parte) => parte.trim())
-    .filter(Boolean)
-    .map(Number)
-    .filter((ms) => Number.isFinite(ms) && ms >= 0)
-    .slice(0, MAX_REINTENTOS);
-}
-
-const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
-
-// Nivel de razonamiento ("thinking") de los modelos Gemini 3, en
-// generationConfig.thinkingConfig.thinkingLevel (ai.google.dev, guia de thinking de
-// generateContent). Por defecto "low": el mas bajo que acepta gemini-3.8-flash ("minimal" da
-// error en ese modelo) y que tambien acepta gemini-3.6-flash. Baja la latencia; con el valor
-// por defecto del modelo ("medium") una evaluacion llego a pasar de 90 s.
-// GEMINI_NIVEL_RAZONAMIENTO lo cambia; vacia, no se envia el campo (el modelo usa su defecto).
-const NIVEL_RAZONAMIENTO_POR_DEFECTO = "low";
-const NIVELES_RAZONAMIENTO = ["minimal", "low", "medium", "high"];
-
-export function nivelDeRazonamiento() {
-  const valor = process.env.GEMINI_NIVEL_RAZONAMIENTO;
-  if (valor === undefined) return NIVEL_RAZONAMIENTO_POR_DEFECTO;
-  const nivel = valor.trim().toLowerCase();
-  if (!nivel) return null;
-  if (!NIVELES_RAZONAMIENTO.includes(nivel)) {
-    console.warn("GEMINI_NIVEL_RAZONAMIENTO no es válido: no se envía.");
-    return null;
-  }
-  return nivel;
-}
-
-// Un solo pedido a un modelo. Devuelve el JSON generado o lanza ErrorIa.
-async function pedirUnaVez({ modelo, apiKey, cuerpo, limiteMs }) {
-  const controlador = new AbortController();
-  const temporizador = setTimeout(() => controlador.abort(), limiteMs);
-
-  try {
-    const respuesta = await fetch(`${URL_BASE}/${encodeURIComponent(modelo)}:generateContent`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: cuerpo,
-      signal: controlador.signal,
-    });
-    return await leerRespuesta(respuesta, modelo, controlador.signal);
-  } catch (error) {
-    if (controlador.signal.aborted || esTimeout(error)) throw errorTiempo();
-    if (error instanceof ErrorIa) throw error;
-    throw new ErrorIa(
-      "No se pudo conectar con el servicio de IA. Revisa tu conexion e intentalo de nuevo.",
-      502
-    );
-  } finally {
-    clearTimeout(temporizador);
-  }
-}
-
-async function leerRespuesta(respuesta, modelo, signal) {
-  if (!respuesta.ok) {
-    void respuesta.body?.cancel().catch(() => {});
-
-    if (respuesta.status === 429) {
-      throw new ErrorIa(
-        "Se agoto la cuota gratuita del servicio de IA por ahora. Espera unos minutos y vuelve a intentarlo.",
-        429
-      );
-    }
-    if (respuesta.status === 503) throw errorAltaDemanda();
-    if ([408, 504].includes(respuesta.status)) throw errorTiempo();
-    if (respuesta.status === 401) {
-      throw new ErrorIa(
-        "El servidor no pudo autenticarse con el servicio de IA. Revisa la clave configurada.",
-        502
-      );
-    }
-    if (respuesta.status === 403) {
-      // La clave puede ser valida y aun asi tener la generacion bloqueada a
-      // nivel del proyecto de Google, que es un problema de la cuenta.
-      throw new ErrorIa(
-        "El servicio de IA rechazo la peticion: el proyecto de Google asociado a la clave no tiene acceso habilitado para generar contenido.",
-        502
-      );
-    }
-    if (respuesta.status === 404) {
-      throw new ErrorIa(
-        `El modelo de IA configurado ("${modelo}") no esta disponible. Revisa la variable GEMINI_MODEL.`,
-        502
-      );
-    }
-    throw new ErrorIa(
-      `El servicio de IA respondio con un error (${respuesta.status}). Intentalo nuevamente en unos minutos.`,
-      502
-    );
-  }
-
-  const datos = await respuesta.json().catch((error) => {
-    if (esTimeout(error)) throw error;
-    return null;
-  });
-  signal.throwIfAborted();
-
-  // Los filtros de seguridad de Gemini pueden bloquear el pedido o la respuesta.
-  if (datos?.promptFeedback?.blockReason || datos?.candidates?.[0]?.finishReason === "SAFETY") {
-    throw new ErrorIa(
-      "El servicio de IA bloqueo la respuesta por sus filtros de seguridad. Revisa el texto enviado y vuelve a intentarlo.",
-      502
-    );
-  }
-
-  const texto = extraerTexto(datos);
-
-  if (!texto) {
-    throw new ErrorIa("El servicio de IA devolvio una respuesta vacia. Vuelve a intentarlo.", 502);
-  }
-
-  try {
-    return JSON.parse(texto);
-  } catch {
-    throw new ErrorIa(
-      "El servicio de IA devolvio una respuesta con formato inesperado. Vuelve a intentarlo.",
-      502
-    );
-  }
-}
-
-// El principal comparte un presupuesto entre intentos y esperas. El respaldo tiene su propio límite.
-async function llamarGemini({ instruccionSistema, entrada, esquema, temperatura }) {
-  const apiKey = obtenerClave();
-  const principal = process.env.GEMINI_MODEL || MODELO_POR_DEFECTO;
-  const respaldo = (process.env.GEMINI_MODEL_RESPALDO || "").trim();
-  const tieneRespaldo = Boolean(respaldo && respaldo !== principal);
-  const nivel = nivelDeRazonamiento();
-  // El mismo cuerpo (incluido thinkingLevel) se usa con el modelo principal y con el respaldo:
-  // ambos son Gemini 3 y aceptan el mismo parametro.
-  const cuerpo = JSON.stringify({
-    systemInstruction: { parts: [{ text: instruccionSistema }] },
-    contents: [{ role: "user", parts: [{ text: entrada }] }],
-    generationConfig: {
-      temperature: temperatura,
-      responseMimeType: "application/json",
-      responseSchema: aEsquemaGemini(esquema),
-      ...(nivel && { thinkingConfig: { thinkingLevel: nivel } }),
-    },
-  });
-
-  const esperas = esperasDeReintento();
-  const vencePrincipal = performance.now() + PRESUPUESTO_PRINCIPAL_MS;
-  const limiteIntento = tieneRespaldo ? LIMITE_INTENTO_CON_RESPALDO_MS : PRESUPUESTO_PRINCIPAL_MS;
-  let errorPrincipal;
-  for (let intento = 0; ; intento += 1) {
-    const restante = Math.floor(vencePrincipal - performance.now());
-    if (restante <= 0) break;
-    try {
-      const contenido = await pedirUnaVez({ modelo: principal, apiKey, cuerpo, limiteMs: Math.min(restante, limiteIntento) });
-      return { contenido, modelo: principal };
-    } catch (error) {
-      if (![429, 503, 504].includes(error.estado)) throw error;
-      errorPrincipal = error;
-      const espera = esperas[intento];
-      // Un 429 normalmente indica cuota. Pasar al respaldo evita gastar intentos en el mismo modelo.
-      if (error.estado === 429 || espera === undefined || espera >= vencePrincipal - performance.now()) break;
-      console.warn(`Gemini principal ${principal}: reintento ${intento + 1} de ${esperas.length} en ${espera} ms (HTTP ${error.estado}).`);
-      await esperar(espera);
-    }
-  }
-
-  errorPrincipal ??= errorTiempo();
-  const causa = { 429: "cuota agotada", 503: "saturado", 504: "tiempo de espera agotado" }[errorPrincipal.estado];
-  console.warn(`Gemini principal ${principal}: ${causa}.`);
-  if (tieneRespaldo) {
-    console.warn(`Intentando modelo de respaldo ${respaldo}.`);
-    try {
-      const contenido = await pedirUnaVez({ modelo: respaldo, apiKey, cuerpo, limiteMs: PRESUPUESTO_RESPALDO_MS });
-      console.info(`Gemini respaldo ${respaldo} respondió correctamente.`);
-      return { contenido, modelo: respaldo };
-    } catch (error) {
-      console.warn(`Modelo principal y respaldo no disponibles (HTTP ${errorPrincipal.estado}/${error.estado ?? 502}).`);
-      throw new ErrorIa(
-        "Los dos modelos de IA están temporalmente no disponibles por alta demanda, cuota o tiempo de espera. Tus apuntes se mantienen en el formulario. Vuelve a intentarlo en unos minutos.",
-        errorPrincipal.estado
-      );
-    }
-  }
-
-  throw errorPrincipal;
-}
-
-export async function sugerirPreguntasEntrevista({ cargo, familia, preseleccion }) {
+export async function sugerirPreguntasEntrevista({ cargo, familia, preseleccion, signal }) {
   const verificaciones = obtenerVerificaciones(preseleccion);
   const preguntasVerificacion = verificaciones.map(({ pregunta, requisito, motivo }) => ({ pregunta, requisito, motivo }));
   const tiposVerificacion = [...new Set(verificaciones.map(({ tipo, motivo }) => `${tipo}: ${motivo}`))];
   const limite = verificaciones.length >= 5 ? 3 : 5;
   try {
-    const { contenido, modelo } = await llamarGemini({
+    const { contenido, modelo } = await generarContenidoIa({
       instruccionSistema: [
         `Sugiere hasta ${limite} preguntas abiertas sobre competencias técnicas y situaciones laborales del cargo ficticio.`,
         "Puedes profundizar en responsabilidades, procedimientos y resultados con ejemplos hipotéticos.",
@@ -321,6 +42,7 @@ export async function sugerirPreguntasEntrevista({ cargo, familia, preseleccion 
         required: ["preguntas"],
       },
       temperatura: 0.3,
+      signal,
     });
     const preguntas = [];
     const vistas = new Set(preguntasVerificacion.map(({ pregunta }) => normalizarPregunta(pregunta)));
@@ -336,7 +58,7 @@ export async function sugerirPreguntasEntrevista({ cargo, familia, preseleccion 
     if (!preguntas.length) throw new ErrorIa("La IA no devolvió preguntas utilizables. Inténtalo de nuevo.", 502);
     return { preguntas, modelo, preguntasVerificacion };
   } catch (error) {
-    if (!(error instanceof ErrorIa) || !preguntasVerificacion.length) throw error;
+    if (!(error instanceof ErrorIa) || error.estado === 499 || !preguntasVerificacion.length) throw error;
     return {
       preguntas: [], modelo: null, preguntasVerificacion,
       aviso: "La IA no pudo generar preguntas generales. Se muestran las preguntas de verificación preparadas a partir de los requisitos de la oferta.",
@@ -427,15 +149,20 @@ function construirEsquema(secciones) {
   };
 }
 
-export async function generarBorradorInforme({ cargo, familia, secciones, apuntes, instrucciones }) {
-  const { contenido, modelo } = await llamarGemini({
+export async function generarBorradorInforme({ cargo, familia, secciones, apuntes, instrucciones, signal }) {
+  const { contenido, modelo } = await generarContenidoIa({
     instruccionSistema: INSTRUCCION_SISTEMA,
     entrada: construirEntrada({ cargo, familia, secciones, apuntes, instrucciones }),
     esquema: construirEsquema(secciones),
     temperatura: 0.4,
+    signal,
   });
 
   const generadas = Array.isArray(contenido?.secciones) ? contenido.secciones : [];
+  if (generadas.some((s) => !s || typeof s.titulo !== "string" || typeof s.contenido !== "string") ||
+      new Set(generadas.map((s) => s.titulo)).size !== generadas.length) {
+    throw new ErrorIa("El servicio de IA devolvió secciones con formato inesperado. Vuelve a intentarlo.", 502);
+  }
 
   // Se arma el resultado siguiendo el orden de las secciones pedidas, para que
   // el informe respete siempre la estructura de la familia de cargo.
@@ -625,13 +352,14 @@ export function normalizarEvaluacion(datos, competenciasPedidas) {
   };
 }
 
-export async function generarEvaluacionCandidato({ cargo, familia, competencias, textoCv, textoInforme, apuntes }) {
-  const { contenido, modelo } = await llamarGemini({
+export async function generarEvaluacionCandidato({ cargo, familia, competencias, textoCv, textoInforme, apuntes, signal }) {
+  const { contenido, modelo } = await generarContenidoIa({
     instruccionSistema: INSTRUCCION_SISTEMA_EVALUACION,
     entrada: construirEntradaEvaluacion({ cargo, familia, competencias, textoCv, textoInforme, apuntes }),
     esquema: construirEsquemaEvaluacion(competencias),
     // Mas baja que en el informe: se busca que la nota varie poco entre generaciones.
     temperatura: 0.2,
+    signal,
   });
 
   try {
