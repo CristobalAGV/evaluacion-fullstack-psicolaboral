@@ -54,7 +54,7 @@ function renderizarApp(ruta) {
   );
 }
 
-const barraSuperior = () => screen.getByRole("navigation");
+const barraSuperior = () => screen.getByRole("navigation", { name: /Navegación (principal|pública)/ });
 const menuLateral = () => screen.getByRole("complementary", { name: "Menú lateral" });
 const nombresDeEnlaces = (contenedor) => within(contenedor).getAllByRole("link").map((enlace) => enlace.textContent);
 

@@ -7,6 +7,8 @@ import CamposPreseleccion from "../components/CamposPreseleccion";
 import { leerCamposPreseleccion } from "../config/camposPreseleccion";
 import { CARGOS_POR_FAMILIA } from "../config/catalogoCargos";
 import { MAX_MENSAJE_ADICIONAL } from "../config/solicitud";
+import NavegacionContextual from "../components/NavegacionContextual";
+import FormularioProtegido from "../components/FormularioProtegido";
 
 const TELEFONO_REGEX = /^\+?56\s?9\s?\d{4}\s?\d{4}$/;
 const MENSAJE_TELEFONO = "Ingresa un celular chileno válido: +56 9 1234 5678";
@@ -207,7 +209,13 @@ export default function Postular({ oferta }) {
       <div>
         <div className="card shadow-sm">
           <div className="card-body p-4">
-            {oferta && <Link to={`/ofertas/${oferta._id}`}>Volver al detalle de la oferta</Link>}
+            <NavegacionContextual migas={[
+              { texto: "Ofertas", a: "/ofertas" },
+              ...(oferta ? [{ texto: "Detalle de oferta", a: `/ofertas/${oferta._id}` }] : []),
+              { texto: "Postulación" },
+            ]} regreso={oferta
+              ? { texto: "Volver al detalle de la oferta", a: `/ofertas/${oferta._id}` }
+              : { texto: "Volver a ofertas", a: "/ofertas" }} />
             <h1 className="h4">{oferta ? `Postula a ${oferta.cargo}` : "Postula a un cargo"}</h1>
 
             <p className="text-body-secondary mb-4">
@@ -215,7 +223,7 @@ export default function Postular({ oferta }) {
                 : "Completa tus datos, selecciona un área y un cargo disponible, y adjunta tu CV. No necesitas crear una cuenta."}
             </p>
 
-            <form
+            <FormularioProtegido
               onSubmit={handleSubmit}
               noValidate
               className="position-relative"
@@ -559,7 +567,7 @@ export default function Postular({ oferta }) {
                   </button>
                 </div>
               </div>
-            </form>
+            </FormularioProtegido>
 
             <p className="mt-4 mb-0 small text-body-secondary">
               ¿Eres parte del equipo de selección?{" "}

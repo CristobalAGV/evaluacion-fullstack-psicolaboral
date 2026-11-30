@@ -12,6 +12,7 @@ import EtiquetaPostulacionPublica, {
   esPostulacionPublica,
 } from "../components/EtiquetaPostulacionPublica";
 import FiltrosPanel from "../components/FiltrosPanel";
+import NavegacionContextual from "../components/NavegacionContextual";
 import { estadosPreseleccion, filtrarPorPreseleccion } from "../config/preseleccion";
 import InsigniaResultado from "../components/InsigniaResultado";
 import Modal from "../components/Modal";
@@ -208,6 +209,8 @@ export default function Panel() {
     <div
       className="talent-panel"
     >
+      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Solicitudes" }]}
+        regreso={{ texto: "Volver al dashboard", a: "/" }} />
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div>
           <h1 className="h3 mb-1">

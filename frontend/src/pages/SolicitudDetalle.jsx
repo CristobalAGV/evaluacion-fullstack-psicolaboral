@@ -16,6 +16,8 @@ import { requiereContinuidad } from "../config/preseleccion";
 import Modal from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
 import { formatearFechaCalendario, formatearFechaHora, hoyLocal } from "../utils/fechas";
+import NavegacionContextual from "../components/NavegacionContextual";
+import FormularioProtegido from "../components/FormularioProtegido";
 
 const ESTADOS_EVALUACION = ["Pendiente", "En proceso", "Finalizada"];
 const ESTADOS_CORREO = { simulada: "Simulado", pendiente: "Pendiente", enviada: "Enviado al proveedor", fallida: "Fallido" };
@@ -56,7 +58,7 @@ function EvaluacionFormulario({ evaluacion, solicitudId, onGuardado, onCancelar 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="border rounded bg-body-tertiary p-3">
+    <FormularioProtegido onSubmit={handleSubmit} className="border rounded bg-body-tertiary p-3">
       <div className="row g-3">
         <div className="col-12 col-sm-6">
           <label htmlFor={`${prefijoId}-fecha`} className="form-label">
@@ -111,12 +113,12 @@ function EvaluacionFormulario({ evaluacion, solicitudId, onGuardado, onCancelar 
             {guardando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
             {guardando ? "Guardando..." : esEdicion ? "Guardar cambios" : "Crear evaluación"}
           </button>
-          <button type="button" onClick={onCancelar} disabled={guardando} className="btn btn-outline-secondary">
+          <button type="button" data-descartar-cambios onClick={onCancelar} disabled={guardando} className="btn btn-outline-secondary">
             Cancelar
           </button>
         </div>
       </div>
-    </form>
+    </FormularioProtegido>
   );
 }
 
@@ -127,6 +129,7 @@ function SubirInforme({ solicitudId, tieneInforme, onSubido }) {
   const [archivo, setArchivo] = useState(null);
   const [error, setError] = useState("");
   const [subiendo, setSubiendo] = useState(false);
+  const [revisionGuardada, setRevisionGuardada] = useState(0);
 
   function validar(seleccionado) {
     if (!seleccionado) return "";
@@ -146,6 +149,7 @@ function SubirInforme({ solicitudId, tieneInforme, onSubido }) {
       const { informeArchivo } = await subirInformeEntrevista(solicitudId, archivo);
       onSubido(informeArchivo);
       setArchivo(null);
+      setRevisionGuardada((revision) => revision + 1);
     } catch (err) {
       setError(err.response?.data?.mensaje || "Error al subir el informe");
     } finally {
@@ -156,7 +160,7 @@ function SubirInforme({ solicitudId, tieneInforme, onSubido }) {
   const errorArchivo = validar(archivo);
 
   return (
-    <form onSubmit={handleSubmit} className="d-flex flex-column gap-2">
+    <FormularioProtegido onSubmit={handleSubmit} revisionGuardada={revisionGuardada} className="d-flex flex-column gap-2">
       <SelectorCv
         etiqueta={tieneInforme ? "Reemplazar informe de entrevista" : "Subir informe de entrevista"}
         archivo={archivo}
@@ -180,7 +184,7 @@ function SubirInforme({ solicitudId, tieneInforme, onSubido }) {
           {subiendo ? "Subiendo..." : "Guardar informe"}
         </button>
       )}
-    </form>
+    </FormularioProtegido>
   );
 }
 
@@ -264,9 +268,13 @@ export default function SolicitudDetalle() {
   }
   if (error) {
     return (
+      <>
+      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Solicitudes", a: "/panel" }, { texto: "Detalle de solicitud" }]}
+        regreso={{ texto: "Volver al panel", a: "/panel" }} />
       <div className="alert alert-danger" role="alert">
         {error}
       </div>
+      </>
     );
   }
   if (!solicitud) return null;
@@ -297,6 +305,7 @@ export default function SolicitudDetalle() {
 
   return (
     <div>
+      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Solicitudes", a: "/panel" }, { texto: "Detalle de solicitud" }]} />
       <div className="case-heading d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div className="d-flex flex-wrap align-items-center gap-2">
           <p className="kicker w-100 mb-0">Expediente de candidato</p><h1 className="h3 mb-0">{solicitud.candidato?.nombre}</h1>
@@ -304,8 +313,8 @@ export default function SolicitudDetalle() {
           <InsigniaEstado estado={solicitud.estado} />
           {solicitud.estado === "Finalizada" && <InsigniaResultado resultado={solicitud.resultado} />}
         </div>
-        <Link to="/panel" className="btn btn-outline-secondary btn-sm">
-          ← Volver al panel
+        <Link to="/panel" className="context-back btn btn-outline-secondary btn-sm">
+          <span aria-hidden="true">←</span> Volver al panel
         </Link>
         <select className="case-jump form-select" aria-label="Ir a una sección del expediente" value=""
           onChange={e => { if (e.target.value) window.location.hash = e.target.value; }}>

@@ -12,6 +12,7 @@ import { CARGOS_POR_FAMILIA } from "../config/catalogoCargos";
 
 import CampoArchivo from "./CampoArchivo";
 import ArchivoDescargable from "./ArchivoDescargable";
+import FormularioProtegido from "./FormularioProtegido";
 
 const TELEFONO_REGEX = /^\+?56\s?9\s?\d{4}\s?\d{4}$/;
 
@@ -195,7 +196,7 @@ export default function SolicitudFormulario({
         {esEdicion ? "Editar solicitud" : "Nueva solicitud"}
       </Encabezado>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <FormularioProtegido onSubmit={handleSubmit} noValidate>
         <div className="row g-3">
           <h3 className="form-section">Identificación y contacto</h3>
           <div className="col-12">
@@ -519,6 +520,7 @@ export default function SolicitudFormulario({
               <button
                 type="button"
                 onClick={alCancelar}
+                data-descartar-cambios
                 disabled={cargando}
                 className="btn btn-outline-secondary"
               >
@@ -551,7 +553,7 @@ export default function SolicitudFormulario({
             </div>
           )}
         </div>
-      </form>
+      </FormularioProtegido>
     </div>
   );
 }

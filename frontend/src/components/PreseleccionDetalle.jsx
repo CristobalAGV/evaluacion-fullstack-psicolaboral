@@ -3,6 +3,7 @@ import api from "../services/api";
 import { estadosPreseleccion, requiereContinuidad } from "../config/preseleccion";
 import { leerCamposPreseleccion } from "../config/camposPreseleccion";
 import CamposPreseleccion from "./CamposPreseleccion";
+import FormularioProtegido from "./FormularioProtegido";
 
 const grupos = [
   ["requisitosCumplidos", "Requisitos cumplidos"],
@@ -107,7 +108,7 @@ export default function PreseleccionDetalle({ id, resultado, permiteRecalcular, 
           </div>
         )}
         {puedeGestionar && accion && (
-          <form onSubmit={confirmar}>
+          <FormularioProtegido onSubmit={confirmar}>
             <label className="form-label" htmlFor="motivo-preseleccion">Motivo</label>
             <textarea id="motivo-preseleccion" className="form-control mb-2" value={motivo} onChange={(evento) => setMotivo(evento.target.value)} required maxLength={500} />
             {accion === "recalcular" && <p className="small text-secondary">Se usarán los requisitos actuales de la oferta y se guardará el resultado previo en el historial.</p>}
@@ -124,9 +125,9 @@ export default function PreseleccionDetalle({ id, resultado, permiteRecalcular, 
             {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="d-flex gap-2">
               <button className="btn btn-sm btn-primary" disabled={guardando || consultando || !motivo.trim()}>{accion === "continuar" ? "Autorizar continuidad" : "Confirmar recálculo"}</button>
-              <button type="button" className="btn btn-sm btn-outline-secondary" disabled={guardando || consultando} onClick={() => { setAccion(""); setMotivo(""); setError(""); setCorregir(false); }}>Cancelar</button>
+              <button type="button" data-descartar-cambios className="btn btn-sm btn-outline-secondary" disabled={guardando || consultando} onClick={() => { setAccion(""); setMotivo(""); setError(""); setCorregir(false); }}>Cancelar</button>
             </div>
-          </form>
+          </FormularioProtegido>
         )}
       </div>
     </section>

@@ -3,6 +3,7 @@ import { obtenerInforme, generarInforme, guardarInforme } from "../services/info
 import { mensajeErrorIa } from "../utils/mensajeErrorIa";
 import EvaluacionIa from "./EvaluacionIa";
 import Icono from "./ui/Icono";
+import FormularioProtegido from "./FormularioProtegido";
 
 function AvisoIa({ guardado = false }) {
   return (
@@ -72,16 +73,6 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
   }, [solicitudId]);
-
-  useEffect(() => {
-    if (!mostrarEditor || !hayCambios) return;
-    const advertir = (evento) => {
-      evento.preventDefault();
-      evento.returnValue = "";
-    };
-    window.addEventListener("beforeunload", advertir);
-    return () => window.removeEventListener("beforeunload", advertir);
-  }, [mostrarEditor, hayCambios]);
 
   function cambiarModo(editar) {
     cargarCampos(informe);
@@ -218,7 +209,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
         </div>
       )}
       {mostrarEditor && (
-        <fieldset disabled={ocupado} className="d-flex flex-column gap-4">
+        <FormularioProtegido elemento="fieldset" habilitado={hayCambios} disabled={ocupado} className="d-flex flex-column gap-4">
           {!informe && hayContenido && <span className="badge text-bg-warning align-self-start">Borrador sin guardar</span>}
           <AvisoIa />
 
@@ -286,7 +277,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
               </button>
             )}
             {informe && (
-              <button type="button" className="btn btn-outline-secondary" onClick={() => cambiarModo(false)}>
+              <button type="button" data-descartar-cambios className="btn btn-outline-secondary" onClick={() => cambiarModo(false)}>
                 Cancelar edición
               </button>
             )}
@@ -322,7 +313,7 @@ function InformePorSolicitud({ solicitudId, puedeEditar, estadoSolicitud, tieneC
               ))}
             </div>
           )}
-        </fieldset>
+        </FormularioProtegido>
       )}
 
       {tarjetaEvaluacion}

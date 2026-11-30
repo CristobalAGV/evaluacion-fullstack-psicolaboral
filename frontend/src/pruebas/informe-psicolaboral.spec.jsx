@@ -245,6 +245,7 @@ describe("InformePsicolaboral", () => {
     });
 
     it("cancela la edición y sus errores sin perder el informe ni reiniciar la evaluación IA", async () => {
+      const confirmarSalida = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
       vi.spyOn(api, "post").mockRejectedValue(errorAxios(503, "Proveedor no disponible"));
       const get = await abrir({ informe: INFORME_GUARDADO });
       fireEvent.click(screen.getByRole("button", { name: "Editar informe" }));
@@ -255,6 +256,10 @@ describe("InformePsicolaboral", () => {
       expect(screen.getByLabelText("Fortalezas").value).toBe("Texto local");
       expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false);
       fireEvent.click(screen.getByRole("button", { name: "Cancelar edición" }));
+      expect(confirmarSalida).toHaveBeenCalledTimes(1);
+      expect(screen.getByLabelText("Fortalezas").value).toBe("Texto local");
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar edición" }));
+      expect(confirmarSalida).toHaveBeenCalledTimes(2);
       expect(screen.getByText("Comunicación clara.")).toBeTruthy();
       expect(screen.getByText("Apuntes guardados")).toBeTruthy();
       expect(screen.queryByText("Proveedor no disponible")).toBeNull();

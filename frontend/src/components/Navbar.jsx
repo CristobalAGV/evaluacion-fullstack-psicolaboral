@@ -22,7 +22,7 @@ export default function Navbar() {
   if (!usuario) return null;
 
   return (
-    <nav className="navbar navbar-expand-lg bg-white border-bottom">
+    <nav aria-label="Navegación principal" className="navbar navbar-expand-lg bg-white border-bottom">
       <div className="container-fluid">
         <Link to="/" className="navbar-brand fw-semibold">
           <Marca />

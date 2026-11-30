@@ -11,7 +11,7 @@ export default function NavbarPublico() {
   const enLogin = pathname === "/login";
 
   return (
-    <nav className="navbar bg-white border-bottom">
+    <nav aria-label="Navegación pública" className="navbar bg-white border-bottom">
       <div className="container-fluid">
         <Link to={soloMarca ? "/postular" : "/login"} className="navbar-brand fw-semibold">
           <Marca />

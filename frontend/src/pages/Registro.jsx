@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
 import CampoPassword from "../components/CampoPassword";
+import NavegacionContextual from "../components/NavegacionContextual";
+import FormularioProtegido from "../components/FormularioProtegido";
 
 export default function Registro() {
   const [nombre, setNombre] = useState("");
@@ -12,6 +14,7 @@ export default function Registro() {
   const { registrarUsuario } = useAuth();
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState("");
+  const [revisionGuardada, setRevisionGuardada] = useState(0);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -22,6 +25,7 @@ export default function Registro() {
     try {
       await registrarUsuario(nombre, correo, password, rol);
       setExito("Usuario creado correctamente");
+      setRevisionGuardada((revision) => revision + 1);
     } catch (err) {
       setError(err.response?.data?.mensaje || "Error al registrar usuario");
     } finally {
@@ -31,13 +35,15 @@ export default function Registro() {
 
   return (
     <div className="admin-form-shell">
+      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Crear usuario" }]}
+        regreso={{ texto: "Volver al dashboard", a: "/" }} />
       <div className="admin-form">
         <div className="card shadow-sm">
           <div className="card-body p-4">
             <p className="kicker">Administración de accesos</p>
             <h1 className="h4 mb-4">Crear usuario</h1>
             {exito && <div className="alert alert-success" role="status">{exito}</div>}
-            <form onSubmit={handleSubmit} className="d-grid gap-3">
+            <FormularioProtegido onSubmit={handleSubmit} revisionGuardada={revisionGuardada} className="d-grid gap-3">
               <div>
                 <label htmlFor="registro-nombre" className="form-label">
                   Nombre
@@ -92,7 +98,7 @@ export default function Registro() {
               <button type="submit" disabled={guardando} className="btn btn-primary">
                 {guardando ? "Creando usuario…" : "Crear usuario"}
               </button>
-            </form>
+            </FormularioProtegido>
           </div>
         </div>
       </div>

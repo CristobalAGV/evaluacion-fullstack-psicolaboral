@@ -4,6 +4,7 @@ import { listarOfertas, obtenerOferta } from "../services/ofertaService";
 import { listarFamiliasPublicas } from "../services/postulacionService";
 import Postular from "./Postular";
 import { etiquetasModalidad } from "../config/modalidadesOferta";
+import NavegacionContextual from "../components/NavegacionContextual";
 
 const modalidades = Object.entries(etiquetasModalidad).map(([valor, texto]) => ({ valor, texto }));
 const fechaOferta = new Intl.DateTimeFormat("es-CL", {
@@ -132,7 +133,8 @@ export function DetalleOfertaPublica({ postular = false }) {
   if (postular) return <Postular key={id} oferta={oferta} />;
   return (
     <>
-      <Link to="/ofertas">Volver a las ofertas</Link>
+      <NavegacionContextual migas={[{ texto: "Ofertas", a: "/ofertas" }, { texto: "Detalle de oferta" }]}
+        regreso={{ texto: "Volver a las ofertas", a: "/ofertas" }} />
       <article className="card offer-detail shadow-sm mt-3">
         <header className="card-header ocean-hero p-4">
           <p className="fw-semibold text-primary-emphasis mb-2">{oferta.area || oferta.familiaDeCargo?.nombre}</p>

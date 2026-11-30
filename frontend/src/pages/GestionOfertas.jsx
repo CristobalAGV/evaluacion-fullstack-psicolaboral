@@ -6,6 +6,8 @@ import { ofertasDemostracion } from "../config/ofertasDemostracion";
 import CamposPreseleccion from "../components/CamposPreseleccion";
 import { leerCamposPreseleccion } from "../config/camposPreseleccion";
 import { etiquetasModalidad } from "../config/modalidadesOferta";
+import NavegacionContextual from "../components/NavegacionContextual";
+import FormularioProtegido from "../components/FormularioProtegido";
 
 const alcance = [
   ["descripcion", "Descripción", 4000, true], ["objetivo", "Objetivo del cargo", 4000],
@@ -66,6 +68,8 @@ export function GestionOfertas() {
 
   return (
     <>
+      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Gestión de ofertas" }]}
+        regreso={{ texto: "Volver al dashboard", a: "/" }} />
       <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
         <h1>Gestión de ofertas</h1>
         <Link className="btn btn-primary" to="/gestion/ofertas/nueva">Nueva oferta</Link>
@@ -144,7 +148,8 @@ export function FormularioOferta() {
     familias?.find(({ nombre }) => nombre === borrador?.familia)?._id ?? "";
   return (
     <div className="offer-editor">
-      <Link to="/gestion/ofertas">Volver a gestión de ofertas</Link>
+      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Gestión de ofertas", a: "/gestion/ofertas" }, { texto: id ? "Editar oferta" : "Nueva oferta" }]}
+        regreso={{ texto: "Volver a gestión de ofertas", a: "/gestion/ofertas" }} />
       <h1 className="mt-3">{oferta?.cargo || (id ? "Detalle de oferta" : "Nueva oferta")}</h1>
       {estado.id === id && estado.error && <p role="alert">{estado.error}</p>}
       {estado.id === id && familias ? <div className="card shadow-sm">
@@ -159,8 +164,8 @@ export function FormularioOferta() {
           </select>
           <p id="ayuda-ejemplo" className="form-text mb-0">Al cambiar el ejemplo se reemplazan los campos del formulario.</p>
         </div>}
-        <form key={id ?? ejemplo} onSubmit={guardar}>
-        <fieldset className="offer-fields card-body row g-3 m-0" disabled={guardando || archivada}>
+        <FormularioProtegido key={id} onSubmit={guardar}>
+        <fieldset key={ejemplo} className="offer-fields card-body row g-3 m-0" disabled={guardando || archivada}>
           {id && <p className="mb-0">{nombresEstado[oferta.estado]}{oferta.fechaPublicacion &&
             ` · ${new Date(oferta.fechaPublicacion).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}`}</p>}
           <h2 className="h5 col-12 mb-0">Datos de la vacante</h2>
@@ -203,7 +208,7 @@ export function FormularioOferta() {
           {!archivada && <div><button className="btn btn-primary">{guardando ? "Guardando…" : "Guardar oferta"}</button></div>}
         </fieldset>
         {error && <p className="alert alert-danger m-3" role="alert">{error}</p>}
-        </form>
+        </FormularioProtegido>
       </div> : !estado.error && <p role="status">Cargando formulario…</p>}
     </div>
   );
