@@ -1,6 +1,6 @@
 import { grupos } from "../config/camposPreseleccion";
 
-export default function CamposPreseleccion({ grupo, datos = {}, requisitos = {} }) {
+export default function CamposPreseleccion({ grupo, datos = {}, requisitos = {}, mostrarOpcionales = false }) {
   return <div className="row g-2">
     {grupos[grupo].map(([campo, etiqueta, tipo, multiple]) => {
       const nombre = `${grupo}.${campo}`;
@@ -10,7 +10,7 @@ export default function CamposPreseleccion({ grupo, datos = {}, requisitos = {} 
       </label>;
       const opciones = tipo === "siNo" ? [["si", "Sí"], ["no", "No"]] : tipo;
       return <label key={campo} className="col-md-6 form-label mb-0">
-        {etiqueta}
+        {etiqueta}{mostrarOpcionales && " (opcional)"}
         {Array.isArray(opciones) ? (
           <select name={nombre} className="form-select" multiple={multiple}
             defaultValue={multiple ? (actual ?? []) : tipo === "siNo" ? (actual == null ? "" : actual ? "si" : "no") : actual ?? ""}>

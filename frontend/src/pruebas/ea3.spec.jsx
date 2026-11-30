@@ -62,18 +62,36 @@ it("busca y filtra por HTTP, muestra el detalle y postula con un CV vinculado a 
   expect(screen.getByText(oferta.sueldo)).toBeTruthy();
   await usuario.click(screen.getByRole("link", { name: "Postular" }));
   await screen.findByRole("heading", { name: `Postula a ${oferta.cargo}` });
-  expect(screen.queryByLabelText("Cargo al que postulas")).toBeNull();
-  await usuario.type(screen.getByLabelText("Nombre completo"), "Camila Ficticia");
-  await usuario.type(screen.getByLabelText("Correo"), "camila@example.invalid");
-  await usuario.type(screen.getByLabelText("Teléfono"), "+56 9 0000 0000");
-  await usuario.selectOptions(screen.getByLabelText("Nivel de estudios"), "tecnico");
-  await usuario.type(screen.getByLabelText("Años de experiencia"), "0");
+  expect(screen.getByText("* Campos obligatorios")).toBeTruthy();
+  for (const etiqueta of [
+    "Nivel de estudios", "Título o carrera", "Años de experiencia", "Conocimientos técnicos",
+    "Certificaciones", "Licencia de conducir", "Modalidades disponibles",
+    "Disponibilidad para el cargo", "Industrias en las que tienes experiencia",
+  ]) {
+    expect(screen.getByLabelText(`${etiqueta} (opcional)`).required).toBe(false);
+  }
+  expect(screen.queryByLabelText("Cargo al que postulas *")).toBeNull();
+  await usuario.type(screen.getByLabelText("Nombre completo *"), "Camila Ficticia");
+  await usuario.type(screen.getByLabelText("Correo *"), "camila@example.invalid");
+  await usuario.type(screen.getByLabelText("Teléfono *"), "+56 9 0000 0000");
+  await usuario.selectOptions(screen.getByLabelText("Nivel de estudios (opcional)"), "tecnico");
+  await usuario.type(screen.getByLabelText("Años de experiencia (opcional)"), "0");
   await usuario.type(screen.getByLabelText(/^Conocimientos técnicos/), "Excel, SAP");
   await usuario.type(screen.getByLabelText(/^Certificaciones/), "Ninguno");
-  await usuario.selectOptions(screen.getByLabelText("Licencia de conducir"), "no");
-  await usuario.selectOptions(screen.getByLabelText("Modalidades disponibles"), ["presencial", "remota"]);
+  await usuario.selectOptions(screen.getByLabelText("Licencia de conducir (opcional)"), "no");
+  await usuario.selectOptions(screen.getByLabelText("Modalidades disponibles (opcional)"), ["presencial", "remota"]);
+  const campoCv = screen.getByLabelText("CV *", { selector: "input" });
+  expect(campoCv.required).toBe(true);
+  await usuario.click(screen.getByRole("button", { name: "Enviar postulación" }));
+  expect(screen.getByText("Debes adjuntar tu CV.")).toBeTruthy();
+  expect(campoCv.getAttribute("aria-invalid")).toBe("true");
+  expect(campoCv.getAttribute("aria-describedby").split(" ").some((id) =>
+    document.getElementById(id)?.textContent === "Debes adjuntar tu CV."
+  )).toBe(true);
+  expect(post).not.toHaveBeenCalled();
   const cv = new File(["%PDF-1.4"], "ejemplo.pdf", { type: "application/pdf" });
   await usuario.upload(screen.getByLabelText("CV", { exact: false, selector: "input" }), cv);
+  expect(screen.queryByText("Debes adjuntar tu CV.")).toBeNull();
   await usuario.click(screen.getByRole("button", { name: "Enviar postulación" }));
   await waitFor(() => expect(post).toHaveBeenCalled());
   const [ruta, datos] = post.mock.calls[0];

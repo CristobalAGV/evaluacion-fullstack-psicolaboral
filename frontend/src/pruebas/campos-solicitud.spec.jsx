@@ -135,11 +135,11 @@ describe("Postular: mensaje adicional", () => {
   }
 
   function completarDatos() {
-    fireEvent.change(screen.getByLabelText("Nombre completo"), { target: { value: "Camila Muñoz" } });
-    fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "camila@ejemplo.cl" } });
-    fireEvent.change(screen.getByLabelText("Teléfono"), { target: { value: "+56 9 1234 5678" } });
-    fireEvent.change(screen.getByLabelText("Área de interés"), { target: { value: "fam-ventas" } });
-    fireEvent.change(screen.getByLabelText("Cargo al que postulas"), { target: { value: "Ejecutivo de Ventas" } });
+    fireEvent.change(screen.getByLabelText("Nombre completo *"), { target: { value: "Camila Muñoz" } });
+    fireEvent.change(screen.getByLabelText("Correo *"), { target: { value: "camila@ejemplo.cl" } });
+    fireEvent.change(screen.getByLabelText("Teléfono *"), { target: { value: "+56 9 1234 5678" } });
+    fireEvent.change(screen.getByLabelText("Área de interés *"), { target: { value: "fam-ventas" } });
+    fireEvent.change(screen.getByLabelText("Cargo al que postulas *"), { target: { value: "Ejecutivo de Ventas" } });
     elegirArchivo(document.querySelector('input[type="file"]'), archivoDePrueba("cv.pdf", "application/pdf"));
   }
 

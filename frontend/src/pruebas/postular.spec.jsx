@@ -37,23 +37,23 @@ describe("Postular (formulario público)", () => {
     telefono = "+56 9 1234 5678",
     cv = archivoDePrueba("cv.pdf", "application/pdf"),
   } = {}) {
-    fireEvent.change(screen.getByLabelText("Nombre completo"), {
+    fireEvent.change(screen.getByLabelText("Nombre completo *"), {
       target: { value: "Camila Muñoz" },
     });
 
-    fireEvent.change(screen.getByLabelText("Correo"), {
+    fireEvent.change(screen.getByLabelText("Correo *"), {
       target: { value: "camila@ejemplo.cl" },
     });
 
-    fireEvent.change(screen.getByLabelText("Teléfono"), {
+    fireEvent.change(screen.getByLabelText("Teléfono *"), {
       target: { value: telefono },
     });
 
-    fireEvent.change(screen.getByLabelText("Área de interés"), {
+    fireEvent.change(screen.getByLabelText("Área de interés *"), {
       target: { value: "fam-ventas" },
     });
 
-    fireEvent.change(screen.getByLabelText("Cargo al que postulas"), {
+    fireEvent.change(screen.getByLabelText("Cargo al que postulas *"), {
       target: { value: "Ejecutivo de Ventas" },
     });
 
@@ -75,7 +75,7 @@ describe("Postular (formulario público)", () => {
     ).toBeTruthy();
 
     expect(
-      screen.getByLabelText("Correo").getAttribute("placeholder")
+      screen.getByLabelText("Correo *").getAttribute("placeholder")
     ).toBe("nombre@ejemplo.cl");
   });
 
@@ -83,7 +83,7 @@ describe("Postular (formulario público)", () => {
     it("mantiene el cargo deshabilitado hasta seleccionar un área", async () => {
       await abrirFormulario();
 
-      const cargo = screen.getByLabelText("Cargo al que postulas");
+      const cargo = screen.getByLabelText("Cargo al que postulas *");
 
       expect(cargo.disabled).toBe(true);
       expect(cargo.value).toBe("");
@@ -98,11 +98,11 @@ describe("Postular (formulario público)", () => {
     it("muestra solamente los cargos correspondientes al área seleccionada", async () => {
       await abrirFormulario();
 
-      fireEvent.change(screen.getByLabelText("Área de interés"), {
+      fireEvent.change(screen.getByLabelText("Área de interés *"), {
         target: { value: "fam-operaciones" },
       });
 
-      const cargo = screen.getByLabelText("Cargo al que postulas");
+      const cargo = screen.getByLabelText("Cargo al que postulas *");
 
       expect(cargo.disabled).toBe(false);
 
@@ -130,8 +130,8 @@ describe("Postular (formulario público)", () => {
     it("al cambiar de área limpia el cargo seleccionado anteriormente", async () => {
       await abrirFormulario();
 
-      const area = screen.getByLabelText("Área de interés");
-      const cargo = screen.getByLabelText("Cargo al que postulas");
+      const area = screen.getByLabelText("Área de interés *");
+      const cargo = screen.getByLabelText("Cargo al que postulas *");
 
       fireEvent.change(area, {
         target: { value: "fam-operaciones" },
@@ -161,11 +161,11 @@ describe("Postular (formulario público)", () => {
     it("muestra descripción y requisitos del cargo seleccionado", async () => {
       await abrirFormulario();
 
-      fireEvent.change(screen.getByLabelText("Área de interés"), {
+      fireEvent.change(screen.getByLabelText("Área de interés *"), {
         target: { value: "fam-operaciones" },
       });
 
-      fireEvent.change(screen.getByLabelText("Cargo al que postulas"), {
+      fireEvent.change(screen.getByLabelText("Cargo al que postulas *"), {
         target: { value: "Operador de Planta" },
       });
 
@@ -352,10 +352,10 @@ describe("Postular (formulario público)", () => {
       fireEvent.click(botonEnviar());
 
       for (const etiqueta of [
-        "Nombre completo",
-        "Correo",
-        "Teléfono",
-        "Área de interés",
+        "Nombre completo *",
+        "Correo *",
+        "Teléfono *",
+        "Área de interés *",
       ]) {
         const campo = screen.getByLabelText(etiqueta);
 
@@ -385,14 +385,14 @@ describe("Postular (formulario público)", () => {
         ).toBe(campo.nextElementSibling);
       }
 
-      const cargo = screen.getByLabelText("Cargo al que postulas");
+      const cargo = screen.getByLabelText("Cargo al que postulas *");
 
       expect(cargo.disabled).toBe(true);
       expect(cargo.classList.contains("is-invalid")).toBe(false);
       expect(cargo.value).toBe("");
 
       expect(document.activeElement).toBe(
-        screen.getByLabelText("Nombre completo")
+        screen.getByLabelText("Nombre completo *")
       );
 
       const cv = document.querySelector('input[type="file"]');
@@ -400,7 +400,7 @@ describe("Postular (formulario público)", () => {
       expect(cv.classList.contains("is-invalid")).toBe(true);
 
       expect(cv.nextElementSibling.textContent).toBe(
-        "Este campo es obligatorio"
+        "Debes adjuntar tu CV."
       );
 
       expect(post).not.toHaveBeenCalled();
@@ -411,13 +411,13 @@ describe("Postular (formulario público)", () => {
 
       completarDatos();
 
-      fireEvent.change(screen.getByLabelText("Correo"), {
+      fireEvent.change(screen.getByLabelText("Correo *"), {
         target: { value: "no-es-un-correo" },
       });
 
       fireEvent.click(botonEnviar());
 
-      const correo = screen.getByLabelText("Correo");
+      const correo = screen.getByLabelText("Correo *");
 
       expect(correo.classList.contains("is-invalid")).toBe(true);
 
@@ -433,25 +433,25 @@ describe("Postular (formulario público)", () => {
 
       expect(
         screen
-          .getByLabelText("Nombre completo")
+          .getByLabelText("Nombre completo *")
           .classList.contains("is-invalid")
       ).toBe(true);
 
       fireEvent.change(
-        screen.getByLabelText("Nombre completo"),
+        screen.getByLabelText("Nombre completo *"),
         {
           target: { value: "Camila" },
         }
       );
 
-      const nombre = screen.getByLabelText("Nombre completo");
+      const nombre = screen.getByLabelText("Nombre completo *");
 
       expect(nombre.classList.contains("is-invalid")).toBe(false);
       expect(nombre.nextElementSibling).toBeNull();
 
       expect(
         screen
-          .getByLabelText("Correo")
+          .getByLabelText("Correo *")
           .classList.contains("is-invalid")
       ).toBe(true);
     });
@@ -464,7 +464,7 @@ describe("Postular (formulario público)", () => {
         cv: archivoDePrueba("foto.png", "image/png"),
       });
 
-      const telefono = screen.getByLabelText("Teléfono");
+      const telefono = screen.getByLabelText("Teléfono *");
 
       expect(
         telefono.classList.contains("is-invalid")

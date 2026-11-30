@@ -282,7 +282,7 @@ describe("Layouts", () => {
 
       expect(screen.queryByRole("complementary", { name: "Menú lateral" })).toBeNull();
       expect(screen.getByRole("contentinfo")).toBeTruthy();
-      expect(await screen.findByLabelText("Nombre completo")).toBeTruthy();
+      expect(await screen.findByLabelText("Nombre completo *")).toBeTruthy();
     });
 
     it("en /postular el Navbar público muestra solo la marca, sin Iniciar sesión ni Registrarse", async () => {
@@ -290,7 +290,7 @@ describe("Layouts", () => {
 
       renderizarApp("/postular");
 
-      await screen.findByLabelText("Nombre completo");
+      await screen.findByLabelText("Nombre completo *");
       const navbar = barraSuperior();
       expect(within(navbar).getByText("Evaluación Psicolaboral")).toBeTruthy();
       expect(within(navbar).queryByRole("link", { name: "Iniciar sesión" })).toBeNull();

@@ -92,6 +92,7 @@ progress::-webkit-progress-value {background:var(--tide);border-radius:8px}
 .kanban-board {--bs-gutter-x:.85rem}
 .kanban-board .card-body {overflow-wrap:anywhere}
 .case-heading {background:var(--deep);color:white;padding:1.4rem;border-radius:16px}
+.case-heading h1 {color:#fff}
 .case-heading .kicker {color:#b4e4ce}
 .case-heading .btn {background:#fff}
 .case-layout {display:grid;grid-template-columns:clamp(180px,17vw,248px) minmax(0,1fr);gap:1.25rem;align-items:start}

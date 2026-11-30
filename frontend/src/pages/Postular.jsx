@@ -15,7 +15,7 @@ const EXTENSIONES_CV = [".pdf", ".doc", ".docx"];
 const TAMANO_MAXIMO_CV = 5 * 1024 * 1024;
 
 function validarArchivoCv(archivo) {
-  if (!archivo) return "Adjunta tu CV en formato PDF, DOC o DOCX";
+  if (!archivo) return "Debes adjuntar tu CV.";
 
   const nombre = archivo.name.toLowerCase();
 
@@ -191,7 +191,8 @@ export default function Postular({ oferta }) {
     ? MENSAJE_TELEFONO
     : mensajes.telefono;
 
-  const errorArchivo = (cv ? validarArchivoCv(cv) : "") || mensajes.cv;
+  const errorArchivo = (cv ? validarArchivoCv(cv) : "") ||
+    (mensajes.cv ? "Debes adjuntar tu CV." : "");
 
   return (
     <div className="application-shell">
@@ -211,6 +212,7 @@ export default function Postular({ oferta }) {
               noValidate
               className="position-relative"
             >
+              <p className="small text-body-secondary">* Campos obligatorios</p>
               <div className="row g-3">
                 <h2 className="form-section">Datos personales y de contacto</h2>
                 <div className="col-12">
@@ -218,7 +220,7 @@ export default function Postular({ oferta }) {
                     htmlFor={`${prefijo}-postular-nombre`}
                     className="form-label"
                   >
-                    Nombre completo
+                    Nombre completo *
                   </label>
 
                   <input
@@ -248,7 +250,7 @@ export default function Postular({ oferta }) {
                     htmlFor={`${prefijo}-postular-correo`}
                     className="form-label"
                   >
-                    Correo
+                    Correo *
                   </label>
 
                   <input
@@ -278,7 +280,7 @@ export default function Postular({ oferta }) {
                     htmlFor={`${prefijo}-postular-telefono`}
                     className="form-label"
                   >
-                    Teléfono
+                    Teléfono *
                   </label>
 
                   <input
@@ -316,7 +318,7 @@ export default function Postular({ oferta }) {
                     htmlFor={`${prefijo}-postular-area`}
                     className="form-label"
                   >
-                    Área de interés
+                    Área de interés *
                   </label>
 
                   <select
@@ -360,7 +362,7 @@ export default function Postular({ oferta }) {
                     htmlFor={`${prefijo}-postular-cargo`}
                     className="form-label"
                   >
-                    Cargo al que postulas
+                    Cargo al que postulas *
                   </label>
 
                   <select
@@ -475,7 +477,7 @@ export default function Postular({ oferta }) {
                 <div className="col-12">
                   <CampoArchivo
                     nombre="cv"
-                    etiqueta="CV"
+                    etiqueta="CV *"
                     archivo={cv}
                     onChange={(archivo) => {
                       setCv(archivo);
@@ -508,8 +510,8 @@ export default function Postular({ oferta }) {
 
                 {oferta && <fieldset className="col-12">
                   <legend className="h5">Antecedentes para preselección</legend>
-                  <p className="small text-secondary">Usa datos ficticios. Separa las listas con comas, escribe «ninguno» si no tienes elementos que declarar o deja el campo vacío si prefieres no informarlo.</p>
-                  <CamposPreseleccion grupo="antecedentes" requisitos={{
+                  <p className="small text-secondary">Estos antecedentes son opcionales. Usa datos ficticios y separa las listas con comas. Puedes escribir «ninguno» en las listas si no tienes elementos que declarar, o dejar los campos sin completar si prefieres no informarlos.</p>
+                  <CamposPreseleccion grupo="antecedentes" mostrarOpcionales requisitos={{
                     carrera: oferta.requisitosEstructurados?.carreras,
                     conocimientos: oferta.requisitosEstructurados?.conocimientos,
                     certificaciones: oferta.requisitosEstructurados?.certificaciones,
