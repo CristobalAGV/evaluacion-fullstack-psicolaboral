@@ -91,15 +91,18 @@ export function GestionOfertas() {
               </span>
               <span className={`badge offer-state ms-2 ${oferta.estado}`}>{nombresEstado[oferta.estado]}</span>
             </div>
-            {oferta.estado !== "archivada" && <div className="d-flex flex-wrap gap-2">
-              <button disabled={ocupada} className="btn btn-outline-primary" onClick={() =>
+            {/* El backend no permite editar ni publicar una oferta archivada: sin acciones para ella. */}
+            {oferta.estado !== "archivada" && <div className="d-flex flex-wrap gap-2 mw-100">
+              <Link className="btn btn-sm btn-outline-secondary" to={`/gestion/ofertas/${oferta._id}`}
+                aria-label={`Editar oferta ${oferta.cargo}`}>Editar</Link>
+              <button disabled={ocupada} className="btn btn-sm btn-outline-primary" onClick={() =>
                 ejecutar(() => cambiarPublicacion(oferta._id, oferta.estado !== "publicada"), oferta.estado === "publicada" ? "La oferta volvió a borrador y dejó de mostrarse en el portal." : "La oferta ya es visible en el portal público.")}>
                 {oferta.estado === "publicada" ? "Despublicar" : "Publicar"}
               </button>
               {confirmar === oferta._id ? <>
-                <button disabled={ocupada} className="btn btn-danger" onClick={() => ejecutar(() => archivarOferta(oferta._id), "La oferta se movió al archivo.")}>Confirmar archivo</button>
-                <button disabled={ocupada} className="btn btn-secondary" onClick={() => setConfirmar(null)}>Cancelar</button>
-              </> : <button disabled={ocupada} className="btn btn-outline-danger" onClick={() => setConfirmar(oferta._id)}>Archivar</button>}
+                <button disabled={ocupada} className="btn btn-sm btn-danger" onClick={() => ejecutar(() => archivarOferta(oferta._id), "La oferta se movió al archivo.")}>Confirmar archivo</button>
+                <button disabled={ocupada} className="btn btn-sm btn-secondary" onClick={() => setConfirmar(null)}>Cancelar</button>
+              </> : <button disabled={ocupada} className="btn btn-sm btn-outline-danger" onClick={() => setConfirmar(oferta._id)}>Archivar</button>}
             </div>}
           </div>
         </article>

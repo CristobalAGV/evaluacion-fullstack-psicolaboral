@@ -236,6 +236,50 @@ it("muestra un error de publicación retornado por el backend", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("Oferta no encontrada");
 });
 
+describe("botón Editar en la gestión de ofertas", () => {
+  const ofertas = [
+    { ...oferta, _id: "o-borrador", cargo: "Técnico de Mantención", estado: "borrador" },
+    { ...oferta, _id: "o-publicada", cargo: "Analista de Operaciones", estado: "publicada" },
+    { ...oferta, _id: "o-archivada", cargo: "Operario archivado", estado: "archivada" },
+  ];
+  const tarjeta = (cargo) => within(screen.getByRole("link", { name: cargo }).closest("article"));
+
+  it("aparece en borrador y publicada con el nombre de la oferta y el estilo de los demás botones", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({ data: ofertas });
+    gestion();
+    for (const { _id, cargo } of ofertas.slice(0, 2)) {
+      const editar = await screen.findByRole("link", { name: `Editar oferta ${cargo}` });
+      expect(editar.textContent).toBe("Editar");
+      expect(editar.getAttribute("href")).toBe(`/gestion/ofertas/${_id}`);
+      expect(editar.className).toBe("btn btn-sm btn-outline-secondary");
+      expect(tarjeta(cargo).getByRole("button", { name: "Archivar" }).classList.contains("btn-sm")).toBe(true);
+      expect(editar.parentElement.classList.contains("flex-wrap")).toBe(true);
+    }
+    expect(tarjeta("Técnico de Mantención").getByRole("button", { name: "Publicar" })).toBeTruthy();
+    expect(tarjeta("Analista de Operaciones").getByRole("button", { name: "Despublicar" })).toBeTruthy();
+  });
+
+  it("no aparece en una archivada, porque el backend no permite editarla", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({ data: ofertas });
+    gestion();
+    await screen.findByRole("link", { name: "Operario archivado" });
+    expect(screen.queryByRole("link", { name: "Editar oferta Operario archivado" })).toBeNull();
+    expect(tarjeta("Operario archivado").queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("lleva a la misma página de edición que el nombre de la oferta", async () => {
+    const usuario = userEvent.setup();
+    const get = vi.spyOn(api, "get").mockImplementation(async (ruta) => ({
+      data: ruta === "/familias" ? [familia] : ruta === "/ofertas" ? ofertas : ofertas.find(({ _id }) => ruta.endsWith(_id)),
+    }));
+    gestion();
+    await usuario.click(await screen.findByRole("link", { name: "Editar oferta Técnico de Mantención" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Técnico de Mantención" })).toBeTruthy();
+    expect(get).toHaveBeenCalledWith("/ofertas/o-borrador");
+    expect(screen.getByRole("button", { name: "Guardar oferta" })).toBeTruthy();
+  });
+});
+
 it("la IA solo se invoca por acción explícita y permite reintentar un error", async () => {
   const usuario = userEvent.setup();
   const pedir = vi.spyOn(api, "post").mockRejectedValueOnce(new Error("red"))
