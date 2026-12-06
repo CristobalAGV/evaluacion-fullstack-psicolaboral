@@ -112,6 +112,23 @@ describe("Panel (Kanban)", () => {
     expect(screen.queryByText("Requiere revisión · 60 %")).toBeNull();
   });
 
+  it("bajo la insignia muestra el motivo: Falta…, Sin información… y nada cuando cumple", async () => {
+    await abrirPanel(USUARIOS.analista, [
+      { ...SOLICITUDES[0], preseleccion: { estadoPreseleccion: "no_cumple", porcentajeCoincidencia: 40,
+        requisitosNoCumplidos: ["Licencia de conducir", "Experiencia mínima: 3 años"], requisitosSinInformacion: [] } },
+      { ...SOLICITUDES[1], preseleccion: { estadoPreseleccion: "revision", porcentajeCoincidencia: 60,
+        requisitosNoCumplidos: [], requisitosSinInformacion: ["Nivel mínimo de estudios: tecnico"] } },
+      { ...SOLICITUDES[2], preseleccion: { estadoPreseleccion: "cumple", porcentajeCoincidencia: 100,
+        requisitosNoCumplidos: [], requisitosSinInformacion: [] } },
+    ]);
+    await screen.findByText("No cumple · 40 %");
+    const motivo = within(tarjeta("Sin Evaluador")).getByText("Falta: Licencia de conducir y 1 más");
+    expect(motivo.classList.contains("motivo-preseleccion")).toBe(true);
+    expect(within(tarjeta("Con Evaluador")).getByText("Sin información: Nivel mínimo de estudios: tecnico")).toBeTruthy();
+    expect(within(tarjeta("En Curso")).queryByText(/^(Falta|Sin información):/)).toBeNull();
+    expect(screen.getByText("Cumple · 100 %")).toBeTruthy();
+  });
+
   // El título y el contador ahora son elementos separados.
   const columna = (titulo) =>
     screen

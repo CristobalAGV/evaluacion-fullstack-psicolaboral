@@ -16,6 +16,7 @@ import NavegacionContextual from "../components/NavegacionContextual";
 import { filtrarPorPreseleccion } from "../config/preseleccion";
 import InsigniaResultado from "../components/InsigniaResultado";
 import InsigniaPreseleccion from "../components/InsigniaPreseleccion";
+import MotivoPreseleccion from "../components/MotivoPreseleccion";
 import Modal from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
 import { formatearFechaHora } from "../utils/fechas";
@@ -304,6 +305,7 @@ export default function Panel() {
                               )}
                             </span>
                           </div>
+                          <MotivoPreseleccion preseleccion={s.preseleccion} bloque />
 
                           <Link
                             to={`/solicitudes/${s._id}`}

@@ -9,6 +9,8 @@ import PreguntasEntrevista from "../components/PreguntasEntrevista";
 import SolicitudFormulario from "../components/SolicitudFormulario";
 import EtiquetaPostulacionPublica, { esPostulacionPublica } from "../components/EtiquetaPostulacionPublica";
 import InsigniaResultado from "../components/InsigniaResultado";
+import InsigniaPreseleccion from "../components/InsigniaPreseleccion";
+import MotivoPreseleccion from "../components/MotivoPreseleccion";
 import SelectorCv from "../components/SelectorCv";
 import ExpedientePostulante from "../components/ExpedientePostulante";
 import AgendaEntrevista from "../components/AgendaEntrevista";
@@ -311,6 +313,8 @@ export default function SolicitudDetalle() {
           {esPostulacionPublica(solicitud) && <EtiquetaPostulacionPublica />}
           <InsigniaEstado estado={solicitud.estado} />
           {solicitud.estado === "Finalizada" && <InsigniaResultado resultado={solicitud.resultado} />}
+          <InsigniaPreseleccion preseleccion={solicitud.preseleccion} />
+          <MotivoPreseleccion preseleccion={solicitud.preseleccion} />
         </div>
         <Link to="/panel" className="context-back btn btn-outline-secondary btn-sm">
           <span aria-hidden="true">←</span> Volver al panel

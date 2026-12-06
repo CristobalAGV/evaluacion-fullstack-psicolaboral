@@ -279,4 +279,30 @@ describe("SolicitudDetalle: marcado de Bootstrap", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
+
+  describe("motivo de la preselección en la cabecera", () => {
+    const cabecera = () => within(screen.getByRole("heading", { level: 1 }).closest(".case-heading"));
+    const conPreseleccion = (preseleccion) => ({ ...RESPUESTAS, "/solicitudes/s1": { ...SOLICITUD, preseleccion } });
+
+    it('"No cumple" muestra la insignia y "Falta: …" con el primer requisito (sin "y N más" si es uno solo)', async () => {
+      await abrir(USUARIOS.analista, conPreseleccion({ estadoPreseleccion: "no_cumple", porcentajeCoincidencia: 80,
+        requisitosNoCumplidos: ["Licencia de conducir"], requisitosSinInformacion: [] }));
+      expect(cabecera().getByText("No cumple · 80 %").classList.contains("estado-rechazada")).toBe(true);
+      expect(cabecera().getByText("Falta: Licencia de conducir").classList.contains("motivo-preseleccion")).toBe(true);
+    });
+
+    it('"Requiere revisión" muestra "Sin información: …" y cuántos más faltan', async () => {
+      await abrir(USUARIOS.analista, conPreseleccion({ estadoPreseleccion: "revision", porcentajeCoincidencia: 40,
+        requisitosNoCumplidos: [], requisitosSinInformacion: ["Experiencia mínima: 3 años", "Carrera aceptada: Técnico", "Licencia de conducir"] }));
+      expect(cabecera().getByText("Requiere revisión · 40 %")).toBeTruthy();
+      expect(cabecera().getByText("Sin información: Experiencia mínima: 3 años y 2 más")).toBeTruthy();
+    });
+
+    it('"Cumple" muestra la insignia sin ningún motivo', async () => {
+      await abrir(USUARIOS.analista, conPreseleccion({ estadoPreseleccion: "cumple", porcentajeCoincidencia: 100,
+        requisitosNoCumplidos: [], requisitosSinInformacion: [] }));
+      expect(cabecera().getByText("Cumple · 100 %")).toBeTruthy();
+      expect(cabecera().queryByText(/^(Falta|Sin información):/)).toBeNull();
+    });
+  });
 });

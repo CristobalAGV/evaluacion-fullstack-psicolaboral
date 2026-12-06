@@ -971,6 +971,15 @@ code {
   color: var(--aq-texto-secundario);
 }
 
+.motivo-preseleccion {
+  color: var(--aq-texto-secundario);
+}
+
+/* Sobre la cabecera marino del detalle, el motivo va en el azul claro legible (6,3:1). */
+.case-heading .motivo-preseleccion {
+  color: #cfe9f4;
+}
+
 .datos-tecnicos summary {
   cursor: pointer;
   font-weight: 700;
