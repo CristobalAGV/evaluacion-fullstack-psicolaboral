@@ -3,6 +3,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import mammoth from "mammoth";
 import WordExtractor from "word-extractor";
 import Archivo from "../models/Archivo.js";
+import { opcionesPdf } from "./registro.js";
 
 // Tope de texto que se envía a la IA por documento, para no gastar cuota de más con
 // documentos muy largos. Si se recorta, la respuesta lo avisa.
@@ -18,7 +19,7 @@ export class ErrorLectura extends Error {
 }
 
 async function textoDePdf(datos) {
-  const pdf = await getDocumentProxy(new Uint8Array(datos));
+  const pdf = await getDocumentProxy(new Uint8Array(datos), opcionesPdf());
   const { text } = await extractText(pdf, { mergePages: true });
   return text;
 }

@@ -1,5 +1,6 @@
 import { ErrorIa } from "./errorIa.js";
 import { depurarErrorTransporte } from "./diagnosticoTransporte.js";
+import { registro } from "../../utils/registro.js";
 
 export const URL_GROQ = "https://api.groq.com/openai/v1/chat/completions";
 export const MODELO_GROQ = "openai/gpt-oss-20b";
@@ -137,7 +138,7 @@ async function pedirUnaVez({ cuerpo, modelo, clave, esquema, limiteMs, signal })
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", cancelar);
-    console.info(JSON.stringify({ evento: "groq_intento", proveedor: "groq", modelo,
+    registro.info(JSON.stringify({ evento: "groq_intento", proveedor: "groq", modelo,
       modeloRespondiente: modeloRespondiente ?? null, duracionMs: Math.round(performance.now() - inicio),
       modo: process.env.NODE_ENV === "test" ? "prueba_local" : "proveedor_configurado",
       estadoProveedor: estadoProveedor ?? null, resultado: fallo ? "error" : "json_validado",

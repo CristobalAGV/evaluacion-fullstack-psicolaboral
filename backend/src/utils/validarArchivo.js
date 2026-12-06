@@ -2,6 +2,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { getDocumentProxy } from "unpdf";
 import Archivo from "../models/Archivo.js";
+import { opcionesPdf } from "./registro.js";
 
 // Por extensión: mimetypes aceptados y firma (primeros bytes) del formato. No basta con el
 // mimetype ni con la extensión, porque los dos los decide quien envía el archivo.
@@ -55,7 +56,7 @@ export async function validarCvPdf(archivo) {
   const error = validarArchivo(archivo, [".pdf"], "PDF");
   if (error) return error;
   try {
-    const pdf = await getDocumentProxy(new Uint8Array(archivo.buffer));
+    const pdf = await getDocumentProxy(new Uint8Array(archivo.buffer), opcionesPdf());
     const paginas = pdf.numPages;
     await pdf.loadingTask.destroy();
     if (paginas > 0) return null;

@@ -1,6 +1,7 @@
 // Sólo loopback y datos ficticios. No inicia modos reales ni usa cuentas externas.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { usarRegistro } from "../src/utils/registro.js";
 import http, { validateHeaderValue } from "node:http";
 import { gzipSync, deflateSync, brotliCompressSync } from "node:zlib";
 import { crearTransporteUnico } from "../scripts/ia/transporte-unico.mjs";
@@ -189,7 +190,8 @@ test("cancelación después de cabeceras cancela cuerpo incompleto del servidor 
 test("la solicitud en loopback usa el mismo adaptador y negocio de AquaChile", async (t) => {
   const variables = ["IA_PROVEEDOR", "GROQ_API_KEY", "GROQ_MODEL", "GROQ_MAX_COMPLETION_TOKENS", "GROQ_ESPERAS_REINTENTO_MS"];
   const antes = Object.fromEntries(variables.map((k) => [k, process.env[k]]));
-  t.mock.method(console, "info", () => {});
+  usarRegistro({});
+  t.after(() => usarRegistro(null));
   Object.assign(process.env, { IA_PROVEEDOR: "groq", GROQ_API_KEY: ficticia, GROQ_MODEL: modelo, GROQ_MAX_COMPLETION_TOKENS: "900", GROQ_ESPERAS_REINTENTO_MS: "" });
   try {
     await conServidor(async (req, res) => {

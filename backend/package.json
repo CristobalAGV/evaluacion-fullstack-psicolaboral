@@ -12,8 +12,8 @@
     "migrar-familias": "node src/seed/migrarNombresFamilias.js",
     "migrar-titulos-informes": "node src/seed/migrarTitulosInformes.js",
     "generar-plantillas": "node src/seed/generarPlantillas.js",
-    "test": "node --test",
-    "test:cobertura": "node --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-lines=85 --test"
+    "test": "node --import ./scripts/entorno-pruebas.mjs --test",
+    "test:cobertura": "node --import ./scripts/entorno-pruebas.mjs --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-lines=85 --test"
   },
   "keywords": [],
   "author": "",

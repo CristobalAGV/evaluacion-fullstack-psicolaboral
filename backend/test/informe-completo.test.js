@@ -1,6 +1,7 @@
 // Regresión del borrador parcial: sólo dobles de fetch, sin proveedor real.
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { usarRegistro } from "../src/utils/registro.js";
 import { generarBorradorInforme, ErrorIa } from "../src/services/servicioIa.js";
 
 const titulos = ["Fortalezas", "Areas de mejora", "Conclusion"];
@@ -17,11 +18,12 @@ beforeEach((t) => {
     GROQ_ESPERAS_REINTENTO_MS: "0,0", GEMINI_ESPERAS_REINTENTO_MS: "0,0",
   });
   peticiones = [];
-  t.mock.method(console, "info", () => {});
+  usarRegistro({});
   globalThis.fetch = () => { throw new Error("Falta configurar el doble local"); };
 });
 
 afterEach(() => {
+  usarRegistro(null);
   globalThis.fetch = fetchOriginal;
   for (const [k, v] of Object.entries(entorno)) {
     if (v === undefined) delete process.env[k]; else process.env[k] = v;

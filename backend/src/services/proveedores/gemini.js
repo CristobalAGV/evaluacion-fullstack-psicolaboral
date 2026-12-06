@@ -1,4 +1,5 @@
 import { ErrorIa } from "./errorIa.js";
+import { registro } from "../../utils/registro.js";
 
 // Endpoint clasico generateContent (el modelo va en la ruta; la clave, en el header
 // x-goog-api-key, nunca en la URL). Reemplaza a /v1beta/interactions, que es mas nuevo y
@@ -123,7 +124,7 @@ export function nivelDeRazonamiento() {
   const nivel = valor.trim().toLowerCase();
   if (!nivel) return null;
   if (!NIVELES_RAZONAMIENTO.includes(nivel)) {
-    console.warn("GEMINI_NIVEL_RAZONAMIENTO no es válido: no se envía.");
+    registro.warn("GEMINI_NIVEL_RAZONAMIENTO no es válido: no se envía.");
     return null;
   }
   return nivel;
@@ -171,7 +172,7 @@ async function pedirUnaVez({ modelo, apiKey, cuerpo, limiteMs, signal }) {
     clearTimeout(temporizador);
     signal?.removeEventListener("abort", cancelar);
     // Sólo metadatos permitidos; jamás cuerpos, cabeceras, claves o error.message remoto.
-    console.info(JSON.stringify({ evento: "gemini_intento", modelo, duracionMs: Math.round(performance.now() - inicio),
+    registro.info(JSON.stringify({ evento: "gemini_intento", modelo, duracionMs: Math.round(performance.now() - inicio),
       modo: process.env.NODE_ENV === "test" ? "prueba_local" : modelo.startsWith("simulador-") ? "simulacion" : "proveedor_configurado",
       estadoProveedor: estadoProveedor ?? null, resultado: fallo ? "error" : "json_recibido",
       origen: fallo?.origen ?? (fallo ? "respuesta_proveedor" : "proveedor"), codigo: fallo?.codigo ?? null }));
@@ -290,22 +291,22 @@ export async function generarContenidoGemini({ instruccionSistema, entrada, esqu
       const espera = esperas[intento];
       // Un 429 normalmente indica cuota. Pasar al respaldo evita gastar intentos en el mismo modelo.
       if (error.estado === 429 || error.estadoProveedor === 404 || espera === undefined || espera >= vencePrincipal - performance.now()) break;
-      console.warn(`Gemini principal ${principal}: reintento ${intento + 1} de ${esperas.length} en ${espera} ms (aplicación ${error.estado}; proveedor ${error.estadoProveedor ?? "sin respuesta"}).`);
+      registro.warn(`Gemini principal ${principal}: reintento ${intento + 1} de ${esperas.length} en ${espera} ms (aplicación ${error.estado}; proveedor ${error.estadoProveedor ?? "sin respuesta"}).`);
       await esperar(espera, signal);
     }
   }
 
   errorPrincipal ??= errorTiempo();
   const causa = { 429: "límite de uso", 503: "saturado", 504: "tiempo de espera agotado" }[errorPrincipal.estado] ?? "modelo no disponible";
-  console.warn(`Gemini principal ${principal}: ${causa}.`);
+  registro.warn(`Gemini principal ${principal}: ${causa}.`);
   if (tieneRespaldo) {
-    console.warn(`Intentando modelo de respaldo ${respaldo}.`);
+    registro.warn(`Intentando modelo de respaldo ${respaldo}.`);
     try {
       const contenido = await pedirUnaVez({ modelo: respaldo, apiKey, cuerpo: cuerpoPara(respaldo), limiteMs: PRESUPUESTO_RESPALDO_MS, signal });
-      console.info(`Gemini respaldo ${respaldo} respondió correctamente.`);
+      registro.info(`Gemini respaldo ${respaldo} respondió correctamente.`);
       return { contenido, modelo: respaldo };
     } catch (error) {
-      console.warn(`Modelo principal y respaldo no disponibles (aplicación ${errorPrincipal.estado}/${error.estado ?? 502}; proveedor ${errorPrincipal.estadoProveedor ?? "sin respuesta"}/${error.estadoProveedor ?? "sin respuesta"}).`);
+      registro.warn(`Modelo principal y respaldo no disponibles (aplicación ${errorPrincipal.estado}/${error.estado ?? 502}; proveedor ${errorPrincipal.estadoProveedor ?? "sin respuesta"}/${error.estadoProveedor ?? "sin respuesta"}).`);
       // Conservar el error del respaldo: un 401/404 no equivale a saturación.
       throw error;
     }

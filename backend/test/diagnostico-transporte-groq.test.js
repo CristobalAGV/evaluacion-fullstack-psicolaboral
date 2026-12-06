@@ -2,6 +2,7 @@
 // no se toca la reserva histórica ni se crean sockets o servidores.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { usarRegistro } from "../src/utils/registro.js";
 import { EventEmitter } from "node:events";
 import { validateHeaderValue } from "node:http";
 import { crearTransporteUnico } from "../scripts/ia/transporte-unico.mjs";
@@ -158,7 +159,8 @@ test("transporte inmediato fallido se normaliza a 502 local sin respaldo ni resp
   const variables = ["IA_PROVEEDOR", "GROQ_API_KEY", "GROQ_MODEL", "GROQ_ESPERAS_REINTENTO_MS"];
   const anteriores = Object.fromEntries(variables.map((k) => [k, process.env[k]]));
   const logs = [];
-  t.mock.method(console, "info", (valor) => logs.push(String(valor)));
+  usarRegistro({ info: (valor) => logs.push(String(valor)) });
+  t.after(() => usarRegistro(null));
   Object.assign(process.env, { IA_PROVEEDOR: "groq", GROQ_API_KEY: "doble-sin-credencial", GROQ_MODEL: modelo, GROQ_ESPERAS_REINTENTO_MS: "" });
   const caso = escenario(() => { throw Object.assign(new TypeError(privadoFicticio), { code: "ERR_INVALID_CHAR" }); });
   t.mock.method(globalThis, "fetch", caso.fetch);

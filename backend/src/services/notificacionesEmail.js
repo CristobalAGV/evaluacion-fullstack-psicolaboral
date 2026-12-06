@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import NotificacionEmail from "../models/NotificacionEmail.js";
+import { registro as bitacora } from "../utils/registro.js";
 export { crearTransporteResend } from "./transporteResend.js";
 
 const emailValido = (valor) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(valor);
@@ -89,7 +90,7 @@ export async function registrarNotificacion(evento, { entorno = {}, transporte, 
     }
     await registro.updateOne({ estado: "enviada", proveedorId });
   } catch {
-    console.warn("No se pudo registrar o actualizar una notificación de correo.");
+    bitacora.warn("No se pudo registrar o actualizar una notificación de correo.");
   }
 }
 
@@ -112,7 +113,7 @@ export async function resumenNotificaciones(solicitud, usuario) {
     );
     return resumen.filter(Boolean);
   } catch {
-    console.warn("No se pudo consultar el estado de notificaciones.");
+    bitacora.warn("No se pudo consultar el estado de notificaciones.");
     return [];
   }
 }

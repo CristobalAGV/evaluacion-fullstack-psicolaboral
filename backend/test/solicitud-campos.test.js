@@ -139,31 +139,32 @@ describe("esquema de Solicitud", () => {
     cargo: "Operador de Planta",
   };
 
-  test("una solicitud antigua, sin los campos nuevos, queda con valores neutros y es válida", () => {
+  test("una solicitud antigua, sin los campos nuevos, queda con valores neutros y es válida", async () => {
     const solicitud = new Solicitud(base);
-    assert.equal(solicitud.validateSync(), undefined);
+    await solicitud.validate();
     assert.equal(solicitud.resultado, null);
     assert.equal(solicitud.fechaEvaluacion, null);
     assert.equal(solicitud.mensajeAdicional, "");
     assert.equal(solicitud.estado, "Pendiente");
   });
 
-  test("resultado solo admite Aprobada, Rechazada o null", () => {
+  test("resultado solo admite Aprobada, Rechazada o null", async () => {
     for (const valido of ["Aprobada", "Rechazada", null]) {
-      assert.equal(new Solicitud({ ...base, resultado: valido }).validateSync(), undefined, String(valido));
+      await assert.doesNotReject(new Solicitud({ ...base, resultado: valido }).validate(), String(valido));
     }
-    assert.ok(new Solicitud({ ...base, resultado: "Pendiente" }).validateSync().errors.resultado);
+    await assert.rejects(new Solicitud({ ...base, resultado: "Pendiente" }).validate(), (error) => Boolean(error.errors.resultado));
   });
 
-  test("el mensaje adicional admite 800 caracteres y rechaza 801", () => {
-    assert.equal(new Solicitud({ ...base, mensajeAdicional: "a".repeat(MAX_MENSAJE_ADICIONAL) }).validateSync(), undefined);
-    assert.ok(new Solicitud({ ...base, mensajeAdicional: "a".repeat(MAX_MENSAJE_ADICIONAL + 1) }).validateSync().errors.mensajeAdicional);
+  test("el mensaje adicional admite 800 caracteres y rechaza 801", async () => {
+    await assert.doesNotReject(new Solicitud({ ...base, mensajeAdicional: "a".repeat(MAX_MENSAJE_ADICIONAL) }).validate());
+    await assert.rejects(new Solicitud({ ...base, mensajeAdicional: "a".repeat(MAX_MENSAJE_ADICIONAL + 1) }).validate(),
+      (error) => Boolean(error.errors.mensajeAdicional));
   });
 
-  test("la fecha de evaluación guarda un instante y una fecha inválida no es válida", () => {
+  test("la fecha de evaluación guarda un instante y una fecha inválida no es válida", async () => {
     const solicitud = new Solicitud({ ...base, fechaEvaluacion: "2026-11-05T13:30:00.000Z" });
     assert.equal(solicitud.fechaEvaluacion.toISOString(), "2026-11-05T13:30:00.000Z");
-    assert.ok(new Solicitud({ ...base, fechaEvaluacion: "no-es-fecha" }).validateSync().errors.fechaEvaluacion);
+    await assert.rejects(new Solicitud({ ...base, fechaEvaluacion: "no-es-fecha" }).validate(), (error) => Boolean(error.errors.fechaEvaluacion));
   });
 });
 

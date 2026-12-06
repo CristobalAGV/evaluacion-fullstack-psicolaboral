@@ -3,11 +3,11 @@
 // Ejecutar con: npm test (desde backend/).
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { usarRegistro } from "../src/utils/registro.js";
 import { generarBorradorInforme, esperasDeReintento, nivelDeRazonamiento, ErrorIa } from "../src/services/servicioIa.js";
 
 const MENSAJE_ALTA_DEMANDA = /alta demanda/;
 const fetchOriginal = globalThis.fetch;
-const warnOriginal = console.warn;
 let llamadas;
 let avisos;
 
@@ -38,7 +38,7 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
   beforeEach(() => {
     llamadas = [];
     avisos = [];
-    console.warn = (mensaje) => avisos.push(String(mensaje));
+    usarRegistro({ warn: (mensaje) => avisos.push(String(mensaje)) });
     process.env.GEMINI_API_KEY = "clave-de-prueba";
     process.env.IA_PROVEEDOR = "gemini";
     process.env.GEMINI_MODEL = "modelo-principal";
@@ -49,7 +49,7 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
 
   afterEach(() => {
     globalThis.fetch = fetchOriginal;
-    console.warn = warnOriginal;
+    usarRegistro(null);
   });
 
   test("503 y luego éxito: reintenta y responde con el modelo principal", async () => {
@@ -311,8 +311,7 @@ describe("servicioIa: reintentos ante 503 y modelo de respaldo", () => {
   test("cancelación durante backoff limpia la espera y detiene reintentos", async () => {
     process.env.GEMINI_ESPERAS_REINTENTO_MS = "5000";
     const controller = new AbortController();
-    const aviso = console.warn;
-    console.warn = (mensaje) => { aviso(mensaje); if (mensaje.includes("reintento")) controller.abort(); };
+    usarRegistro({ warn: (mensaje) => { avisos.push(String(mensaje)); if (mensaje.includes("reintento")) controller.abort(); } });
     simularGemini(503);
     await assert.rejects(generar({ signal: controller.signal }), (e) => e.estado === 499);
     assert.equal(llamadas.length, 1);
@@ -389,7 +388,7 @@ describe("servicioIa: nivel de razonamiento (thinkingConfig)", () => {
   beforeEach(() => {
     llamadas = [];
     avisos = [];
-    console.warn = (mensaje) => avisos.push(String(mensaje));
+    usarRegistro({ warn: (mensaje) => avisos.push(String(mensaje)) });
     process.env.GEMINI_API_KEY = "clave-de-prueba";
     process.env.IA_PROVEEDOR = "gemini";
     process.env.GEMINI_MODEL = "modelo-principal";
@@ -400,7 +399,7 @@ describe("servicioIa: nivel de razonamiento (thinkingConfig)", () => {
 
   afterEach(() => {
     globalThis.fetch = fetchOriginal;
-    console.warn = warnOriginal;
+    usarRegistro(null);
     delete process.env.GEMINI_NIVEL_RAZONAMIENTO;
   });
 

@@ -1,5 +1,6 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { usarRegistro } from "../src/utils/registro.js";
 import { generarBorradorInforme, generarEvaluacionCandidato, sugerirPreguntasEntrevista, ErrorIa } from "../src/services/servicioIa.js";
 import { generarContenidoIa } from "../src/services/proveedores/index.js";
 import { esquemaEstricto, esperasGroq, maxTokensGroq, URL_GROQ, MODELO_GROQ, LIMITE_INTENTO_GROQ_MS } from "../src/services/proveedores/groq.js";
@@ -31,10 +32,11 @@ beforeEach((t) => {
   Object.assign(process.env, { IA_PROVEEDOR: "groq", GROQ_API_KEY: "doble-local-sin-credencial", GROQ_ESPERAS_REINTENTO_MS: "0,0",
     GEMINI_API_KEY: "doble-gemini-no-utilizar" });
   llamadas = []; registros = [];
-  t.mock.method(console, "info", (dato) => registros.push(String(dato)));
+  usarRegistro({ info: (dato) => registros.push(String(dato)) });
   simular(); // Falla antes de cualquier red si una prueba olvida su respuesta falsa.
 });
 afterEach(() => {
+  usarRegistro(null);
   globalThis.fetch = fetchOriginal;
   for (const [k, v] of Object.entries(entorno)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });
