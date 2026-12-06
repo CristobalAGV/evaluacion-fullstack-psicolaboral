@@ -13,8 +13,9 @@ export default defineConfig({
     // describe/it/expect/vi como globales, igual que en las pruebas de siempre (sin importarlos).
     globals: true,
     include: ['src/pruebas/**/*.spec.jsx'],
-    // Variables que Vite inyecta en la app; en las pruebas se fijan a valores conocidos.
-    env: { VITE_API_URL: 'http://localhost:4000/api' },
+    // Variables que Vite inyecta en la app; en las pruebas se fijan a valores conocidos para que
+    // un .env local no cambie el resultado. Las pruebas que necesitan la IA activa usan vi.stubEnv.
+    env: { VITE_API_URL: 'http://localhost:4000/api', VITE_IA_HABILITADA: 'false' },
     // Cada prueba empieza con los spies originales restaurados.
     restoreMocks: true,
     // Orden aleatorio para detectar pruebas que dependen unas de otras.

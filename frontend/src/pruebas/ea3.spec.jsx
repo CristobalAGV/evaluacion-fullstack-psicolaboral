@@ -35,7 +35,7 @@ function gestion(ruta = "/gestion/ofertas") {
 }
 
 it("busca y filtra por HTTP, muestra el detalle y postula con un CV vinculado a la oferta", async () => {
-  const usuario = userEvent.setup();
+  const usuario = userEvent.setup({ delay: null });
   const get = vi.spyOn(api, "get").mockImplementation(async (url) => ({
     data: url.endsWith("/familias") ? [familia] : url.endsWith("/publicas") ? [oferta] : oferta,
   }));
@@ -142,7 +142,7 @@ it("muestra resultados vacíos y una oferta retirada", async () => {
 });
 
 it("crea y edita ofertas; publica, despublica y archiva desde la gestión", async () => {
-  const usuario = userEvent.setup();
+  const usuario = userEvent.setup({ delay: null });
   let registro = null;
   const get = vi.spyOn(api, "get").mockImplementation(async (ruta) => ({
     data: ruta === "/familias" ? [familia] : ruta === "/ofertas" ? (registro ? [registro] : []) : registro,
