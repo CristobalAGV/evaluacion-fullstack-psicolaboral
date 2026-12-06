@@ -50,7 +50,9 @@ export default function Navbar() {
           </ul>
           <div className="ms-md-auto d-flex flex-column flex-md-row align-items-md-center gap-2 py-2 py-md-0">
             <span className="navbar-text">
-              {usuario.nombre} <span className="text-body-tertiary">{nombresRol[usuario.rol] ?? usuario.rol}</span>
+              <span>{usuario.nombre}</span>
+              <span className="text-secondary"> · </span>
+              <span className="text-secondary">{nombresRol[usuario.rol] ?? usuario.rol}</span>
             </span>
             <button type="button" onClick={handleLogout} className="btn btn-dark btn-sm">
               Cerrar sesión

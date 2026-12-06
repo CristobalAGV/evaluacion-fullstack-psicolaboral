@@ -95,19 +95,21 @@ describe("Panel (Kanban)", () => {
       { ...SOLICITUDES[1], preseleccion: { estadoPreseleccion: "cumple", porcentajeCoincidencia: 90 } },
       { ...SOLICITUDES[2], estado: "Pendiente", preseleccion: { estadoPreseleccion: "revision", porcentajeCoincidencia: 60 } },
     ]);
-    expect(await screen.findByText("Cumple requisitos mínimos")).toBeTruthy();
-    expect(screen.getByText("Requiere revisión")).toBeTruthy();
-    expect(screen.getByText("No cumple requisitos mínimos")).toBeTruthy();
-    expect(screen.getByText("90% coincidencia")).toBeTruthy();
+    // Preselección y coincidencia van en una sola insignia suave por tarjeta.
+    const cumple = await screen.findByText("Cumple · 90 %");
+    expect(cumple.classList.contains("badge")).toBe(true);
+    expect(cumple.classList.contains("estado-finalizada")).toBe(true);
+    expect(screen.getByText("Requiere revisión · 60 %").classList.contains("estado-revision")).toBe(true);
+    expect(screen.getByText("No cumple · 25 %").classList.contains("estado-rechazada")).toBe(true);
     await usuario.click(screen.getByLabelText("Ordenar por coincidencia"));
     const nombres = /^(Sin Evaluador|Con Evaluador|En Curso)$/;
     expect(screen.getAllByRole("link", { name: nombres }).map((enlace) => enlace.textContent.trim()))
       .toEqual(["Con Evaluador", "En Curso", "Sin Evaluador"]);
     await usuario.selectOptions(screen.getByLabelText("Nivel de coincidencia"), "baja");
-    expect(screen.queryByText("Cumple requisitos mínimos")).toBeNull();
+    expect(screen.queryByText("Cumple · 90 %")).toBeNull();
     await usuario.selectOptions(screen.getByLabelText("Estado de preselección"), "no_cumple");
-    expect(screen.getByText("No cumple requisitos mínimos")).toBeTruthy();
-    expect(screen.queryByText("Requiere revisión")).toBeNull();
+    expect(screen.getByText("No cumple · 25 %")).toBeTruthy();
+    expect(screen.queryByText("Requiere revisión · 60 %")).toBeNull();
   });
 
   // El título y el contador ahora son elementos separados.

@@ -1,7 +1,9 @@
 import { hayFiltrosActivos } from "../utils/filtrosPanel";
+import { estadosPreseleccion } from "../config/preseleccion";
 
 // Barra de búsqueda y filtros del Panel. Es controlada: el estado vive en el Panel.
-export default function FiltrosPanel({ filtros, areas, responsables, onCambiar, onLimpiar }) {
+// preseleccion / onCambiarPreseleccion: segunda fila (estado de preselección, nivel y orden por coincidencia).
+export default function FiltrosPanel({ filtros, areas, responsables, onCambiar, onLimpiar, preseleccion, onCambiarPreseleccion }) {
   return (
     <div className="card shadow-sm mb-3">
       <div className="card-body p-3">
@@ -85,6 +87,56 @@ export default function FiltrosPanel({ filtros, areas, responsables, onCambiar, 
             </div>
           )}
         </div>
+        {preseleccion && (
+          <div className="row g-2 align-items-end mt-0">
+            <div className="col-12 col-md-6 col-lg-3">
+              <label htmlFor="filtro-preseleccion" className="form-label small mb-1">
+                Estado de preselección
+              </label>
+              <select
+                id="filtro-preseleccion"
+                value={preseleccion.estado}
+                onChange={(e) => onCambiarPreseleccion("estado", e.target.value)}
+                className="form-select"
+              >
+                <option value="">Todos</option>
+                {Object.entries(estadosPreseleccion).map(([valor, estado]) => (
+                  <option key={valor} value={valor}>{estado.nombre}</option>
+                ))}
+                <option value="sin_preseleccion">Sin preselección</option>
+              </select>
+            </div>
+            <div className="col-12 col-md-6 col-lg-3">
+              <label htmlFor="filtro-coincidencia" className="form-label small mb-1">
+                Nivel de coincidencia
+              </label>
+              <select
+                id="filtro-coincidencia"
+                value={preseleccion.nivel}
+                onChange={(e) => onCambiarPreseleccion("nivel", e.target.value)}
+                className="form-select"
+              >
+                <option value="">Todos</option>
+                <option value="alta">80–100 %</option>
+                <option value="baja">0–79 %</option>
+              </select>
+            </div>
+            <div className="col-12 col-md-6 col-lg-auto">
+              <div className="form-check mb-2">
+                <input
+                  id="filtro-ordenar"
+                  type="checkbox"
+                  checked={preseleccion.ordenar}
+                  onChange={(e) => onCambiarPreseleccion("ordenar", e.target.checked)}
+                  className="form-check-input"
+                />
+                <label htmlFor="filtro-ordenar" className="form-check-label small">
+                  Ordenar por coincidencia
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

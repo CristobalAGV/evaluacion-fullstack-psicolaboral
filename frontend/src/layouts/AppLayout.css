@@ -75,7 +75,6 @@ progress::-webkit-progress-value {background:var(--aq-marino);border-radius:8px}
 .apply-panel {grid-column:2;background:var(--foam);padding:1.5rem;border-radius:14px;position:sticky;top:1rem}
 .offer-copy section {margin-bottom:1.2rem}
 .managed-offer .card-body {padding-block:1.25rem}
-.advanced-filters {background:var(--aq-neutro-fondo);padding:1rem;border-radius:14px}
 .kanban-board {--bs-gutter-x:.85rem}
 .kanban-board .card-body {overflow-wrap:anywhere}
 .case-heading {background:var(--aq-marino);color:#fff;padding:1.4rem;border-radius:16px}

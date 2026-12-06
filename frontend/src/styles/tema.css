@@ -680,6 +680,21 @@ legend {
   color: #8a1b12 !important;
 }
 
+/* Preselección "Requiere revisión": ámbar suave (6,6:1). */
+.estado-revision,
+.badge.estado-revision {
+  background-color: #fbf1dc !important;
+  color: #7a4a00 !important;
+}
+
+/* Insignia neutra con borde gris (p. ej. "Postulación pública" en la cabecera del detalle). */
+.insignia-neutra,
+.badge.insignia-neutra {
+  background-color: var(--aq-superficie) !important;
+  color: var(--aq-pendiente) !important;
+  border: 1px solid var(--aq-borde-control);
+}
+
 .punto-estado {
   display: inline-block;
   width: 0.55rem;
@@ -949,6 +964,21 @@ legend {
 /* ---------- Expediente y archivos ---------- */
 .boton-password {
   min-width: 6.25rem;
+}
+
+/* Identificadores y rutas: sin el rosado de Bootstrap, en el texto secundario del tema. */
+code {
+  color: var(--aq-texto-secundario);
+}
+
+.datos-tecnicos summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--aq-texto-secundario);
+}
+
+.datos-tecnicos summary:hover {
+  color: var(--aq-texto);
 }
 
 .datos-expediente > div {

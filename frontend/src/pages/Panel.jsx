@@ -13,9 +13,9 @@ import EtiquetaPostulacionPublica, {
 } from "../components/EtiquetaPostulacionPublica";
 import FiltrosPanel from "../components/FiltrosPanel";
 import NavegacionContextual from "../components/NavegacionContextual";
-import { estadosPreseleccion, filtrarPorPreseleccion } from "../config/preseleccion";
+import { filtrarPorPreseleccion } from "../config/preseleccion";
 import InsigniaResultado from "../components/InsigniaResultado";
-import { claseEstado } from "../config/estadosSolicitud";
+import InsigniaPreseleccion from "../components/InsigniaPreseleccion";
 import Modal from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
 import { formatearFechaHora } from "../utils/fechas";
@@ -227,27 +227,13 @@ export default function Panel() {
           setNivelCoincidencia("");
           setOrdenCoincidencia(false);
         }}
+        preseleccion={{ estado: estadoPreseleccion, nivel: nivelCoincidencia, ordenar: ordenCoincidencia }}
+        onCambiarPreseleccion={(campo, valor) => {
+          if (campo === "estado") setEstadoPreseleccion(valor);
+          else if (campo === "nivel") setNivelCoincidencia(valor);
+          else setOrdenCoincidencia(valor);
+        }}
       />
-
-      <div className="advanced-filters d-flex flex-wrap gap-3 mb-3 align-items-end">
-        <label className="form-label mb-0">Estado de preselección
-          <select className="form-select" value={estadoPreseleccion} onChange={(e) => setEstadoPreseleccion(e.target.value)}>
-            <option value="">Todos</option>
-            {Object.entries(estadosPreseleccion).map(([valor, estado]) => <option key={valor} value={valor}>{estado.nombre}</option>)}
-            <option value="sin_preseleccion">Sin preselección</option>
-          </select>
-        </label>
-        <label className="form-label mb-0">Nivel de coincidencia
-          <select className="form-select" value={nivelCoincidencia} onChange={(e) => setNivelCoincidencia(e.target.value)}>
-            <option value="">Todos</option><option value="alta">80–100 %</option><option value="baja">0–79 %</option>
-          </select>
-        </label>
-        <label className="form-check mb-2">
-          <input className="form-check-input" type="checkbox" checked={ordenCoincidencia}
-            onChange={(e) => setOrdenCoincidencia(e.target.checked)} /> Ordenar por coincidencia
-        </label>
-      </div>
-
       </div>
       <p className="small text-secondary mb-3">
         Mostrando {visibles.length} de{" "}
@@ -297,27 +283,19 @@ export default function Panel() {
                         className="card kanban-tarjeta shadow-sm"
                       >
                         <div className="card-body p-3 d-flex flex-column gap-2">
+                          {/* Origen como texto neutro; como mucho dos insignias suaves: preselección y resultado.
+                              El estado no se repite: ya lo indica la columna. */}
                           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                             {esPostulacionPublica(s) ? (
-                              <EtiquetaPostulacionPublica />
+                              <EtiquetaPostulacionPublica variante="texto" />
                             ) : (
-                              <span className="badge estado-neutro">
+                              <span className="small text-secondary">
                                 Registro interno
                               </span>
                             )}
-                            {s.preseleccion && estadosPreseleccion[s.preseleccion.estadoPreseleccion] && (
-                              <div className="d-flex flex-wrap gap-2 align-items-center mt-1">
-                                <span className={`badge text-bg-${estadosPreseleccion[s.preseleccion.estadoPreseleccion].color}`}>
-                                  {estadosPreseleccion[s.preseleccion.estadoPreseleccion].etiqueta}
-                                </span>
-                                <span className="small text-secondary">{s.preseleccion.porcentajeCoincidencia}% coincidencia</span>
-                              </div>
-                            )}
 
                             <span className="d-flex flex-wrap gap-1">
-                              <span className={`badge ${claseEstado(s.estado)}`}>
-                                {s.estado}
-                              </span>
+                              <InsigniaPreseleccion preseleccion={s.preseleccion} />
 
                               {s.estado === "Finalizada" && (
                                 <InsigniaResultado

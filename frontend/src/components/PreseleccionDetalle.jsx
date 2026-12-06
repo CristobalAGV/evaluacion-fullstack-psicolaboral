@@ -64,7 +64,7 @@ export default function PreseleccionDetalle({ id, resultado, permiteRecalcular, 
         {estado ? (
           <>
             <p className="d-flex gap-2 align-items-center">
-              <span className={`badge text-bg-${estado.color}`}>{estado.nombre}</span>
+              <span className={`badge ${estado.clase}`}>{estado.nombre}</span>
               <strong>{resultado.porcentajeCoincidencia}% coincidencia</strong>
             </p>
             <progress className="match-level" max="100" value={resultado.porcentajeCoincidencia} aria-label="Coincidencia con requisitos" />

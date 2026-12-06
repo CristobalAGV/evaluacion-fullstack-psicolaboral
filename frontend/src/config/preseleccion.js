@@ -1,7 +1,9 @@
+// Estados de preselección. clase: variante suave del tema (styles/tema.css); insignia: texto corto
+// que se muestra junto al porcentaje de coincidencia ("Cumple · 90 %").
 export const estadosPreseleccion = {
-  cumple: { nombre: "Cumple", etiqueta: "Cumple requisitos mínimos", color: "success" },
-  revision: { nombre: "Revisión", etiqueta: "Requiere revisión", color: "warning" },
-  no_cumple: { nombre: "No cumple", etiqueta: "No cumple requisitos mínimos", color: "danger" },
+  cumple: { nombre: "Cumple", etiqueta: "Cumple requisitos mínimos", insignia: "Cumple", clase: "estado-finalizada" },
+  revision: { nombre: "Revisión", etiqueta: "Requiere revisión", insignia: "Requiere revisión", clase: "estado-revision" },
+  no_cumple: { nombre: "No cumple", etiqueta: "No cumple requisitos mínimos", insignia: "No cumple", clase: "estado-rechazada" },
 };
 
 export function requiereContinuidad(resultado) {

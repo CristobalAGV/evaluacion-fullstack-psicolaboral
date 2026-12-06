@@ -38,15 +38,24 @@ export default function ExpedientePostulante({ solicitudId, puedeGestionar, onCv
 
   const { candidato, carpeta, familia, oferta, documentos, estado } = expediente;
   const campos = {
-    "ID del candidato": candidato?._id,
-    "ID de la solicitud": expediente.solicitudId,
-    Contenedor: carpeta ? <code className="text-break">{carpeta}</code> : "No disponible",
     "Oferta asociada": oferta && (puedeGestionar
       ? <Link to={`/gestion/ofertas/${oferta._id}`}>{oferta.cargo}</Link>
       : oferta.cargo),
     "Familia de cargo": familia?.nombre,
     "Estado del expediente": estado,
   };
+  // Identificadores y ruta del contenedor: útiles para soporte, no para la lectura diaria.
+  const datosTecnicos = {
+    "ID del candidato": candidato?._id,
+    "ID de la solicitud": expediente.solicitudId,
+    Contenedor: carpeta ? <code className="text-break">{carpeta}</code> : "No disponible",
+  };
+  const listaDatos = (datos) => Object.entries(datos).filter(([, valor]) => valor).map(([etiqueta, valor]) => (
+    <div key={etiqueta} className="mb-2">
+      <dt className="text-body-secondary dato-etiqueta">{etiqueta}</dt>
+      <dd className="text-break mb-0">{valor}</dd>
+    </div>
+  ));
 
   return (
     <>
@@ -55,13 +64,14 @@ export default function ExpedientePostulante({ solicitudId, puedeGestionar, onCv
       </p>
       {candidato?.nombre && <p className="fw-semibold mb-0">{candidato.nombre}</p>}
       <dl className="small mb-0 datos-expediente">
-        {Object.entries(campos).filter(([, valor]) => valor).map(([etiqueta, valor]) => (
-          <div key={etiqueta} className="mb-2">
-            <dt className="text-body-secondary dato-etiqueta">{etiqueta}</dt>
-            <dd className="text-break mb-0">{valor}</dd>
-          </div>
-        ))}
+        {listaDatos(campos)}
       </dl>
+      <details className="datos-tecnicos small">
+        <summary>Datos técnicos</summary>
+        <dl className="mb-0 mt-2 datos-expediente">
+          {listaDatos(datosTecnicos)}
+        </dl>
+      </details>
       <ArchivoDescargable etiqueta="CV" archivo={documentos?.cv} textoNoDisponible="No disponible"
         acciones={puedeGestionar && documentos?.cv &&
           <ReemplazarCv solicitudId={solicitudId} alReemplazar={alReemplazarCv} />} />
