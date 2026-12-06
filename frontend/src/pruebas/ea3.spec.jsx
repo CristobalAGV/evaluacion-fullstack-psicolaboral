@@ -127,18 +127,49 @@ it("precarga una oferta ficticia en el formulario y la guarda mediante la API", 
   }));
 });
 
-it("muestra resultados vacíos y una oferta retirada", async () => {
+it("sin ofertas muestra un estado vacío claro (sin aviso de error) y una oferta retirada avisa que ya no está", async () => {
   vi.spyOn(api, "get").mockImplementation(async (ruta) => {
-    if (ruta.endsWith("/familias")) throw new Error("no disponible");
+    if (ruta.endsWith("/familias")) return { data: [familia] };
     if (ruta.endsWith("/publicas")) return { data: [] };
     throw { response: { status: 404 } };
   });
   const portada = portal();
-  expect(await screen.findByText(/no hay ofertas/i)).toBeTruthy();
-  expect(await screen.findByRole("alert")).toBeTruthy();
+  const vacio = await screen.findByText("Por ahora no hay ofertas publicadas.");
+  expect(vacio.closest("[role='status']")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText("Cargando ofertas…")).toBeNull();
   portada.unmount();
   portal("/ofertas/no-disponible");
   expect((await screen.findByRole("alert")).textContent).toMatch(/ya no está disponible/);
+});
+
+it("si falla la carga muestra un único aviso con Reintentar, que vuelve a pedir familias y ofertas", async () => {
+  const usuario = userEvent.setup({ delay: null });
+  let caido = true;
+  const get = vi.spyOn(api, "get").mockImplementation(async (ruta) => {
+    if (caido) throw new Error("Network Error");
+    return { data: ruta.endsWith("/familias") ? [familia] : [oferta] };
+  });
+  portal();
+  const aviso = await screen.findByRole("alert");
+  expect(aviso.classList.contains("alert-danger")).toBe(true);
+  expect(aviso.textContent).toContain("No pudimos cargar las ofertas. Revisa tu conexión e inténtalo de nuevo.");
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.queryByText("Cargando ofertas…")).toBeNull();
+  expect(screen.queryByText(/no hay ofertas/i)).toBeNull();
+  const rutas = () => get.mock.calls.map(([ruta]) => ruta);
+  expect(rutas().some((ruta) => ruta.endsWith("/familias"))).toBe(true);
+  expect(rutas().some((ruta) => ruta.endsWith("/publicas"))).toBe(true);
+
+  caido = false;
+  const llamadasAntes = get.mock.calls.length;
+  await usuario.click(within(aviso).getByRole("button", { name: "Reintentar" }));
+  await screen.findByRole("link", { name: `Ver oferta: ${oferta.cargo}` });
+  expect(screen.queryByRole("alert")).toBeNull();
+  const nuevas = rutas().slice(llamadasAntes);
+  expect(nuevas.some((ruta) => ruta.endsWith("/familias"))).toBe(true);
+  expect(nuevas.some((ruta) => ruta.endsWith("/publicas"))).toBe(true);
+  expect(screen.getByLabelText("Familia de cargo").querySelectorAll("option")).toHaveLength(2);
 });
 
 it("crea y edita ofertas; publica, despublica y archiva desde la gestión", async () => {

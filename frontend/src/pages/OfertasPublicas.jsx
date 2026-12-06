@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { listarOfertas, obtenerOferta } from "../services/ofertaService";
 import { listarFamiliasPublicas } from "../services/postulacionService";
@@ -30,24 +30,34 @@ export function OfertasPublicas() {
   const [filtros, setFiltros] = useState({});
   const [catalogo, setCatalogo] = useState([]);
   const [familias, setFamilias] = useState([]);
-  const [errorFamilias, setErrorFamilias] = useState(false);
   const [estado, setEstado] = useState({});
-
-  useEffect(() => {
-    listarFamiliasPublicas().then(setFamilias).catch(() => setErrorFamilias(true));
-  }, []);
+  const [intento, setIntento] = useState(0);
+  // Las familias se piden junto con las ofertas en la carga inicial y al reintentar; al
+  // filtrar basta con volver a pedir las ofertas. Un fallo de cualquiera de las dos
+  // peticiones se informa con un único aviso.
+  const familiasListas = useRef(false);
 
   useEffect(() => {
     let vigente = true;
-    listarOfertas({ publicas: true, ...filtros })
-      .then((ofertas) => {
+    const pedirFamilias = familiasListas.current ? Promise.resolve(null) : listarFamiliasPublicas();
+    Promise.all([pedirFamilias, listarOfertas({ publicas: true, ...filtros })])
+      .then(([familiasCargadas, ofertas]) => {
         if (!vigente) return;
+        if (familiasCargadas) { familiasListas.current = true; setFamilias(familiasCargadas); }
         setEstado({ ofertas });
         if (Object.values(filtros).every((valor) => !valor)) setCatalogo(ofertas);
       })
       .catch(() => { if (vigente) setEstado({ error: true }); });
     return () => { vigente = false; };
-  }, [filtros]);
+  }, [filtros, intento]);
+
+  function reintentar() {
+    familiasListas.current = false;
+    setEstado({});
+    setIntento((actual) => actual + 1);
+  }
+
+  const hayFiltros = Object.values(filtros).some(Boolean);
 
   const opciones = (campo) => opcionesTexto([...new Set(catalogo.map((oferta) => oferta[campo]).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "es")));
@@ -80,12 +90,21 @@ export function OfertasPublicas() {
           </div>
         </div>
       </form>
-      {errorFamilias && <p role="alert">No se pudo cargar el filtro por familia.</p>}
-      {estado.error && <p role="alert">No pudimos cargar las ofertas. Intenta nuevamente.</p>}
+      {estado.error && (
+        <div className="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+          <span>No pudimos cargar las ofertas. Revisa tu conexión e inténtalo de nuevo.</span>
+          <button type="button" className="btn btn-outline-danger btn-sm" onClick={reintentar}>Reintentar</button>
+        </div>
+      )}
       {!estado.error && !estado.ofertas && <p role="status">Cargando ofertas…</p>}
-      {estado.ofertas?.length === 0 && <p>No hay ofertas que coincidan con la búsqueda.</p>}
+      {estado.ofertas?.length === 0 && (
+        <div className="estado-vacio mb-4" role="status">
+          <p className="fw-semibold mb-1">{hayFiltros ? "No hay ofertas que coincidan con la búsqueda." : "Por ahora no hay ofertas publicadas."}</p>
+          <p className="small mb-0">{hayFiltros ? "Prueba con otros filtros o límpialos para ver todas las vacantes." : "Vuelve a revisar este portal más adelante."}</p>
+        </div>
+      )}
       <div className="d-flex align-items-baseline justify-content-between gap-2">
-        <h2 className="section-title">{Object.values(filtros).some(Boolean) ? "Resultados de la búsqueda" : "Vacantes disponibles"}</h2>
+        <h2 className="section-title">{hayFiltros ? "Resultados de la búsqueda" : "Vacantes disponibles"}</h2>
         {estado.ofertas && <span role="status" className="text-secondary">{estado.ofertas.length} {estado.ofertas.length === 1 ? "oferta" : "ofertas"}</span>}
       </div>
       <div className="row g-3">

@@ -4,7 +4,6 @@ import { useAuth } from "../context/AuthContext";
 import CampoPassword from "../components/CampoPassword";
 import NavegacionContextual from "../components/NavegacionContextual";
 import FormularioProtegido from "../components/FormularioProtegido";
-import Marca from "../components/Marca";
 
 export default function Registro() {
   const [nombre, setNombre] = useState("");
@@ -39,7 +38,6 @@ export default function Registro() {
       <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Crear usuario" }]}
         regreso={{ texto: "Volver al dashboard", a: "/" }} />
       <div className="admin-form">
-        <div className="logo-tarjeta"><Marca /></div>
         <div className="card shadow-sm">
           <div className="card-body p-4">
             <p className="kicker">Administración de accesos</p>

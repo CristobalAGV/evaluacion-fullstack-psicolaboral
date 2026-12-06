@@ -792,17 +792,6 @@ legend {
   letter-spacing: 0.02em;
 }
 
-/* Logo sobre la tarjeta (Login, Registro, Postular). */
-.logo-tarjeta {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 1.25rem;
-}
-
-.logo-tarjeta .marca-logo {
-  height: 44px;
-}
-
 /* Etiqueta "Prototipo académico". */
 .chip-prototipo {
   display: inline-flex;
