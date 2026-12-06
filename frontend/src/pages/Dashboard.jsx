@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { obtenerDashboard } from "../services/dashboardService";
 
+// Indicadores: tarjetas blancas iguales, con la cifra en marino; el estado no se codifica por color.
 const TARJETAS = [
-  { clave: "totalCandidatos", titulo: "Total candidatos", borde: "border-dark" },
-  { clave: "solicitudesPendientes", titulo: "Solicitudes pendientes", borde: "border-warning" },
-  { clave: "solicitudesEnProceso", titulo: "Solicitudes en proceso", borde: "border-primary" },
-  { clave: "solicitudesFinalizadas", titulo: "Solicitudes finalizadas", borde: "border-success" },
+  { clave: "totalCandidatos", titulo: "Total candidatos" },
+  { clave: "solicitudesPendientes", titulo: "Solicitudes pendientes" },
+  { clave: "solicitudesEnProceso", titulo: "Solicitudes en proceso" },
+  { clave: "solicitudesFinalizadas", titulo: "Solicitudes finalizadas" },
 ];
 
 export default function Dashboard() {
@@ -50,10 +51,10 @@ export default function Dashboard() {
         <div className="row g-3 metric-grid">
           {TARJETAS.map((tarjeta) => (
             <div key={tarjeta.clave} className="col-12 col-md-6 col-xl-3">
-              <div className="card h-100 border-0 shadow-sm overflow-hidden">
-                <div className={`card-body border-top border-4 ${tarjeta.borde}`}>
+              <div className="card h-100 shadow-sm overflow-hidden">
+                <div className="card-body">
                   <p className="text-secondary mb-1">{tarjeta.titulo}</p>
-                  <p className="display-6 fw-bold mb-0">{datos[tarjeta.clave]}</p>
+                  <p className="display-6 fw-bold mb-0 texto-marino">{datos[tarjeta.clave]}</p>
                 </div>
               </div>
             </div>

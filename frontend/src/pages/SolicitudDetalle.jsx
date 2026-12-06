@@ -4,6 +4,7 @@ import { useParams, Link } from "react-router-dom";
 import { obtenerSolicitud, subirInformeEntrevista, actualizarEstadoSolicitud } from "../services/solicitudService";
 import { listarEvaluaciones, crearEvaluacion, actualizarEvaluacion } from "../services/evaluacionService";
 import InformePsicolaboral from "../components/InformePsicolaboral";
+import { claseEstado } from "../config/estadosSolicitud";
 import PreguntasEntrevista from "../components/PreguntasEntrevista";
 import SolicitudFormulario from "../components/SolicitudFormulario";
 import EtiquetaPostulacionPublica, { esPostulacionPublica } from "../components/EtiquetaPostulacionPublica";
@@ -22,11 +23,9 @@ import FormularioProtegido from "../components/FormularioProtegido";
 const ESTADOS_EVALUACION = ["Pendiente", "En proceso", "Finalizada"];
 const ESTADOS_CORREO = { simulada: "Simulado", pendiente: "Pendiente", enviada: "Enviado al proveedor", fallida: "Fallido" };
 const TIPOS_CORREO = { postulacion: "Confirmación de postulación", asignacion: "Asignación de evaluador" };
-// Mismos colores que las columnas del panel y el dashboard.
-const COLOR_ESTADO = { Pendiente: "warning", "En proceso": "primary", Finalizada: "success" };
-
+// Misma clase de estado que el panel (config/estadosSolicitud.js).
 function InsigniaEstado({ estado }) {
-  return <span className={`badge text-bg-${COLOR_ESTADO[estado] || "secondary"}`}>{estado}</span>;
+  return <span className={`badge ${claseEstado(estado)}`}>{estado}</span>;
 }
 
 function EvaluacionFormulario({ evaluacion, solicitudId, onGuardado, onCancelar }) {
@@ -356,7 +355,7 @@ export default function SolicitudDetalle() {
                 <dt className="small text-secondary fw-normal">Profesional responsable</dt>
                 <dd className="mb-0">
                   {solicitud.profesionalResponsable?.nombre || (
-                    <span className="badge text-bg-warning">Sin evaluador asignado</span>
+                    <span className="small text-secondary">Sin evaluador asignado</span>
                   )}{" "}
                   {puedeGestionarSolicitud && (
                     <button

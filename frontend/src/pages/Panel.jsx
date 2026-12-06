@@ -15,6 +15,7 @@ import FiltrosPanel from "../components/FiltrosPanel";
 import NavegacionContextual from "../components/NavegacionContextual";
 import { estadosPreseleccion, filtrarPorPreseleccion } from "../config/preseleccion";
 import InsigniaResultado from "../components/InsigniaResultado";
+import { claseEstado } from "../config/estadosSolicitud";
 import Modal from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
 import { formatearFechaHora } from "../utils/fechas";
@@ -43,42 +44,6 @@ const COLUMNAS = [
     etiquetaBoton: null,
   },
 ];
-
-function colorLineaEstado(estado) {
-  if (estado === "Pendiente") return "#d6a72c";
-  if (estado === "En proceso") return "#4f7fcf";
-  if (estado === "Finalizada") return "#4f9b74";
-
-  return "#adb5bd";
-}
-
-function estiloEstado(estado) {
-  if (estado === "Pendiente") {
-    return {
-      backgroundColor: "#f3df9a",
-      color: "#5f4700",
-    };
-  }
-
-  if (estado === "En proceso") {
-    return {
-      backgroundColor: "#d9e6fb",
-      color: "#234a8a",
-    };
-  }
-
-  if (estado === "Finalizada") {
-    return {
-      backgroundColor: "#d8eadf",
-      color: "#225c3f",
-    };
-  }
-
-  return {
-    backgroundColor: "#e9ecef",
-    color: "#495057",
-  };
-}
 
 export default function Panel() {
   const { usuario } = useAuth();
@@ -311,40 +276,14 @@ export default function Panel() {
               key={columna.estado}
               className="col-12 col-lg-4"
             >
-              <div
-                className="border rounded-3 h-100 overflow-hidden"
-                style={{
-                  backgroundColor: "#f0f2f5",
-                  borderColor: "#dde2e7",
-                }}
-              >
-                <div
-                  style={{
-                    height: "4px",
-                    backgroundColor:
-                      colorLineaEstado(
-                        columna.estado
-                      ),
-                  }}
-                />
-
-                <div
-                  className="p-3 border-bottom"
-                  style={{
-                    backgroundColor: "#ffffff",
-                  }}
-                >
+              <div className="kanban-columna border rounded-3 h-100">
+                <div className="kanban-columna-encabezado">
                   <div className="d-flex align-items-center justify-content-between gap-2">
                     <h2 className="h6 fw-semibold mb-0">
                       {columna.estado}
                     </h2>
 
-                    <span
-                      className="badge rounded-pill"
-                      style={estiloEstado(
-                        columna.estado
-                      )}
-                    >
+                    <span className="badge rounded-pill estado-neutro">
                       {enColumna.length}
                     </span>
                   </div>
@@ -355,20 +294,14 @@ export default function Panel() {
                     {enColumna.map((s) => (
                       <div
                         key={s._id}
-                        className="card border-0 shadow-sm"
+                        className="card kanban-tarjeta shadow-sm"
                       >
                         <div className="card-body p-3 d-flex flex-column gap-2">
                           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                             {esPostulacionPublica(s) ? (
                               <EtiquetaPostulacionPublica />
                             ) : (
-                              <span
-                                className="badge"
-                                style={{
-                                  backgroundColor: "#e2e6ea",
-                                  color: "#495057",
-                                }}
-                              >
+                              <span className="badge estado-neutro">
                                 Registro interno
                               </span>
                             )}
@@ -382,12 +315,7 @@ export default function Panel() {
                             )}
 
                             <span className="d-flex flex-wrap gap-1">
-                              <span
-                                className="badge"
-                                style={estiloEstado(
-                                  s.estado
-                                )}
-                              >
+                              <span className={`badge ${claseEstado(s.estado)}`}>
                                 {s.estado}
                               </span>
 
@@ -440,67 +368,23 @@ export default function Panel() {
                                 {s.profesionalResponsable.nombre}
                               </p>
                             ) : (
-                              <span
-                                className="badge align-self-start mt-1"
-                                style={{
-                                  backgroundColor: "#f3df9a",
-                                  color: "#5f4700",
-                                }}
-                              >
+                              <span className="small text-secondary mt-1">
                                 Sin evaluador asignado
                               </span>
                             )}
                           </div>
 
-                          <div className="d-flex flex-wrap gap-1 mt-2">
-                            <Link
-                              to={`/solicitudes/${s._id}`}
-                              className="btn btn-sm btn-dark"
-                            >
-                              Ver detalle
-                            </Link>
-
+                          {/* Una sola acción principal (la siguiente etapa) en marino; el resto, secundarias. */}
+                          <div className="d-flex flex-wrap align-items-center gap-1 mt-2">
                             {puedeGestionar && (
                               <>
-                                {s.profesionalResponsable && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setSolicitudEnEdicion(s)
-                                    }
-                                    className="btn btn-sm btn-outline-primary"
-                                  >
-                                    Editar
-                                  </button>
-                                )}
-
-                                {puedeEliminar && (
-                                  <button
-                                    type="button"
-                                    disabled={eliminandoId === s._id}
-                                    onClick={() =>
-                                      manejarEliminar(s)
-                                    }
-                                    className="btn btn-sm btn-outline-danger"
-                                  >
-                                    {eliminandoId === s._id
-                                      ? "Eliminando..."
-                                      : "Eliminar"}
-                                  </button>
-                                )}
-
                                 {!s.profesionalResponsable ? (
                                   <button
                                     type="button"
                                     onClick={() =>
                                       setSolicitudEnEdicion(s)
                                     }
-                                    className="btn btn-sm"
-                                    style={{
-                                      backgroundColor: "#f3df9a",
-                                      color: "#5f4700",
-                                      borderColor: "#dfc975",
-                                    }}
+                                    className="btn btn-sm btn-primary"
                                   >
                                     Asignar evaluador
                                   </button>
@@ -526,7 +410,41 @@ export default function Panel() {
                                     </button>
                                   )
                                 )}
+
+                                {s.profesionalResponsable && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSolicitudEnEdicion(s)
+                                    }
+                                    className="btn btn-sm btn-outline-secondary"
+                                  >
+                                    Editar
+                                  </button>
+                                )}
                               </>
+                            )}
+
+                            <Link
+                              to={`/solicitudes/${s._id}`}
+                              className="btn btn-sm btn-link"
+                            >
+                              Ver detalle
+                            </Link>
+
+                            {puedeGestionar && puedeEliminar && (
+                              <button
+                                type="button"
+                                disabled={eliminandoId === s._id}
+                                onClick={() =>
+                                  manejarEliminar(s)
+                                }
+                                className="btn btn-sm btn-link text-danger"
+                              >
+                                {eliminandoId === s._id
+                                  ? "Eliminando..."
+                                  : "Eliminar"}
+                              </button>
                             )}
                           </div>
                         </div>

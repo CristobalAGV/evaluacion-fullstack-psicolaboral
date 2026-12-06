@@ -1,7 +1,10 @@
+import logo from "../assets/aquachile-logo.png";
+
+// Marca: logo oficial de AquaChile (solo recortado en sus márgenes transparentes) y el
+// nombre del producto. El tamaño lo fija .marca-logo en styles/tema.css (altura fija, ancho auto).
 export default function Marca() {
-  return <span className="marca"><svg aria-hidden="true" viewBox="0 0 40 40">
-    <rect width="40" height="40" rx="12" fill="#105854"/>
-    <g fill="none" stroke="#bcf3d9" strokeWidth="2.5" strokeLinecap="round">
-      <path d="M7 24c9 0 9-14 18-14M9 29c11 0 11-15 23-15M20 29c5-1 6-8 13-9"/>
-    </g></svg><span>AquaChile <em>Talent</em><small>Evaluación Psicolaboral</small></span></span>;
+  return <span className="marca">
+    <img src={logo} alt="AquaChile" className="marca-logo" />
+    <small className="marca-producto">Evaluación Psicolaboral</small>
+  </span>;
 }

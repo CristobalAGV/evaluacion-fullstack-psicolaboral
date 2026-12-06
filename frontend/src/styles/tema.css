@@ -3,38 +3,53 @@
    Se carga después de Bootstrap 5 y redefine sus variables, así cada clase de
    Bootstrap que ya usa la aplicación (btn-primary, text-bg-*, alert-*, card…)
    hereda la identidad sin cambiar el marcado ni la lógica.
-   Paleta inspirada en los sitios públicos de AquaChile (azul marino, pizarra
-   y naranja). Es una interpretación original: no reutiliza recursos de marca.
+   Paleta: el marino es el color del logo (assets/aquachile-logo.png); el agua
+   solo se usa en líneas y foco, nunca en texto. Todos los pares texto/fondo
+   cumplen WCAG AA (ver contrastes en el informe del rediseño).
    ========================================================================== */
 
 :root {
-  /* --- Color: marca --- */
-  --aq-marino-950: #061a2e;
-  --aq-marino-900: #0a2540;
-  --aq-marino: #123556;
-  --aq-marino-700: #1b4a73;
-  --aq-oceano: #1f64a3;
-  --aq-oceano-claro: #5b94ff;
-  --aq-bruma: #e8f0f8;
-  --aq-espuma: #f4f7fb;
-  --aq-pizarra: #223344;
-  --aq-pizarra-600: #445563;
-  --aq-gris-400: #8a99a8;
-  --aq-gris-200: #d9e1ea;
-  --aq-gris-100: #eef2f6;
-  --aq-naranjo: #eb5a0a;
-  --aq-naranjo-oscuro: #c24a07;
-  --aq-naranjo-suave: #fdeee4;
+  /* --- Paleta AquaChile --- */
+  --aq-marino: #435362;            /* azul del logo · 7,92:1 sobre blanco */
+  --aq-marino-hover: #343f4b;      /* hover y estados activos · 10,7:1 */
+  --aq-agua: #1c9cc9;              /* solo líneas y acentos no textuales */
+  --aq-foco: #178ab3;              /* anillo de foco · 3,95:1 s/ blanco, 3,67:1 s/ fondo */
+  --aq-enlace: #0e6e99;            /* enlaces · 5,66:1 sobre blanco */
+  --aq-fondo: #f5f7f9;
+  --aq-superficie: #ffffff;
+  --aq-borde: #e1e6eb;
+  --aq-borde-control: #7a8896;     /* borde de inputs · 3,6:1 (WCAG 1.4.11) */
+  --aq-texto: #1f2933;
+  --aq-texto-secundario: #5b6773;  /* 5,78:1 sobre blanco */
+  --aq-error: #b42318;
+  --aq-neutro-fondo: #eef1f4;
 
-  /* --- Color: estados (mismos en panel, dashboard y detalle) --- */
-  --aq-pendiente: #b26a00;
-  --aq-pendiente-fondo: #fff3dc;
-  --aq-proceso: #1f64a3;
-  --aq-proceso-fondo: #e3eefa;
-  --aq-finalizada: #1d7a4f;
-  --aq-finalizada-fondo: #e0f2e9;
-  --aq-peligro: #b42318;
+  /* --- Estados de solicitud (misma lectura en panel, dashboard y detalle) --- */
+  --aq-pendiente: #4a5560;
+  --aq-pendiente-fondo: #eef1f4;
+  --aq-proceso: #0b5e80;
+  --aq-proceso-fondo: #e3f2f9;
+  --aq-finalizada: #2e6b52;
+  --aq-finalizada-fondo: #e6f2ec;
+  --aq-peligro: var(--aq-error);
   --aq-peligro-fondo: #fdecea;
+
+  /* --- Alias de la paleta anterior: el resto de este archivo los usa --- */
+  --aq-marino-950: #232c35;
+  --aq-marino-900: var(--aq-marino-hover);
+  --aq-marino-700: var(--aq-marino-hover);
+  --aq-oceano: var(--aq-enlace);
+  --aq-oceano-claro: var(--aq-agua);
+  --aq-bruma: var(--aq-proceso-fondo);
+  --aq-espuma: var(--aq-fondo);
+  --aq-pizarra: var(--aq-texto);
+  --aq-pizarra-600: var(--aq-texto-secundario);
+  --aq-gris-400: #8a99a8;
+  --aq-gris-200: var(--aq-borde);
+  --aq-gris-100: var(--aq-neutro-fondo);
+  --aq-naranjo: var(--aq-enlace);
+  --aq-naranjo-oscuro: var(--aq-enlace);
+  --aq-naranjo-suave: var(--aq-proceso-fondo);
 
   /* --- Tipografía, espacios, radios, sombras --- */
   --aq-fuente: "PT Sans", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -46,49 +61,57 @@
   --aq-radio-sm: 0.375rem;
   --aq-radio: 0.625rem;
   --aq-radio-lg: 1rem;
-  --aq-sombra-sm: 0 1px 2px rgba(10, 37, 64, 0.06), 0 1px 3px rgba(10, 37, 64, 0.08);
-  --aq-sombra: 0 4px 12px rgba(10, 37, 64, 0.08), 0 1px 3px rgba(10, 37, 64, 0.06);
-  --aq-sombra-lg: 0 16px 40px rgba(10, 37, 64, 0.14);
+  --aq-sombra-sm: 0 1px 2px rgba(31, 41, 51, 0.05), 0 1px 3px rgba(31, 41, 51, 0.07);
+  --aq-sombra: 0 4px 12px rgba(31, 41, 51, 0.08), 0 1px 3px rgba(31, 41, 51, 0.06);
+  --aq-sombra-lg: 0 16px 40px rgba(31, 41, 51, 0.14);
   --aq-transicion: 160ms ease;
   --aq-sidebar: 248px;
 
   /* --- Bootstrap: variables globales --- */
   --bs-font-sans-serif: var(--aq-fuente);
   --bs-body-font-family: var(--aq-fuente);
-  --bs-body-color: var(--aq-pizarra);
-  --bs-body-color-rgb: 34, 51, 68;
-  --bs-body-bg: #ffffff;
-  --bs-emphasis-color: var(--aq-marino-900);
-  --bs-secondary-color: rgba(34, 51, 68, 0.78);
-  --bs-tertiary-color: rgba(34, 51, 68, 0.6);
-  --bs-tertiary-bg: var(--aq-espuma);
-  --bs-tertiary-bg-rgb: 244, 247, 251;
-  --bs-secondary-bg: var(--aq-gris-100);
-  --bs-heading-color: var(--aq-marino-900);
-  --bs-border-color: var(--aq-gris-200);
+  --bs-body-color: var(--aq-texto);
+  --bs-body-color-rgb: 31, 41, 51;
+  --bs-body-bg: var(--aq-fondo);
+  --bs-body-bg-rgb: 245, 247, 249;
+  --bs-emphasis-color: var(--aq-texto);
+  --bs-emphasis-color-rgb: 31, 41, 51;
+  --bs-secondary-color: var(--aq-texto-secundario);
+  --bs-secondary-color-rgb: 91, 103, 115;
+  --bs-tertiary-color: var(--aq-texto-secundario);
+  --bs-tertiary-color-rgb: 91, 103, 115;
+  --bs-tertiary-bg: var(--aq-fondo);
+  --bs-tertiary-bg-rgb: 245, 247, 249;
+  --bs-secondary-bg: var(--aq-neutro-fondo);
+  --bs-secondary-bg-rgb: 238, 241, 244;
+  --bs-heading-color: var(--aq-texto);
+  --bs-border-color: var(--aq-borde);
+  --bs-border-color-translucent: var(--aq-borde);
   --bs-border-radius: var(--aq-radio-sm);
   --bs-border-radius-lg: var(--aq-radio);
   --bs-border-radius-xl: var(--aq-radio-lg);
-  --bs-link-color: var(--aq-oceano);
-  --bs-link-color-rgb: 31, 100, 163;
+  --bs-link-color: var(--aq-enlace);
+  --bs-link-color-rgb: 14, 110, 153;
   --bs-link-hover-color: var(--aq-marino);
-  --bs-link-hover-color-rgb: 18, 53, 86;
-  --bs-focus-ring-color: rgba(31, 100, 163, 0.35);
+  --bs-link-hover-color-rgb: 67, 83, 98;
+  --bs-focus-ring-width: 0.25rem;
+  --bs-focus-ring-color: rgba(23, 138, 179, 0.5);
 
   --bs-primary: var(--aq-marino);
-  --bs-primary-rgb: 18, 53, 86;
-  --bs-primary-text-emphasis: var(--aq-marino-700);
-  --bs-primary-bg-subtle: var(--aq-bruma);
-  --bs-primary-border-subtle: #bcd1e6;
+  --bs-primary-rgb: 67, 83, 98;
+  --bs-primary-text-emphasis: var(--aq-marino-hover);
+  --bs-primary-bg-subtle: var(--aq-proceso-fondo);
+  --bs-primary-border-subtle: #bfe4f2;
 
-  --bs-secondary-rgb: 68, 85, 99;
-  --bs-secondary: var(--aq-pizarra-600);
+  --bs-secondary: var(--aq-texto-secundario);
+  --bs-secondary-rgb: 91, 103, 115;
+  --bs-secondary-text-emphasis: var(--aq-texto);
 
   --bs-success: var(--aq-finalizada);
-  --bs-success-rgb: 29, 122, 79;
-  --bs-success-text-emphasis: #145a3a;
+  --bs-success-rgb: 46, 107, 82;
+  --bs-success-text-emphasis: var(--aq-finalizada);
   --bs-success-bg-subtle: var(--aq-finalizada-fondo);
-  --bs-success-border-subtle: #b5dcc8;
+  --bs-success-border-subtle: #b9dcc9;
 
   --bs-warning: #f2a516;
   --bs-warning-rgb: 242, 165, 22;
@@ -96,20 +119,39 @@
   --bs-warning-bg-subtle: var(--aq-pendiente-fondo);
   --bs-warning-border-subtle: #f5d590;
 
-  --bs-danger: var(--aq-peligro);
+  --bs-danger: var(--aq-error);
   --bs-danger-rgb: 180, 35, 24;
   --bs-danger-text-emphasis: #8a1b12;
   --bs-danger-bg-subtle: var(--aq-peligro-fondo);
   --bs-danger-border-subtle: #f3c1bc;
 
-  --bs-info: var(--aq-oceano);
-  --bs-info-rgb: 31, 100, 163;
-  --bs-info-text-emphasis: var(--aq-marino-700);
+  --bs-info: var(--aq-enlace);
+  --bs-info-rgb: 14, 110, 153;
+  --bs-info-text-emphasis: var(--aq-proceso);
   --bs-info-bg-subtle: var(--aq-proceso-fondo);
-  --bs-info-border-subtle: #bcd1e6;
+  --bs-info-border-subtle: #bfe4f2;
 
-  --bs-dark: var(--aq-marino-900);
-  --bs-dark-rgb: 10, 37, 64;
+  --bs-dark: var(--aq-marino-hover);
+  --bs-dark-rgb: 52, 63, 75;
+}
+
+/* Superficies: con --bs-body-bg en gris, las tarjetas, listas, formularios y modales
+   deben declarar explícitamente el blanco de superficie. */
+.card { --bs-card-bg: var(--aq-superficie); }
+.list-group { --bs-list-group-bg: var(--aq-superficie); }
+.modal { --bs-modal-bg: var(--aq-superficie); }
+.form-control,
+.form-select {
+  background-color: var(--aq-superficie);
+}
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--aq-superficie);
+}
+.navbar.bg-white,
+.sidebar.bg-white,
+footer.bg-white {
+  background-color: var(--aq-superficie) !important;
 }
 
 /* ---------- Base ---------- */
@@ -141,12 +183,12 @@ a {
 }
 
 ::selection {
-  background: rgba(91, 148, 255, 0.3);
+  background: rgba(28, 156, 201, 0.3);
 }
 
-/* Foco visible y consistente para teclado (WCAG 2.4.7). */
+/* Foco visible y consistente para teclado (WCAG 2.4.7): anillo --aq-foco separado del elemento. */
 :focus-visible {
-  outline: 3px solid var(--aq-oceano-claro);
+  outline: 3px solid var(--aq-foco);
   outline-offset: 2px;
 }
 
@@ -155,7 +197,7 @@ a {
 .form-select:focus-visible,
 .form-check-input:focus-visible,
 .nav-link:focus-visible {
-  outline: 3px solid var(--aq-oceano-claro);
+  outline: 3px solid var(--aq-foco);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -215,26 +257,34 @@ a {
 }
 
 .btn-primary {
+  --bs-btn-color: #fff;
   --bs-btn-bg: var(--aq-marino);
   --bs-btn-border-color: var(--aq-marino);
-  --bs-btn-hover-bg: var(--aq-marino-700);
-  --bs-btn-hover-border-color: var(--aq-marino-700);
-  --bs-btn-active-bg: var(--aq-marino-900);
-  --bs-btn-active-border-color: var(--aq-marino-900);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--aq-marino-hover);
+  --bs-btn-hover-border-color: var(--aq-marino-hover);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--aq-marino-hover);
+  --bs-btn-active-border-color: var(--aq-marino-hover);
+  --bs-btn-disabled-color: #fff;
   --bs-btn-disabled-bg: var(--aq-marino);
   --bs-btn-disabled-border-color: var(--aq-marino);
-  box-shadow: 0 1px 2px rgba(10, 37, 64, 0.2);
+  --bs-btn-focus-shadow-rgb: 23, 138, 179;
+  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.16);
 }
 
 .btn-outline-primary {
   --bs-btn-color: var(--aq-marino);
-  --bs-btn-border-color: #9db6cf;
+  --bs-btn-border-color: var(--aq-marino);
+  --bs-btn-hover-color: #fff;
   --bs-btn-hover-bg: var(--aq-marino);
   --bs-btn-hover-border-color: var(--aq-marino);
-  --bs-btn-active-bg: var(--aq-marino-900);
-  --bs-btn-active-border-color: var(--aq-marino-900);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--aq-marino-hover);
+  --bs-btn-active-border-color: var(--aq-marino-hover);
   --bs-btn-disabled-color: var(--aq-marino);
-  --bs-btn-disabled-border-color: #9db6cf;
+  --bs-btn-disabled-border-color: var(--aq-marino);
+  --bs-btn-focus-shadow-rgb: 23, 138, 179;
 }
 
 .btn-dark {
@@ -252,17 +302,25 @@ a {
 }
 
 .btn-outline-secondary {
-  --bs-btn-color: var(--aq-pizarra);
-  --bs-btn-border-color: var(--aq-gris-200);
-  --bs-btn-bg: #fff;
-  --bs-btn-hover-color: var(--aq-marino-900);
-  --bs-btn-hover-bg: var(--aq-gris-100);
-  --bs-btn-hover-border-color: #c3cfdb;
-  --bs-btn-active-color: var(--aq-marino-900);
-  --bs-btn-active-bg: var(--aq-gris-200);
-  --bs-btn-active-border-color: #c3cfdb;
-  --bs-btn-disabled-color: var(--aq-pizarra-600);
-  --bs-btn-disabled-border-color: var(--aq-gris-200);
+  --bs-btn-color: var(--aq-texto);
+  --bs-btn-border-color: var(--aq-borde-control);
+  --bs-btn-bg: var(--aq-superficie);
+  --bs-btn-hover-color: var(--aq-texto);
+  --bs-btn-hover-bg: var(--aq-neutro-fondo);
+  --bs-btn-hover-border-color: var(--aq-texto-secundario);
+  --bs-btn-active-color: var(--aq-texto);
+  --bs-btn-active-bg: var(--aq-borde);
+  --bs-btn-active-border-color: var(--aq-texto-secundario);
+  --bs-btn-disabled-color: var(--aq-texto-secundario);
+  --bs-btn-disabled-border-color: var(--aq-borde);
+}
+
+/* Acción secundaria como texto (p. ej. Eliminar en el panel): sin fondo ni borde. */
+.btn-link.text-danger {
+  --bs-btn-color: var(--aq-error);
+  --bs-btn-hover-color: #8a1b12;
+  --bs-btn-active-color: #8a1b12;
+  --bs-btn-disabled-color: var(--aq-error);
 }
 
 .btn-success {
@@ -349,10 +407,10 @@ a {
 
 .form-control,
 .form-select {
-  border-color: #c9d4df;
+  border-color: var(--aq-borde-control);
   border-radius: var(--aq-radio-sm);
   min-height: 2.75rem;
-  color: var(--aq-pizarra);
+  color: var(--aq-texto);
   transition: border-color var(--aq-transicion), box-shadow var(--aq-transicion);
 }
 
@@ -361,18 +419,18 @@ textarea.form-control {
 }
 
 .form-control::placeholder {
-  color: #8796a5;
+  color: var(--aq-texto-secundario);
 }
 
 .form-control:hover:not(:disabled):not(:focus),
 .form-select:hover:not(:disabled):not(:focus) {
-  border-color: #9fb1c3;
+  border-color: var(--aq-marino);
 }
 
 .form-control:focus,
 .form-select:focus {
-  border-color: var(--aq-oceano);
-  box-shadow: 0 0 0 0.25rem rgba(31, 100, 163, 0.18);
+  border-color: var(--aq-foco);
+  box-shadow: 0 0 0 0.25rem rgba(23, 138, 179, 0.25);
 }
 
 .form-control:disabled,
@@ -397,7 +455,7 @@ fieldset:disabled .form-select {
 }
 
 .form-check-input {
-  border-color: #9fb1c3;
+  border-color: var(--aq-borde-control);
 }
 
 .form-check-input:checked {
@@ -406,14 +464,14 @@ fieldset:disabled .form-select {
 }
 
 .form-check-input:focus {
-  border-color: var(--aq-oceano);
-  box-shadow: 0 0 0 0.25rem rgba(31, 100, 163, 0.18);
+  border-color: var(--aq-foco);
+  box-shadow: 0 0 0 0.25rem rgba(23, 138, 179, 0.25);
 }
 
 .input-group-text {
-  background: var(--aq-espuma);
-  border-color: #c9d4df;
-  color: var(--aq-pizarra-600);
+  background: var(--aq-neutro-fondo);
+  border-color: var(--aq-borde-control);
+  color: var(--aq-texto-secundario);
 }
 
 input[type="file"].form-control {
@@ -590,29 +648,30 @@ legend {
   border: 1px solid var(--aq-gris-200);
 }
 
-/* Estados de solicitud: misma lectura en panel, dashboard y detalle (versión suave). */
+/* Estados de solicitud: única fuente visual (config/estadosSolicitud.js elige la clase).
+   Versión suave: fondo claro y texto con contraste AA (6,7 / 6,3 / 5,5 : 1). */
 .estado-pendiente,
 .badge.estado-pendiente {
   background-color: var(--aq-pendiente-fondo) !important;
-  color: #7a4a00 !important;
+  color: var(--aq-pendiente) !important;
 }
 
 .estado-proceso,
 .badge.estado-proceso {
   background-color: var(--aq-proceso-fondo) !important;
-  color: #174d7e !important;
+  color: var(--aq-proceso) !important;
 }
 
 .estado-finalizada,
 .badge.estado-finalizada {
   background-color: var(--aq-finalizada-fondo) !important;
-  color: #145a3a !important;
+  color: var(--aq-finalizada) !important;
 }
 
 .estado-neutro,
 .badge.estado-neutro {
-  background-color: var(--aq-gris-100) !important;
-  color: var(--aq-pizarra-600) !important;
+  background-color: var(--aq-neutro-fondo) !important;
+  color: var(--aq-pendiente) !important;
 }
 
 .estado-rechazada,
@@ -639,6 +698,19 @@ legend {
 /* ---------- Navegación y tabs ---------- */
 .nav-pills {
   --bs-nav-pills-link-active-bg: var(--aq-marino);
+  --bs-nav-pills-link-active-color: #fff;
+}
+
+/* Menú desplegable de la barra superior (móvil): el enlace activo va en marino. */
+.navbar .navbar-nav .nav-link {
+  color: var(--aq-texto);
+  border-radius: var(--aq-radio-sm);
+}
+
+.navbar .navbar-nav .nav-link.active {
+  background: var(--aq-marino);
+  color: #fff;
+  font-weight: 700;
 }
 
 .progress {
@@ -689,71 +761,46 @@ legend {
 
 /* ---------- Componentes propios ---------- */
 
-/* Marca: símbolo de ola original + nombre. */
+/* Marca: logo oficial (assets/aquachile-logo.png, recortado solo en sus márgenes
+   transparentes) + nombre del producto. Altura fija y ancho automático: no se deforma. */
 .marca {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
-  color: var(--aq-marino-900);
+  gap: 0.75rem;
+  color: var(--aq-texto);
   text-decoration: none;
   line-height: 1.1;
 }
 
 .marca:hover {
-  color: var(--aq-marino-900);
+  color: var(--aq-texto);
 }
 
-.marca-simbolo {
-  display: inline-grid;
-  place-items: center;
-  width: 2.35rem;
-  height: 2.35rem;
+.marca-logo {
+  display: block;
+  height: 32px;
+  width: auto;
   flex-shrink: 0;
-  border-radius: 0.6rem;
-  background: linear-gradient(145deg, var(--aq-oceano) 0%, var(--aq-marino) 60%, var(--aq-marino-900) 100%);
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(10, 37, 64, 0.25);
-}
-
-.marca-textos {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.marca-nombre {
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.marca-nombre .marca-acento {
-  color: var(--aq-naranjo-oscuro);
 }
 
 .marca-producto {
-  font-size: 0.78rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--aq-borde);
+  font-size: 0.8rem;
   font-weight: 400;
-  color: var(--aq-pizarra-600);
+  color: var(--aq-texto-secundario);
   letter-spacing: 0.02em;
 }
 
-.marca.marca-clara,
-.marca.marca-clara:hover {
-  color: #fff;
+/* Logo sobre la tarjeta (Login, Registro, Postular). */
+.logo-tarjeta {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
 }
 
-.marca.marca-clara .marca-producto {
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.marca.marca-clara .marca-nombre .marca-acento {
-  color: #ffa36b;
-}
-
-.marca.marca-clara .marca-simbolo {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+.logo-tarjeta .marca-logo {
+  height: 44px;
 }
 
 /* Etiqueta "Prototipo académico". */
@@ -884,6 +931,71 @@ legend {
 .fondo-patagonia .h1,
 .fondo-patagonia .display-6 {
   color: #fff;
+}
+
+/* ---------- Panel Kanban ---------- */
+/* Columnas del mismo gris; tarjetas blancas con borde; nada de color por estado. */
+.kanban-columna {
+  background: var(--aq-neutro-fondo);
+  border: 1px solid var(--aq-borde);
+  border-radius: var(--aq-radio);
+  overflow: hidden;
+}
+
+.kanban-columna-encabezado {
+  padding: 0.85rem 1rem;
+  background: var(--aq-superficie);
+  border-bottom: 1px solid var(--aq-borde);
+}
+
+.kanban-tarjeta {
+  border: 1px solid var(--aq-borde);
+  background: var(--aq-superficie);
+}
+
+.kanban-tarjeta .btn-link {
+  --bs-btn-padding-x: 0.35rem;
+}
+
+/* ---------- Expediente y archivos ---------- */
+.boton-password {
+  min-width: 6.25rem;
+}
+
+.datos-expediente > div {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--aq-borde);
+}
+
+.archivo-descargable {
+  background: var(--aq-superficie);
+  border-color: var(--aq-borde) !important;
+  transition: border-color var(--aq-transicion);
+}
+
+.archivo-descargable:hover {
+  border-color: var(--aq-agua) !important;
+}
+
+/* El nombre del archivo nunca queda sin espacio: si el botón es ancho, la fila se divide en dos. */
+.archivo-descargable > .d-flex {
+  flex-wrap: wrap;
+}
+
+.archivo-descargable > .d-flex > .overflow-hidden {
+  flex: 1 1 9rem;
+  min-width: 9rem;
+}
+
+.archivo-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex-shrink: 0;
+  border-radius: var(--aq-radio-sm);
+  background: var(--aq-proceso-fondo);
+  color: var(--aq-marino);
 }
 
 /* ---------- Utilidades ---------- */

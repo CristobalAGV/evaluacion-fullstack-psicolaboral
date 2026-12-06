@@ -9,6 +9,7 @@ import { CARGOS_POR_FAMILIA } from "../config/catalogoCargos";
 import { MAX_MENSAJE_ADICIONAL } from "../config/solicitud";
 import NavegacionContextual from "../components/NavegacionContextual";
 import FormularioProtegido from "../components/FormularioProtegido";
+import Marca from "../components/Marca";
 
 const TELEFONO_REGEX = /^\+?56\s?9\s?\d{4}\s?\d{4}$/;
 const MENSAJE_TELEFONO = "Ingresa un celular chileno válido: +56 9 1234 5678";
@@ -207,6 +208,7 @@ export default function Postular({ oferta }) {
   return (
     <div className="application-shell">
       <div>
+        <div className="logo-tarjeta"><Marca /></div>
         <div className="card shadow-sm">
           <div className="card-body p-4">
             <NavegacionContextual migas={[

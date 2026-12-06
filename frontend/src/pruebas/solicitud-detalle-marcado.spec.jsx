@@ -106,7 +106,7 @@ describe("SolicitudDetalle: marcado de Bootstrap", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Lucía Peña" })).toBeTruthy();
       expect(screen.getByText("Postulación pública").classList.contains("badge")).toBe(true);
       const estado = screen.getAllByText("En proceso").find((el) => el.classList.contains("badge"));
-      expect(estado.classList.contains("text-bg-primary")).toBe(true);
+      expect(estado.classList.contains("estado-proceso")).toBe(true);
     });
 
     it('"Volver al panel" es un botón secundario que navega al panel', async () => {
@@ -182,10 +182,12 @@ describe("SolicitudDetalle: marcado de Bootstrap", () => {
       expect(vacio.classList.contains("text-secondary")).toBe(true);
     });
 
-    it("sin evaluador asignado muestra un badge de advertencia y el botón Asignar", async () => {
+    it("sin evaluador asignado lo indica como texto discreto (no como badge) y muestra el botón Asignar", async () => {
       await abrir(USUARIOS.analista, { ...RESPUESTAS, "/solicitudes/s1": { ...SOLICITUD, profesionalResponsable: null } });
 
-      expect(screen.getByText("Sin evaluador asignado").classList.contains("text-bg-warning")).toBe(true);
+      const sinEvaluador = screen.getByText("Sin evaluador asignado");
+      expect(sinEvaluador.classList.contains("badge")).toBe(false);
+      expect(sinEvaluador.classList.contains("text-secondary")).toBe(true);
       expect(screen.getByRole("button", { name: "Asignar" })).toBeTruthy();
     });
   });
@@ -221,14 +223,14 @@ describe("SolicitudDetalle: marcado de Bootstrap", () => {
   });
 
   describe("evaluaciones del evaluador", () => {
-    it("cada evaluación es una tarjeta con la fecha, un badge de estado de color y su resultado", async () => {
+    it("cada evaluación es una tarjeta con la fecha, un badge de estado con la clase del tema y su resultado", async () => {
       await abrir(USUARIOS.evaluador);
 
       const evaluaciones = seccion("Evaluaciones del evaluador");
       const pendiente = within(evaluaciones).getByText("Pendiente");
       const finalizada = within(evaluaciones).getByText("Finalizada");
-      expect(pendiente.classList.contains("text-bg-warning")).toBe(true);
-      expect(finalizada.classList.contains("text-bg-success")).toBe(true);
+      expect(pendiente.classList.contains("estado-pendiente")).toBe(true);
+      expect(finalizada.classList.contains("estado-finalizada")).toBe(true);
       expect(pendiente.closest(".card")).not.toBe(finalizada.closest(".card"));
       expect(within(pendiente.closest(".card")).getByText("Primera entrevista")).toBeTruthy();
       expect(within(finalizada.closest(".card")).getByText("06-10-2026")).toBeTruthy();

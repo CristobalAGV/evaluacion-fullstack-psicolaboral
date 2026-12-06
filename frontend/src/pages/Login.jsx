@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import CampoPassword from "../components/CampoPassword";
+import Marca from "../components/Marca";
 
 export default function Login() {
   const [correo, setCorreo] = useState("");
@@ -35,6 +36,7 @@ export default function Login() {
         <img src="/fiordo.svg" alt="" />
       </section>
       <div className="login-form">
+        <div className="logo-tarjeta"><Marca /></div>
         <div className="card shadow-sm">
           <div className="card-body p-4">
             <span className="kicker">Acceso interno</span>
