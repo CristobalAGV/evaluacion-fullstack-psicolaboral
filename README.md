@@ -799,6 +799,8 @@ Kanban del analista con la etiqueta "Postulación pública".
 
 Para EA3, sigue los [comandos reproducibles de PowerShell](docs/cobertura-testing.md#reproducir-ea3-en-windows-powershell). Las suites ejecutan el backend con MongoDB efímero y proveedores simulados. El informe HTML del frontend queda en `frontend/coverage/index.html` y el backend muestra su informe nativo en consola.
 
+En el backend, la primera ejecución de `npm test` descarga el motor de MongoDB en memoria (~78 MB), requiere internet y tarda alrededor de un minuto y medio; las siguientes usan el caché.
+
 ### Referencia histórica · EP2
 
 Resultados ejecutados en este proyecto real el 2 de noviembre de 2026:
