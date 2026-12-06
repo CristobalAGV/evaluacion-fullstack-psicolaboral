@@ -6,13 +6,24 @@ export const estadosPreseleccion = {
   no_cumple: { nombre: "No cumple", etiqueta: "No cumple requisitos mínimos", insignia: "No cumple", clase: "estado-rechazada" },
 };
 
+// Valor de requisito a partir del cual el motivo muestra solo el nombre ("Carrera aceptada").
+export const LARGO_MAXIMO_VALOR_MOTIVO = 40;
+
+// "Carrera aceptada: A o B o C…" se acorta a "Carrera aceptada" si el valor es largo;
+// "Experiencia mínima: 1 año" o "Licencia de conducir" se muestran completos.
+function requisitoResumido(requisito) {
+  const separador = requisito.indexOf(": ");
+  if (separador < 0) return requisito;
+  return requisito.slice(separador + 2).length > LARGO_MAXIMO_VALOR_MOTIVO ? requisito.slice(0, separador) : requisito;
+}
+
 // Motivo resumido de una preselección no superada: el primer requisito afectado y cuántos más hay.
 export function motivoPreseleccion(preseleccion) {
   const [prefijo, lista] = preseleccion?.estadoPreseleccion === "no_cumple" ? ["Falta", preseleccion.requisitosNoCumplidos]
     : preseleccion?.estadoPreseleccion === "revision" ? ["Sin información", preseleccion.requisitosSinInformacion] : [];
   if (!prefijo || !lista?.length) return "";
   const otros = lista.length - 1;
-  return `${prefijo}: ${lista[0]}${otros > 0 ? ` y ${otros} más` : ""}`;
+  return `${prefijo}: ${requisitoResumido(lista[0])}${otros > 0 ? ` y ${otros} más` : ""}`;
 }
 
 export function requiereContinuidad(resultado) {

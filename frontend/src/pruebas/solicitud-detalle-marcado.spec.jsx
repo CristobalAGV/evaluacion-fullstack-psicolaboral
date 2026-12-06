@@ -298,6 +298,20 @@ describe("SolicitudDetalle: marcado de Bootstrap", () => {
       expect(cabecera().getByText("Sin información: Experiencia mínima: 3 años y 2 más")).toBeTruthy();
     });
 
+    it("un valor largo se omite y queda solo el nombre del requisito", async () => {
+      await abrir(USUARIOS.analista, conPreseleccion({ estadoPreseleccion: "revision", porcentajeCoincidencia: 40,
+        requisitosNoCumplidos: [], requisitosSinInformacion: [
+          "Carrera aceptada: Ingeniería en Acuicultura o Biología Marina o Técnico en Acuicultura",
+          "Licencia de conducir", "Experiencia mínima: 1 año", "Conocimiento: Excel", "Disponibilidad para el cargo"] }));
+      expect(cabecera().getByText("Sin información: Carrera aceptada y 4 más")).toBeTruthy();
+    });
+
+    it("un valor corto se muestra completo, con el año en singular", async () => {
+      await abrir(USUARIOS.analista, conPreseleccion({ estadoPreseleccion: "no_cumple", porcentajeCoincidencia: 60,
+        requisitosNoCumplidos: ["Experiencia mínima: 1 año"], requisitosSinInformacion: [] }));
+      expect(cabecera().getByText("Falta: Experiencia mínima: 1 año")).toBeTruthy();
+    });
+
     it('"Cumple" muestra la insignia sin ningún motivo', async () => {
       await abrir(USUARIOS.analista, conPreseleccion({ estadoPreseleccion: "cumple", porcentajeCoincidencia: 100,
         requisitosNoCumplidos: [], requisitosSinInformacion: [] }));

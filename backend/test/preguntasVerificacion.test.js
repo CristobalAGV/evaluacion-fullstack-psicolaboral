@@ -4,7 +4,7 @@ import { obtenerVerificaciones } from "../src/utils/preguntasVerificacion.js";
 
 test("cubre cada excluyente pertinente y distingue datos ausentes de incumplimientos", () => {
   const requisitos = [
-    "Experiencia mínima: 1 años", "Nivel mínimo de estudios: tecnico", "Carrera aceptada: Administración",
+    "Experiencia mínima: 1 año", "Nivel mínimo de estudios: tecnico", "Carrera aceptada: Administración",
     "Conocimiento: Excel", "Certificación: Operación de grúa", "Licencia de conducir",
     "Disponibilidad para el cargo", "Modalidad aceptada: híbrida", "Criterio laboral anterior",
   ];

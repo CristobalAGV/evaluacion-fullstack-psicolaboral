@@ -31,6 +31,9 @@ export function validarCamposPreseleccion(datos, permitidos) {
   return salida;
 }
 
+// "1 año", "0 años", "3 años": solo el 1 va en singular.
+export const textoAnios = (n) => `${n} ${n === 1 ? "año" : "años"}`;
+
 function normalizar(texto) {
   return texto.normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toLowerCase();
 }
@@ -47,7 +50,7 @@ export function calcularPreseleccion(oferta, antecedentes = {}) {
     antecedentes.nivelEstudios, (v) => NIVELES.indexOf(v) >= NIVELES.indexOf(requisitos.nivelEstudios));
   if (requisitos.carreras?.length) agregar("excluyente", `Carrera aceptada: ${requisitos.carreras.join(" o ")}`,
     antecedentes.carrera, (v) => requisitos.carreras.some((carrera) => normalizar(carrera) === normalizar(v)));
-  if (requisitos.experienciaAnios != null) agregar("excluyente", `Experiencia mínima: ${requisitos.experienciaAnios} años`,
+  if (requisitos.experienciaAnios != null) agregar("excluyente", `Experiencia mínima: ${textoAnios(requisitos.experienciaAnios)}`,
     antecedentes.experienciaAnios, (v) => v >= requisitos.experienciaAnios);
   if (requisitos.licencia) agregar("excluyente", "Licencia de conducir", antecedentes.licencia, Boolean);
   if (requisitos.disponibilidad) agregar("excluyente", "Disponibilidad para el cargo", antecedentes.disponibilidad, Boolean);

@@ -35,6 +35,14 @@ test("un incumplimiento de estudios o experiencia tiene prioridad sobre informac
   assert.equal(calcularPreseleccion(oferta, { ...declarados, licencia: false }).estadoPreseleccion, "no_cumple");
 });
 
+test("la experiencia mínima usa singular solo para 1 año", () => {
+  const requisito = (experienciaAnios) => calcularPreseleccion({ requisitosEstructurados: { experienciaAnios } }, {})
+    .requisitosSinInformacion[0];
+  assert.equal(requisito(1), "Experiencia mínima: 1 año");
+  assert.equal(requisito(2), "Experiencia mínima: 2 años");
+  assert.equal(requisito(0), "Experiencia mínima: 0 años");
+});
+
 test("la ausencia de un dato excluyente pide revisión y un deseable ausente no descarta", () => {
   assert.equal(calcularPreseleccion(oferta, {}).estadoPreseleccion, "revision");
   assert.equal(calcularPreseleccion({ requisitosDeseables: { industrias: ["Acuícola"] } }, {}).estadoPreseleccion, "cumple");
