@@ -45,6 +45,13 @@ it("identifica los cuatro requisitos y los seis opcionales sin errores iniciales
   expect(document.querySelectorAll(".invalid-feedback").length).toBe(0);
 });
 
+it("el nivel de estudios ofrece las mismas etiquetas que muestra el motivo de preselección", () => {
+  abrir();
+  const opciones = [...campo("Nivel de estudios").options].filter(({ value }) => value)
+    .map(({ value, textContent }) => [value, textContent]);
+  expect(opciones).toEqual([["media", "Educación media"], ["tecnico", "Técnico"], ["profesional", "Profesional"], ["postgrado", "Postgrado"]]);
+});
+
 it.each([
   ["Nivel de estudios", "Selecciona tu nivel de estudios.", "media"],
   ["Años de experiencia", "Indica tus años de experiencia. Si no tienes, ingresa 0.", "0"],

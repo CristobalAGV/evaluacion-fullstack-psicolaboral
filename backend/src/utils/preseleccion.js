@@ -1,5 +1,8 @@
-const NIVELES = ["media", "tecnico", "profesional", "postgrado"];
-const MODALIDADES = ["presencial", "híbrida", "remota"];
+// Códigos guardados y su etiqueta legible para los textos de requisitos (mismas que el formulario).
+export const ETIQUETAS_NIVEL = { media: "Educación media", tecnico: "Técnico", profesional: "Profesional", postgrado: "Postgrado" };
+export const ETIQUETAS_MODALIDAD = { presencial: "Presencial", "híbrida": "Híbrida", remota: "Remota" };
+const NIVELES = Object.keys(ETIQUETAS_NIVEL);
+const MODALIDADES = Object.keys(ETIQUETAS_MODALIDAD);
 const texto = (v) => typeof v === "string" && v.trim().length > 0 && v.trim().length <= 100;
 const lista = (validar = texto) => (v) => Array.isArray(v) && v.length <= 20 && v.every(validar);
 const anios = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 70;
@@ -46,7 +49,7 @@ export function calcularPreseleccion(oferta, antecedentes = {}) {
     criterios.push({ grupo, requisito, resultado: declarado === undefined
       ? "sin_informacion" : cumple(declarado) ? "cumplido" : "no_cumplido" });
   }
-  if (requisitos.nivelEstudios) agregar("excluyente", `Nivel mínimo de estudios: ${requisitos.nivelEstudios}`,
+  if (requisitos.nivelEstudios) agregar("excluyente", `Nivel mínimo de estudios: ${ETIQUETAS_NIVEL[requisitos.nivelEstudios] ?? requisitos.nivelEstudios}`,
     antecedentes.nivelEstudios, (v) => NIVELES.indexOf(v) >= NIVELES.indexOf(requisitos.nivelEstudios));
   if (requisitos.carreras?.length) agregar("excluyente", `Carrera aceptada: ${requisitos.carreras.join(" o ")}`,
     antecedentes.carrera, (v) => requisitos.carreras.some((carrera) => normalizar(carrera) === normalizar(v)));
@@ -54,7 +57,7 @@ export function calcularPreseleccion(oferta, antecedentes = {}) {
     antecedentes.experienciaAnios, (v) => v >= requisitos.experienciaAnios);
   if (requisitos.licencia) agregar("excluyente", "Licencia de conducir", antecedentes.licencia, Boolean);
   if (requisitos.disponibilidad) agregar("excluyente", "Disponibilidad para el cargo", antecedentes.disponibilidad, Boolean);
-  if (requisitos.modalidades?.length) agregar("excluyente", `Modalidad aceptada: ${requisitos.modalidades.join(" o ")}`,
+  if (requisitos.modalidades?.length) agregar("excluyente", `Modalidad aceptada: ${requisitos.modalidades.map((m) => ETIQUETAS_MODALIDAD[m] ?? m).join(" o ")}`,
     antecedentes.modalidades, (v) => requisitos.modalidades.some((item) => v.includes(item)));
 
   for (const [grupo, valores, campo, etiqueta] of [

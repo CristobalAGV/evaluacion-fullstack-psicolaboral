@@ -43,6 +43,24 @@ test("la experiencia mínima usa singular solo para 1 año", () => {
   assert.equal(requisito(0), "Experiencia mínima: 0 años");
 });
 
+test("nivel de estudios y modalidades se muestran con su etiqueta legible, no con el código", () => {
+  const requisitos = (requisitosEstructurados) => calcularPreseleccion({ requisitosEstructurados }, {}).requisitosSinInformacion;
+  assert.deepEqual(["media", "tecnico", "profesional", "postgrado"].map((nivelEstudios) => requisitos({ nivelEstudios })[0]), [
+    "Nivel mínimo de estudios: Educación media", "Nivel mínimo de estudios: Técnico",
+    "Nivel mínimo de estudios: Profesional", "Nivel mínimo de estudios: Postgrado",
+  ]);
+  assert.deepEqual(requisitos({ modalidades: ["presencial", "híbrida", "remota"] }),
+    ["Modalidad aceptada: Presencial o Híbrida o Remota"]);
+  assert.deepEqual(requisitos({ licencia: true, disponibilidad: true }), ["Licencia de conducir", "Disponibilidad para el cargo"]);
+});
+
+test("la comparación sigue usando los códigos aunque el texto muestre la etiqueta", () => {
+  const oferta = { requisitosEstructurados: { nivelEstudios: "tecnico", modalidades: ["híbrida"] } };
+  assert.equal(calcularPreseleccion(oferta, { nivelEstudios: "profesional", modalidades: ["híbrida"] }).estadoPreseleccion, "cumple");
+  const resultado = calcularPreseleccion(oferta, { nivelEstudios: "media", modalidades: ["remota"] });
+  assert.deepEqual(resultado.requisitosNoCumplidos, ["Nivel mínimo de estudios: Técnico", "Modalidad aceptada: Híbrida"]);
+});
+
 test("la ausencia de un dato excluyente pide revisión y un deseable ausente no descarta", () => {
   assert.equal(calcularPreseleccion(oferta, {}).estadoPreseleccion, "revision");
   assert.equal(calcularPreseleccion({ requisitosDeseables: { industrias: ["Acuícola"] } }, {}).estadoPreseleccion, "cumple");

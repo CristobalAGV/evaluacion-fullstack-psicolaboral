@@ -1,4 +1,4 @@
-const niveles = Object.entries({ media: "Media", tecnico: "Técnico", profesional: "Profesional", postgrado: "Postgrado" });
+const niveles = Object.entries({ media: "Educación media", tecnico: "Técnico", profesional: "Profesional", postgrado: "Postgrado" });
 const modalidades = [["presencial", "Presencial"], ["híbrida", "Híbrida"], ["remota", "Remota"]];
 export const grupos = {
   excluyentes: [
