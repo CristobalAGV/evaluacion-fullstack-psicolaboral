@@ -35,12 +35,46 @@ Las ofertas pueden incluir criterios excluyentes y deseables, además de los req
 - [Reglas de cierre y correcciones administrativas](docs/guia-ea3.md#solicitudes-finalizadas)
 - [Notificaciones de postulación y asignación en simulación](docs/guia-ea3.md#notificaciones-por-correo)
 - [Prueba técnica aislada de Resend](docs/guia-ea3.md#prueba-técnica-de-resend)
-- [Agenda de entrevistas y Google Calendar en simulación](docs/guia-ea3.md#agenda-de-entrevistas)
+- [Agenda de entrevistas y Google Calendar en simulación](docs/guia-ea3.md#agenda-de-entrevistas) · [agenda real con Google Calendar y Meet](#agenda-real-con-google-calendar-y-meet)
 
 - [OAuth local de Google Calendar](docs/guia-ea3.md#autorización-oauth-local)
 - [Ensayo local de un único evento de Google Calendar](docs/guia-ea3.md#prueba-controlada-de-google-calendar)
 
 Desde una solicitud activa, analista y administrador pueden revisar y confirmar el horario. La agenda registra el evento simulado y el aviso simulado al evaluador asignado. La reprogramación conserva el evento y la cancelación mantiene su registro histórico. Una consulta exitosa muestra **Estado del calendario actualizado.** Las solicitudes finalizadas conservan solo la consulta de agenda. Para cambiar una fecha en una solicitud activa, usa la agenda del detalle.
+
+### Agenda real con Google Calendar y Meet
+
+Con `GOOGLE_CALENDAR_MODE=google`, programar una entrevista crea un **evento real** en Google
+Calendar con **enlace de Google Meet** e invita al candidato y al evaluador; Google les envía la
+invitación por correo (`sendUpdates=all`). Reprogramar actualiza el mismo evento (se conserva el
+enlace de Meet) y cancelar lo elimina avisando a los invitados. En MongoDB se guardan el
+identificador del evento, el enlace de Meet, el enlace al evento, los invitados, el estado y la
+fecha de sincronización. **Consultar estado del calendario** verifica el evento en Google.
+
+- Solo se invita a los correos de `CALENDAR_INVITADOS_PERMITIDOS`; el resto se omite y la agenda
+  lo informa (en el prototipo no se invita a personas reales).
+- Si Google falla, la fecha queda guardada, el evento queda en **Error de Google Calendar** y el
+  analista puede **Reintentar sincronización** sin duplicar el evento.
+- Sin `GOOGLE_CALENDAR_MODE=google` la agenda sigue en simulación (pruebas y demo aislada).
+
+**Activación (una vez):**
+
+1. Con la cuenta de Google de demostración, en [Google Cloud Console](https://console.cloud.google.com/):
+   crea un proyecto, habilita **Google Calendar API**, configura la **pantalla de consentimiento**
+   (tipo *Externo*, agrega la cuenta como *usuario de prueba*) y crea un **ID de cliente OAuth** de
+   tipo **App de escritorio**.
+2. Pon `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `backend/.env` y ejecuta
+   `npm run calendar:token` en `backend`. Abre el enlace, autoriza con la cuenta de demostración y
+   copia el refresh token que muestra la terminal.
+3. En Render (Environment) agrega `GOOGLE_CALENDAR_MODE=google`, `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` y `CALENDAR_INVITADOS_PERMITIDOS` (correos de
+   prueba que controlas, separados por comas). Opcional: `GOOGLE_CALENDAR_ID` (por defecto `primary`).
+4. Para que una entrevista invite a alguien, el candidato y el evaluador de la solicitud deben tener
+   esos correos de prueba.
+
+> Mientras la app de OAuth esté en modo *Prueba*, Google invalida el refresh token a los **7 días**:
+> genera uno nuevo con `npm run calendar:token` poco antes de la presentación, o publica la app
+> (*En producción*) en la pantalla de consentimiento.
 
 Las capturas y las referencias a EP2 más abajo son antecedentes históricos del proyecto.
 

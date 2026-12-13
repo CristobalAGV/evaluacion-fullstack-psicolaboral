@@ -68,7 +68,8 @@ const candidatoEjemplo = { _id: idEjemplo, nombre: "Persona ficticia", correo: "
 const archivoEjemplo = { _id: idEjemplo, nombreOriginal: "CV_Ficticio.pdf", mimeType: "application/pdf", tamano: 800, tipo: "cv" };
 const resultadoHumano = { ...texto, enum: ["Aprobada", "Rechazada", null], nullable: true };
 const agendaEntrevista = objeto({
-  modo: { ...texto, enum: ["simulation"] }, fechaEvaluacion: { ...fecha, nullable: true },
+  modo: { ...texto, enum: ["simulation", "google"], description: "google cuando GOOGLE_CALENDAR_MODE=google: evento real con Meet e invitaciones." },
+  fechaEvaluacion: { ...fecha, nullable: true },
   duracion: { type: "integer", minimum: 15, maximum: 240 }, timeZone: { ...texto, enum: ["America/Santiago"] },
   estadoEntrevista: { ...texto, enum: ["no_programada", "programada", "reprogramada", "cancelada"] },
   notificacion: { ...objeto({
@@ -77,7 +78,10 @@ const agendaEntrevista = objeto({
   }), nullable: true },
   evento: { ...objeto({ identificador: texto, proveedor: texto, inicio: fecha, termino: fecha, timeZone: texto, titulo: texto, descripcion: texto,
     estado: { ...texto, enum: ["simulado", "pendiente", "sincronizado", "error", "cancelado"] },
-    versionProgramacion: { type: "integer" }, fechaCreacion: fecha, fechaActualizacion: fecha, ultimaCancelacion: fecha }), nullable: true },
+    versionProgramacion: { type: "integer" }, fechaCreacion: fecha, fechaActualizacion: fecha, ultimaCancelacion: fecha,
+    externalEventId: texto, meetUrl: { ...texto, format: "uri" }, htmlLink: { ...texto, format: "uri" },
+    invitados: lista(objeto({ rol: { ...texto, enum: ["candidato", "evaluador"] }, email: { ...texto, format: "email" } })),
+    invitadosOmitidos: lista({ ...texto, enum: ["candidato", "evaluador"] }), ultimoError: texto, fechaSincronizacion: fecha }), nullable: true },
 });
 const postulacion = objeto({
   nombre: texto, correo: texto, telefono: texto, ofertaId: id, cargo: texto, familiaDeCargo: id,

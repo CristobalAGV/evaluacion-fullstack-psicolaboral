@@ -3,8 +3,16 @@ import api from "../services/api";
 
 const estados = {
   simulado: "Evento simulado", pendiente: "Evento pendiente de actualización",
-  sincronizado: "Evento sincronizado", error: "Error de calendario", cancelado: "Evento cancelado",
+  sincronizado: "Evento en Google Calendar", error: "Error de Google Calendar", cancelado: "Evento cancelado",
 };
+const erroresGoogle = {
+  CONFIGURACION_INCOMPLETA: "Faltan las credenciales de Google Calendar en el servidor.",
+  OAUTH_REQUERIDO: "Google rechazó la autorización de la cuenta de demostración; hay que renovar el token.",
+  ACCESO_DENEGADO: "La cuenta de Google no tiene permiso sobre el calendario configurado.",
+  LIMITE_PROVEEDOR: "Google limitó las solicitudes. Intenta de nuevo en unos minutos.",
+  CANCELADO_EN_GOOGLE: "El evento fue cancelado directamente en Google Calendar.",
+};
+const roles = { candidato: "Candidato", evaluador: "Evaluador" };
 const estadosEntrevista = { programada: "Programada", reprogramada: "Reprogramada", cancelada: "Cancelada" };
 const estadosCorreo = { simulada: "Simulada", pendiente: "Pendiente", enviada: "Enviada al proveedor", fallida: "Fallida" };
 const fechaChile = new Intl.DateTimeFormat("sv-SE", {
@@ -27,6 +35,7 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
   const fecha = agenda.fechaEvaluacion ? fechaChile.format(new Date(agenda.fechaEvaluacion)) : "";
   const estadoEntrevista = estadosEntrevista[agenda.estadoEntrevista] ?? (fecha ? "Programada" : "No programada");
   const estadoCorreo = estadosCorreo[agenda.notificacion?.estado] ?? "Sin registro";
+  const google = agenda.modo === "google";
   const estado = agenda.evento?.estado === "simulado"
     && new Date(agenda.evento.inicio).getTime() !== new Date(agenda.fechaEvaluacion).getTime()
     ? "pendiente" : agenda.evento?.estado;
@@ -73,6 +82,21 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
       <span className="badge text-bg-secondary">{estados[estado]}</span>
       {estado === "simulado" && <p className="small text-secondary mb-0">El evento se registró en AquaChile EA3, pero todavía no fue creado en Google Calendar.</p>}
       {estado === "pendiente" && <p className="small text-secondary mb-0">El evento está pendiente de actualización.{puedeGestionar && " Usa Actualizar evento para reflejar la programación vigente."}</p>}
+      {estado === "error" && <p className="small mb-0">
+        {erroresGoogle[agenda.evento.ultimoError] ?? "No se pudo sincronizar con Google Calendar."} La fecha quedó guardada
+        {puedeGestionar ? "; usa Reintentar sincronización." : "."}
+        {agenda.evento.ultimoError && <span className="text-secondary"> ({agenda.evento.ultimoError})</span>}
+      </p>}
+      {estado === "sincronizado" && <div className="small d-grid gap-1 mt-1">
+        <div className="d-flex flex-wrap gap-3">
+          {agenda.evento.meetUrl && <a href={agenda.evento.meetUrl} target="_blank" rel="noopener noreferrer">Unirse a Google Meet</a>}
+          {agenda.evento.htmlLink && <a href={agenda.evento.htmlLink} target="_blank" rel="noopener noreferrer">Ver en Google Calendar</a>}
+        </div>
+        {agenda.evento.invitados?.length > 0 && <p className="mb-0">Invitaciones enviadas por Google · {agenda.evento.invitados
+          .map(({ rol, email }) => `${roles[rol] ?? rol} (${email})`).join(" · ")}</p>}
+        {agenda.evento.invitadosOmitidos?.length > 0 && <p className="text-secondary mb-0">Sin invitación (correo no autorizado para pruebas) · {agenda.evento.invitadosOmitidos
+          .map((rol) => roles[rol] ?? rol).join(", ")}</p>}
+      </div>}
     </div>}
     {error && <p role="alert" className="alert alert-danger py-1 mb-0">{error}</p>}
     {consultaExitosa && <p role="status" className="alert alert-success py-1 mb-0">Estado del calendario actualizado.</p>}
@@ -85,9 +109,10 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
           setEdicion(true);
         }}>{fecha ? "Cambiar fecha" : "Programar fecha"}</button>
       )}
-      {puedeGestionar && fecha && estado !== "simulado" && (
+      {puedeGestionar && fecha && !["simulado", "sincronizado"].includes(estado) && (
         <button type="button" className="btn btn-outline-primary btn-sm" disabled={ocupado}
-          onClick={() => ejecutar(() => api.post(`${ruta}/simular`))}>{estado === "pendiente" ? "Actualizar evento" : "Crear evento de calendario"}</button>
+          onClick={() => ejecutar(() => api.post(`${ruta}/simular`))}>{estado === "error" ? "Reintentar sincronización"
+            : estado === "pendiente" ? "Actualizar evento" : "Crear evento de calendario"}</button>
       )}
       {puedeGestionar && (fecha || estado === "pendiente") && <button type="button" className="btn btn-outline-secondary btn-sm" disabled={ocupado}
         onClick={() => setConfirmar("cancelar")}>Cancelar programación</button>}
@@ -122,12 +147,16 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
         <li>Estado actual · {estadoEntrevista}</li>
         <li>Evaluador · {evaluador || "Sin evaluador asignado"}</li>
         <li>Confirmación a cargo de {usuario || "tu sesión actual"}</li>
-        <li>Google Calendar · Simulación</li>
+        <li>Google Calendar · {google ? "Evento real con Google Meet e invitaciones" : "Simulación"}</li>
         <li>Notificación actual · {estadoCorreo}</li>
       </ul>
-      <p className="small mb-2">{confirmar === "cancelar"
-        ? "Se quitará la fecha y se conservará el evento cancelado."
-        : "Se guardará el horario y se registrará o actualizará el evento simulado."} Se registrará una notificación simulada para el evaluador cuando corresponda.</p>
+      <p className="small mb-2">{google
+        ? (confirmar === "cancelar"
+          ? "Se quitará la fecha y se eliminará el evento de Google Calendar; Google avisará a los invitados."
+          : "Se guardará el horario y se creará o actualizará el evento en Google Calendar con enlace de Meet; Google enviará la invitación a los invitados autorizados.")
+        : (confirmar === "cancelar"
+          ? "Se quitará la fecha y se conservará el evento cancelado."
+          : "Se guardará el horario y se registrará o actualizará el evento simulado.")} Se registrará una notificación simulada para el evaluador cuando corresponda.</p>
       <div className="d-flex flex-wrap gap-2">
         <button type="button" className={`btn btn-${confirmar === "cancelar" ? "danger" : "primary"} btn-sm`} disabled={ocupado}
           onClick={() => ejecutar(() => confirmar === "cancelar"

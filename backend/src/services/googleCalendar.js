@@ -91,5 +91,41 @@ export function crearGoogleCalendar({ peticion, obtenerToken, calendarId }) {
       try { return await consultar(solicitudId); }
       catch (error) { if (error.codigo === "NO_ENCONTRADO") return null; throw error; }
     },
+    // Agenda real: evento con invitados y enlace de Google Meet. Google envía las invitaciones
+    // (sendUpdates=all) y conferenceDataVersion=1 permite crear la reunión de Meet.
+    crearReunion: (eventId, evento) => ejecutar("POST", "", {
+      id: eventId, ...cuerpoReunion(evento),
+      conferenceData: { createRequest: { requestId: eventId, conferenceSolutionKey: { type: "hangoutsMeet" } } },
+    }, { consulta: CONSULTA_REUNION, leer: leerReunion(eventId) }),
+    actualizarReunion: (eventId, evento) => ejecutar("PATCH", `/${eventId}`, cuerpoReunion(evento), {
+      consulta: CONSULTA_REUNION, leer: leerReunion(eventId),
+    }),
+    consultarReunion: (eventId) => ejecutar("GET", `/${eventId}`, undefined, { consulta: "", leer: leerReunion(eventId) }),
+    cancelarReunion: (eventId) => ejecutar("DELETE", `/${eventId}`, undefined, { consulta: "?sendUpdates=all" }),
   };
 }
+
+const CONSULTA_REUNION = `?${new URLSearchParams({ conferenceDataVersion: "1", sendUpdates: "all" })}`;
+
+function cuerpoReunion({ cargo, inicio, termino, invitados }) {
+  const { titulo, descripcion } = textoEntrevista(cargo);
+  return {
+    summary: titulo, description: descripcion, status: "confirmed",
+    start: { dateTime: new Date(inicio).toISOString(), timeZone: ZONA_ENTREVISTA },
+    end: { dateTime: new Date(termino).toISOString(), timeZone: ZONA_ENTREVISTA },
+    attendees: invitados.map(({ email, nombre }) => ({ email, ...(nombre && { displayName: nombre }) })),
+    guestsCanSeeOtherGuests: false, guestsCanInviteOthers: false,
+    visibility: "private", reminders: { useDefault: true },
+  };
+}
+
+const leerReunion = (eventId) => (evento) => {
+  if (evento?.id !== eventId) throw new ErrorCalendario("RESPUESTA_INDETERMINADA");
+  const video = evento.conferenceData?.entryPoints?.find((entrada) => entrada.entryPointType === "video")?.uri;
+  return {
+    externalEventId: evento.id,
+    cancelado: evento.status === "cancelled",
+    meetUrl: evento.hangoutLink ?? video ?? null,
+    htmlLink: evento.htmlLink ?? null,
+  };
+};

@@ -14,6 +14,13 @@ export default new mongoose.Schema({
   evaluadorId: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario" },
   estado: { type: String, enum: ["simulado", "pendiente", "sincronizado", "error", "cancelado"], required: true },
   ultimoErrorSanitizado: String,
+  // Agenda real (GOOGLE_CALENDAR_MODE=google): reunión de Meet, invitados y última versión enviada a Google.
+  meetUrl: String,
+  htmlLink: String,
+  invitados: { type: [{ _id: false, rol: String, email: String }], default: undefined },
+  invitadosOmitidos: { type: [String], default: undefined },
+  sincronizadoVersion: Number,
+  fechaSincronizacion: Date,
   creadoPor: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario" },
   actualizadoPor: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario" },
   ultimaCancelacion: {

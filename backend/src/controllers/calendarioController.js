@@ -6,6 +6,7 @@ import { registrarNotificacion } from "../services/notificacionesEmail.js";
 import { puedeConsultarSolicitud } from "../middleware/auth.js";
 import { DURACION_ENTREVISTA, ZONA_ENTREVISTA, interpretarHoraEntrevista } from "../utils/fechaEntrevista.js";
 import { textoEntrevista } from "../services/googleCalendar.js";
+import { modoCalendario, sincronizarAgenda, verificarAgenda } from "../services/agendaGoogle.js";
 
 const noEncontrada = [404, { mensaje: "Solicitud no encontrada" }];
 const error = (codigo, mensaje) => [codigo, { mensaje }];
@@ -32,7 +33,7 @@ export async function resumenCalendario(solicitud, session = null) {
     solicitud: solicitud._id, claveIdempotencia: claveCorreo(solicitud._id, confirmacion.version),
   }, "tipo estado -_id").session(session).lean() : null;
   return {
-    modo: "simulation",
+    modo: modoCalendario(),
     fechaEvaluacion: solicitud.fechaEvaluacion ?? null,
     duracion: duracion(solicitud),
     timeZone: ZONA_ENTREVISTA,
@@ -46,11 +47,19 @@ export async function resumenCalendario(solicitud, session = null) {
       estado: evento.estado === "simulado" && !coincideProgramacion(solicitud, evento) ? "pendiente" : evento.estado,
       versionProgramacion: evento.versionProgramacion, fechaCreacion: evento.fechaCreacion,
       fechaActualizacion: evento.fechaActualizacion, ultimaCancelacion: evento.ultimaCancelacion?.fecha,
+      ...(evento.externalEventId && { externalEventId: evento.externalEventId }),
+      ...(evento.meetUrl && { meetUrl: evento.meetUrl }),
+      ...(evento.htmlLink && { htmlLink: evento.htmlLink }),
+      ...(evento.invitados && { invitados: evento.invitados.map(({ rol, email }) => ({ rol, email })) }),
+      ...(evento.invitadosOmitidos?.length && { invitadosOmitidos: evento.invitadosOmitidos }),
+      ...(evento.estado === "error" && evento.ultimoErrorSanitizado && { ultimoError: evento.ultimoErrorSanitizado }),
+      ...(evento.fechaSincronizacion && { fechaSincronizacion: evento.fechaSincronizacion }),
     } : null,
   };
 }
 
-function guardarEvento(solicitud, usuario, estado = "simulado") {
+// En modo Google el evento queda "pendiente" hasta que sincronizarAgenda lo confirma en Calendar.
+function guardarEvento(solicitud, usuario, estado = modoCalendario() === "google" ? "pendiente" : "simulado") {
   const anterior = solicitud.eventoCalendario;
   if (estado === "simulado" && anterior?.estado === "simulado" && coincideProgramacion(solicitud, anterior)) return;
   solicitud.eventoCalendario = {
@@ -60,6 +69,9 @@ function guardarEvento(solicitud, usuario, estado = "simulado") {
     estado, creadoPor: anterior?.creadoPor ?? usuario.id, actualizadoPor: usuario.id,
     fechaCreacion: anterior?.fechaCreacion ?? new Date(),
     ultimaConfirmacion: anterior?.ultimaConfirmacion,
+    // Datos del evento en Google: se conservan para actualizar el mismo evento al reprogramar.
+    ...Object.fromEntries(["calendarId", "externalEventId", "meetUrl", "htmlLink", "invitados", "invitadosOmitidos",
+      "sincronizadoVersion", "fechaSincronizacion"].filter((campo) => anterior?.[campo] != null).map((campo) => [campo, anterior[campo]])),
     ultimaCancelacion: estado === "cancelado" ? { fecha: new Date(), inicio: solicitud.fechaEvaluacion, usuario: usuario.id }
       : anterior?.ultimaCancelacion,
     versionProgramacion: (anterior?.versionProgramacion ?? 0) + 1,
@@ -83,9 +95,13 @@ async function registrarConfirmacion(solicitud, accion, usuario, session, inicio
 
 export async function consultarCalendario(req, res) {
   try {
-    const solicitud = await Solicitud.findById(req.params.id).select("+eventoCalendario");
+    let solicitud = await Solicitud.findById(req.params.id).select("+eventoCalendario");
     if (!solicitud) return res.status(404).json(noEncontrada[1]);
     if (!puedeConsultarSolicitud(req.usuario, solicitud)) return res.status(403).json({ mensaje: "Solicitud no asignada" });
+    if (solicitud.eventoCalendario?.externalEventId && modoCalendario() === "google") {
+      await verificarAgenda(solicitud._id);
+      solicitud = await Solicitud.findById(req.params.id).select("+eventoCalendario");
+    }
     return res.json(await resumenCalendario(solicitud));
   } catch {
     return res.status(500).json({ mensaje: "No se pudo consultar la agenda." });
@@ -99,7 +115,8 @@ function cambiarCalendario(accion) {
         const solicitud = await Solicitud.findById(req.params.id).select("+eventoCalendario").session(session);
         if (!solicitud) return noEncontrada;
         if (solicitud.estado === "Finalizada") return error(409, "La agenda de una solicitud finalizada es de solo lectura.");
-        if (solicitud.eventoCalendario?.externalEventId) {
+        const google = modoCalendario() === "google";
+        if (!google && solicitud.eventoCalendario?.externalEventId) {
           return error(409, "El evento externo requiere conciliación antes de modificar la agenda.");
         }
 
@@ -136,7 +153,10 @@ function cambiarCalendario(accion) {
           }
           if (!solicitud.fechaEvaluacion) return error(409, "Programa la fecha y hora antes de crear el evento.");
           if (+solicitud.fechaEvaluacion <= Date.now()) return error(400, "La entrevista debe programarse para una fecha y hora futuras.");
-          guardarEvento(solicitud, req.usuario);
+          // En modo Google, "simular" reintenta la sincronización sin abrir una nueva versión.
+          const reintento = google && accion === "simular" && solicitud.eventoCalendario
+            && solicitud.eventoCalendario.estado !== "cancelado" && coincideProgramacion(solicitud, solicitud.eventoCalendario);
+          if (!reintento) guardarEvento(solicitud, req.usuario);
           if (accion === "programar") {
             const evento = solicitud.eventoCalendario;
             if (evento.ultimaConfirmacion?.version !== evento.versionProgramacion) {
@@ -148,6 +168,13 @@ function cambiarCalendario(accion) {
         if (solicitud.isModified()) await solicitud.save({ session });
         return [200, await resumenCalendario(solicitud, session)];
       });
+      // Google se llama fuera de la transacción: si falla, la programación queda guardada con el
+      // evento en estado "error" y se puede reintentar desde la agenda.
+      if (codigo === 200 && modoCalendario() === "google") {
+        await sincronizarAgenda(req.params.id);
+        const actualizada = await Solicitud.findById(req.params.id).select("+eventoCalendario");
+        return res.status(200).json(await resumenCalendario(actualizada));
+      }
       return res.status(codigo).json(cuerpo);
     } catch {
       return res.status(500).json({ mensaje: "No se pudo guardar la agenda. Consulta su estado antes de volver a intentarlo." });
