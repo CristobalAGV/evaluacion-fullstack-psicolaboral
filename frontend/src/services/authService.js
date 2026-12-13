@@ -14,3 +14,9 @@ export async function obtenerPerfil() {
   const { data } = await api.get("/auth/perfil");
   return data;
 }
+
+// Dominio corporativo exigido para el acceso interno (null si el servidor no lo valida).
+export async function obtenerPoliticaDominio() {
+  const { data } = await api.get("/auth/dominio");
+  return data;
+}

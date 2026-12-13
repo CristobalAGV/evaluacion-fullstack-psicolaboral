@@ -162,3 +162,36 @@ describe("Navbar", () => {
     expect(localStorage.getItem("usuario")).toBeNull();
   });
 });
+
+describe("Dominio corporativo en el acceso interno", () => {
+  beforeEach(() => limpiarSesion());
+  afterEach(() => limpiarSesion());
+
+  it("indica el dominio exigido y muestra el rechazo del servidor", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({ data: { dominio: "aquachile.cl", cuentasPrueba: true } });
+    const mensaje = "El acceso interno requiere un correo corporativo @aquachile.cl o una cuenta de prueba autorizada.";
+    vi.spyOn(api, "post").mockRejectedValue(errorAxios(403, mensaje));
+    renderizar(<Login />, { ruta: "/login", rutaDelElemento: "/login" });
+
+    const ayuda = await screen.findByText("Usa tu correo corporativo @aquachile.cl o una cuenta de prueba autorizada.");
+    expect(screen.getByLabelText("Correo").getAttribute("aria-describedby")).toBe(ayuda.id);
+    expect(api.get).toHaveBeenCalledWith("/auth/dominio");
+    fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "persona@gmail.com" } });
+    fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "secreto123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(mensaje);
+  });
+
+  it("sin validación de dominio (o sin respuesta del servidor) no muestra la ayuda", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({ data: { dominio: null, cuentasPrueba: false } });
+    const { unmount } = renderizar(<Login />, { ruta: "/login", rutaDelElemento: "/login" });
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    expect(screen.queryByText(/correo corporativo/)).toBeNull();
+    expect(screen.getByLabelText("Correo").getAttribute("aria-describedby")).toBeNull();
+    unmount();
+    get.mockRejectedValue(errorAxios(500, "caído"));
+    renderizar(<Login />, { ruta: "/login", rutaDelElemento: "/login" });
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/correo corporativo/)).toBeNull();
+  });
+});

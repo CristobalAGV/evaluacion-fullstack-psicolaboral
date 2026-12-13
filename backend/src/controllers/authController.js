@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import Usuario from "../models/Usuario.js";
+import { configuracionDominio, mensajeDominio, tipoAccesoInterno } from "../utils/dominioCorporativo.js";
 
 // El registro interno solo crea analistas y evaluadores; un admin no se puede auto-registrar.
 const ROLES_REGISTRO = ["analista", "evaluador", "jefatura"];
@@ -24,6 +25,9 @@ export async function registrar(req, res) {
       return res.status(400).json({ mensaje: "Rol no permitido. Elige analista o evaluador." });
     }
 
+    const dominio = configuracionDominio();
+    if (!tipoAccesoInterno(correo, dominio)) return res.status(400).json({ mensaje: mensajeDominio(dominio) });
+
     const existente = await Usuario.findOne({ correo });
     if (existente) {
       return res.status(409).json({ mensaje: "Ya existe un usuario con ese correo" });
@@ -47,6 +51,11 @@ export async function login(req, res) {
       return res.status(400).json({ mensaje: "Correo y contraseña son obligatorios" });
     }
 
+    // Se valida el correo escrito, antes de buscar la cuenta, para no revelar si existe.
+    const dominio = configuracionDominio();
+    const acceso = tipoAccesoInterno(correo, dominio);
+    if (!acceso) return res.status(403).json({ mensaje: mensajeDominio(dominio) });
+
     const usuario = await Usuario.findOne({ correo }).select("+password");
     if (!usuario) {
       return res.status(401).json({ mensaje: "Credenciales inválidas" });
@@ -60,7 +69,7 @@ export async function login(req, res) {
     const token = generarToken(usuario);
 
     return res.json({
-      usuario: { id: usuario._id, nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol },
+      usuario: { id: usuario._id, nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol, acceso },
       token,
     });
   } catch (error) {
@@ -74,4 +83,10 @@ export async function perfil(req, res) {
     return res.status(404).json({ mensaje: "Usuario no encontrado" });
   }
   return res.json({ id: usuario._id, nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol });
+}
+
+// Público: el formulario de acceso indica qué dominio se exige.
+export function politicaDominio(req, res) {
+  const config = configuracionDominio();
+  return res.json({ dominio: config?.dominio ?? null, cuentasPrueba: !!config?.excepciones.length });
 }

@@ -106,6 +106,26 @@ Render `MAIL_MODE=resend`, `MAIL_ENABLE_REAL_SEND=true`, `RESEND_API_KEY`,
 Sin un dominio verificado, Resend solo entrega al correo con el que se creó la cuenta: usa ese
 correo en `MAIL_TEST_RECIPIENT` y en `MAIL_TEST_REDIRECT`.
 
+### Acceso interno con dominio corporativo @aquachile.cl
+
+Con `DOMINIO_CORPORATIVO=aquachile.cl`, solo los correos de ese dominio pueden registrarse como
+usuarios internos e iniciar sesión (analista, evaluador, jefatura y admin). El correo se valida
+antes de buscar la cuenta, así que el rechazo (403) no revela si existe. El formulario de acceso
+muestra el dominio exigido (`GET /api/auth/dominio`).
+
+Como no hay autorización para usar cuentas reales de AquaChile, la validación se **simula con
+cuentas de prueba**: `CUENTAS_PRUEBA_INTERNAS` lista los correos autorizados fuera del dominio
+(por ejemplo, las cuentas de demostración que reciben las invitaciones de Calendar). El inicio de
+sesión informa si la cuenta es `corporativo` o `cuenta_prueba`.
+
+Los correos ficticios `@aquachile.cl` nunca reciben correos ni invitaciones reales: Resend solo
+entrega a `MAIL_TEST_RECIPIENT` (el resto se redirige a la bandeja de prueba) y Calendar solo
+invita a `CALENDAR_INVITADOS_PERMITIDOS`.
+
+> En una implementación corporativa, esta validación la haría **Microsoft Entra ID** (inicio de
+> sesión con el inquilino de AquaChile y grupos para los roles), reemplazando usuario y contraseña
+> propios. El resto de la aplicación (JWT de sesión, roles y permisos por ruta) se mantiene.
+
 Las capturas y las referencias a EP2 más abajo son antecedentes históricos del proyecto.
 
 ### Capturas EP2

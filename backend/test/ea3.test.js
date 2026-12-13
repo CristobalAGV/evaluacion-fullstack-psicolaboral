@@ -1381,3 +1381,39 @@ test("Resend real: confirmación, aviso al analista, asignación, avance, rechaz
     Object.assign(process.env, anterior);
   }
 });
+
+test("dominio corporativo: solo @aquachile.cl o cuentas de prueba autorizadas acceden y se registran", async () => {
+  const anterior = { dominio: process.env.DOMINIO_CORPORATIVO, cuentas: process.env.CUENTAS_PRUEBA_INTERNAS };
+  const entrar = (correoLogin, estado) => pedir("/auth/login", { metodo: "POST", estado, datos: { correo: correoLogin, password } });
+  const registrar = (correoNuevo, estado) => pedir("/auth/registro", { metodo: "POST", rol: "admin", estado,
+    datos: { nombre: "Cuenta corporativa ficticia", correo: correoNuevo, password, rol: "evaluador" } });
+  try {
+    // Sin la variable no se valida: el resto de las pruebas y la demo usan dominios ficticios.
+    assert.deepEqual((await pedir("/auth/dominio")).resultado, { dominio: null, cuentasPrueba: false });
+    assert.equal((await entrar(analista.correo)).resultado.usuario.acceso, "sin_validacion");
+
+    process.env.DOMINIO_CORPORATIVO = "@AquaChile.cl";
+    process.env.CUENTAS_PRUEBA_INTERNAS = ` ${analista.correo.toUpperCase()} `;
+    assert.deepEqual((await pedir("/auth/dominio")).resultado, { dominio: "aquachile.cl", cuentasPrueba: true });
+
+    // Fuera del dominio y sin autorización: rechazado antes de revisar la contraseña o la cuenta.
+    const rechazo = await entrar(evaluador.correo, 403);
+    assert.match(rechazo.resultado.mensaje, /@aquachile\.cl/);
+    await entrar("no-existe@otro-dominio.invalid", 403);
+    await entrar("evaluador@aquachile.cl.falso.invalid", 403);
+    // Cuenta de prueba autorizada fuera del dominio.
+    assert.equal((await entrar(analista.correo)).resultado.usuario.acceso, "cuenta_prueba");
+
+    // Registro: exige el dominio corporativo; luego la cuenta inicia sesión como corporativa.
+    await registrar("persona@gmail.example.invalid", 400);
+    await registrar("persona@evil-aquachile.cl", 400);
+    await registrar("Persona.Ficticia@AquaChile.cl", 201);
+    assert.equal((await entrar("persona.ficticia@aquachile.cl")).resultado.usuario.acceso, "corporativo");
+  } finally {
+    for (const [variable, valor] of [["DOMINIO_CORPORATIVO", anterior.dominio], ["CUENTAS_PRUEBA_INTERNAS", anterior.cuentas]]) {
+      if (valor === undefined) delete process.env[variable];
+      else process.env[variable] = valor;
+    }
+    await Usuario.deleteOne({ correo: "persona.ficticia@aquachile.cl" });
+  }
+});

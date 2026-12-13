@@ -2,8 +2,11 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import CampoPassword from "../components/CampoPassword";
+import AyudaDominio from "../components/AyudaDominio";
+import useDominioCorporativo from "../hooks/useDominioCorporativo";
 
 export default function Login() {
+  const politicaDominio = useDominioCorporativo();
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -51,12 +54,14 @@ export default function Login() {
                 </label>
                 <input
                   id="login-correo"
+                  aria-describedby={politicaDominio ? "login-ayuda-dominio" : undefined}
                   type="email" autoComplete="username"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
                   required
                   className="form-control"
                 />
+                <AyudaDominio id="login-ayuda-dominio" politica={politicaDominio} />
               </div>
               <CampoPassword
                 value={password}

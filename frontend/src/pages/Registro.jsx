@@ -2,10 +2,13 @@ import { useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
 import CampoPassword from "../components/CampoPassword";
+import AyudaDominio from "../components/AyudaDominio";
+import useDominioCorporativo from "../hooks/useDominioCorporativo";
 import NavegacionContextual from "../components/NavegacionContextual";
 import FormularioProtegido from "../components/FormularioProtegido";
 
 export default function Registro() {
+  const politicaDominio = useDominioCorporativo();
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
@@ -63,12 +66,14 @@ export default function Registro() {
                 </label>
                 <input
                   id="registro-correo"
+                  aria-describedby={politicaDominio ? "registro-ayuda-dominio" : undefined}
                   type="email"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
                   required
                   className="form-control"
                 />
+                <AyudaDominio id="registro-ayuda-dominio" politica={politicaDominio} />
               </div>
               <CampoPassword
                 value={password}
