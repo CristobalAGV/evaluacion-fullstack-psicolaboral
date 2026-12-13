@@ -1064,7 +1064,8 @@ test("simulación registra postulación y cambios de responsable sin duplicados 
   let red = 0;
   const modoAnterior = process.env.MAIL_MODE;
   const habilitacionAnterior = process.env.MAIL_ENABLE_REAL_SEND;
-  process.env.MAIL_MODE = "resend";
+  // Sin MAIL_MODE=resend todo queda simulado aunque se pida el envío real.
+  process.env.MAIL_MODE = "simulation";
   process.env.MAIL_ENABLE_REAL_SEND = "true";
   globalThis.fetch = async () => { red += 1; throw new Error("Red no permitida en simulación"); };
   try {
@@ -1078,10 +1079,16 @@ test("simulación registra postulación y cambios de responsable sin duplicados 
     assert.deepEqual(await respuestas.find((r) => r.status === 201).json(), { mensaje: "Postulación recibida" });
     const solicitud = await Solicitud.findOne({ oferta, correoPostulacion: correoFicticio });
     const filtro = { solicitud: solicitud._id };
-    let registros = await NotificacionEmail.find(filtro);
+    let registros = await NotificacionEmail.find({ ...filtro, tipo: "postulacion" });
     assert.equal(registros.length, 1);
     assert.equal(registros[0].destinatario, correoFicticio);
     assert.equal(registros[0].estado, "simulada");
+    // Aviso de nueva postulación a cada analista, sin datos del CV.
+    const avisos = await NotificacionEmail.find({ ...filtro, tipo: "nueva_postulacion" });
+    const analistas = await Usuario.find({ rol: "analista" }, "correo");
+    assert.deepEqual(avisos.map((a) => a.destinatario).sort(), analistas.map((a) => a.correo).sort());
+    assert.ok(avisos.every((a) => a.estado === "simulada"));
+    const enviadosAntes = await NotificacionEmail.countDocuments(filtro);
     const ruta = `/solicitudes/${solicitud.id}`;
     const asignar = (responsable, rol = "analista", estado = 200, adjunto) => pedir(ruta, {
       metodo: "PUT", rol, estado, datos: formulario({ candidatoNombre: nombre, candidatoCorreo: correoFicticio,
@@ -1089,7 +1096,7 @@ test("simulación registra postulación y cambios de responsable sin duplicados 
     });
     await asignar(evaluador.id, "evaluador", 403);
     await asignar("000000000000000000000010", "analista", 400);
-    assert.equal(await NotificacionEmail.countDocuments(filtro), 1);
+    assert.equal(await NotificacionEmail.countDocuments(filtro), enviadosAntes);
     await Promise.all([asignar(evaluador.id), asignar(evaluador.id)]);
     await asignar(evaluador.id);
     const adjunto = { campo: "cv", bytes: pdf, mime: "application/pdf", nombre: "CV_Ficticio.pdf" };
@@ -1098,7 +1105,8 @@ test("simulación registra postulación y cambios de responsable sin duplicados 
     registros = await NotificacionEmail.find({ ...filtro, tipo: "asignacion" }).sort({ createdAt: 1 });
     assert.deepEqual(registros.map((r) => r.destinatario), [evaluador.correo, ajeno.correo]);
     const { resultado: detalle } = await pedir(ruta, { rol: "analista" });
-    assert.deepEqual(detalle.notificacionesEmail, [{ tipo: "postulacion", estado: "simulada" }, { tipo: "asignacion", estado: "simulada" }]);
+    assert.deepEqual(detalle.notificacionesEmail, [{ tipo: "postulacion", estado: "simulada" },
+      { tipo: "nueva_postulacion", estado: "simulada" }, { tipo: "asignacion", estado: "simulada" }]);
     assert.deepEqual((await pedir(ruta, { rol: "ajeno" })).resultado.notificacionesEmail, [{ tipo: "asignacion", estado: "simulada" }]);
     await pedir(ruta, { rol: "evaluador", estado: 403 });
     assert.equal(red, 0);
@@ -1133,8 +1141,12 @@ test("fallo del registro no revierte la postulación y fallo de proveedor simula
     entorno: { ...entorno, MAIL_TEST_RECIPIENT: "otra-cuenta@example.invalid" }, transporte: transporteProhibido,
   });
   assert.equal(transporteProhibido.mock.callCount(), 0);
-  assert.equal((await NotificacionEmail.findOne({ claveIdempotencia: fueraLista.claveIdempotencia })).estado, "fallida");
-  await registrarNotificacion({ ...evento, claveIdempotencia: `deshabilitado/${solicitud.id}` }, { entorno });
+  const rechazada = await NotificacionEmail.findOne({ claveIdempotencia: fueraLista.claveIdempotencia });
+  assert.equal(rechazada.estado, "fallida");
+  assert.equal(rechazada.motivoError, "DESTINATARIO_NO_AUTORIZADO");
+  await registrarNotificacion({ ...evento, claveIdempotencia: `deshabilitado/${solicitud.id}` }, {
+    entorno: { ...entorno, MAIL_ENABLE_REAL_SEND: "false" }, transporte: transporteProhibido,
+  });
   assert.equal((await NotificacionEmail.findOne({ claveIdempotencia: `deshabilitado/${solicitud.id}` })).motivoError, "ENVIO_NO_HABILITADO");
   let peticiones = 0;
   let solicitudProveedor;
@@ -1278,5 +1290,94 @@ test("agenda simulada persiste con la solicitud, tolera concurrencia y conserva 
     assert.equal(externas, 0);
   } finally {
     globalThis.fetch = realFetch;
+  }
+});
+
+test("Resend real: confirmación, aviso al analista, asignación, avance, rechazo y entrevista con registro de resultados", async () => {
+  const oferta = await solicitudesPublicadas();
+  const postulante = "resend-postulante@example.invalid";
+  const bandeja = "bandeja-pruebas@example.invalid";
+  const anterior = { ...process.env };
+  // Solo el postulante y el evaluador están autorizados; el resto se redirige a la bandeja de pruebas.
+  Object.assign(process.env, {
+    MAIL_MODE: "resend", MAIL_ENABLE_REAL_SEND: "true", RESEND_API_KEY: "clave-ficticia", MAIL_FROM: "AquaChile EA3 <remitente@example.invalid>",
+    MAIL_TEST_RECIPIENT: `${postulante}, ${evaluador.correo}`, MAIL_TEST_REDIRECT: bandeja,
+  });
+  const enviados = [];
+  let fallar = false;
+  globalThis.fetch = async (destino, opciones) => {
+    assert.equal(String(destino), "https://api.resend.com/emails");
+    assert.equal(opciones.headers.Authorization, "Bearer clave-ficticia");
+    const cuerpo = JSON.parse(opciones.body);
+    enviados.push({ ...cuerpo, clave: opciones.headers["Idempotency-Key"] });
+    return fallar ? new Response("{}", { status: 500 }) : Response.json({ id: `correo-${enviados.length}` });
+  };
+  const registro = async (filtro) => NotificacionEmail.findOne(filtro).sort({ createdAt: -1, _id: -1 }).lean();
+  try {
+    await pedir("/postulaciones", { metodo: "POST", estado: 201, ip: "192.0.2.150",
+      datos: postular(oferta, undefined, { correo: postulante }) });
+    const solicitud = await Solicitud.findOne({ oferta, correoPostulacion: postulante });
+    const filtro = { solicitud: solicitud._id };
+
+    // Confirmación al postulante: enviada a su correo, sin adjuntos.
+    const confirmacion = await registro({ ...filtro, tipo: "postulacion" });
+    assert.equal(confirmacion.estado, "enviada");
+    assert.match(confirmacion.proveedorId, /^correo-\d+$/);
+    const correoConfirmacion = enviados.find((e) => e.to[0] === postulante);
+    assert.match(correoConfirmacion.subject, /^Confirmación de postulación/);
+    assert.equal(correoConfirmacion.from, "AquaChile EA3 <remitente@example.invalid>");
+    assert.equal(correoConfirmacion.attachments, undefined);
+
+    // Aviso al analista (no autorizado): redirigido a la bandeja de pruebas indicando el destinatario.
+    const aviso = await registro({ ...filtro, tipo: "nueva_postulacion", destinatario: analista.correo });
+    assert.equal(aviso.estado, "enviada");
+    assert.equal(aviso.redirigidoA, bandeja);
+    const correoAviso = enviados.find((e) => e.subject.includes(`[Prueba para ${analista.correo}]`));
+    assert.deepEqual(correoAviso.to, [bandeja]);
+    assert.match(correoAviso.subject, /Nueva postulación recibida/);
+    assert.match(correoAviso.text, new RegExp(`Destinatario original: ${analista.correo}`));
+    assert.doesNotMatch(correoAviso.text, /CV_Ficticio/);
+
+    // Asignación al evaluador.
+    const ruta = `/solicitudes/${solicitud.id}`;
+    await pedir(ruta, { metodo: "PUT", rol: "analista", datos: formulario({ candidatoNombre: nombre, candidatoCorreo: postulante,
+      candidatoTelefono: telefono, familiaDeCargo: familia.id, cargo: solicitud.cargo, profesionalResponsable: evaluador.id }) });
+    assert.equal((await registro({ ...filtro, tipo: "asignacion" })).estado, "enviada");
+    assert.deepEqual(enviados.at(-1).to, [evaluador.correo]);
+
+    // Avance y rechazo al postulante, con lenguaje respetuoso; repetir el mismo estado no reenvía.
+    await pedir(`${ruta}/estado`, { metodo: "PATCH", rol: "analista", datos: { estado: "En proceso" } });
+    assert.match(enviados.at(-1).subject, /^Tu postulación avanza/);
+    assert.equal((await registro({ ...filtro, tipo: "avance" })).estado, "enviada");
+    const antesDeRepetir = enviados.length;
+    await pedir(`${ruta}/estado`, { metodo: "PATCH", rol: "analista", datos: { estado: "En proceso" } });
+    assert.equal(enviados.length, antesDeRepetir);
+
+    // Entrevista: el aviso al evaluador sale después de confirmar la transacción.
+    const agenda = await pedir(`${ruta}/calendario`, { metodo: "PATCH", rol: "analista",
+      datos: { fechaLocal: "2031-07-01T10:00", duracion: 45, confirmarEntrevista: true } });
+    assert.deepEqual(agenda.resultado.notificacion, { tipo: "entrevista_programada", estado: "enviada" });
+    assert.match(enviados.at(-1).subject, /^Entrevista psicolaboral programada/);
+
+    // Si Resend falla, el cambio de estado se guarda igual y el error queda registrado.
+    fallar = true;
+    await pedir(`${ruta}/estado`, { metodo: "PATCH", rol: "analista", datos: { estado: "Finalizada", resultado: "Rechazada" } });
+    assert.equal((await Solicitud.findById(solicitud.id)).estado, "Finalizada");
+    const rechazo = await registro({ ...filtro, tipo: "rechazo" });
+    assert.equal(rechazo.estado, "fallida");
+    assert.equal(rechazo.motivoError, "ERROR_PROVEEDOR");
+    assert.match(enviados.at(-1).subject, /^Resultado de tu postulación/);
+    assert.match(enviados.at(-1).text, /no continuarás en el proceso/);
+
+    const { resultado: detalle } = await pedir(ruta, { rol: "analista" });
+    assert.deepEqual(detalle.notificacionesEmail.map(({ tipo, estado }) => [tipo, estado]), [
+      ["postulacion", "enviada"], ["nueva_postulacion", "enviada"], ["asignacion", "enviada"],
+      ["avance", "enviada"], ["rechazo", "fallida"],
+    ]);
+    assert.ok(enviados.every((e) => !JSON.stringify(e).includes("clave-ficticia")));
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const clave of Object.keys(process.env)) if (!(clave in anterior)) delete process.env[clave];
+    Object.assign(process.env, anterior);
   }
 });

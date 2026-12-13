@@ -85,7 +85,8 @@ async function registrarConfirmacion(solicitud, accion, usuario, session, inicio
   if (!evaluadorId) return;
   const evaluador = await Usuario.findById(evaluadorId, "nombre correo").session(session).lean();
   if (!evaluador) return;
-  await registrarNotificacion({
+  // Devuelve el envío pendiente: se ejecuta solo después de confirmar la transacción.
+  return registrarNotificacion({
     tipo: `entrevista_${accion}`, solicitud: solicitud._id, evaluadorId,
     destinatario: evaluador.correo, nombre: evaluador.nombre, cargo: solicitud.cargo,
     fechaEntrevista: fechaChile.format(inicio), duracion: duracion(solicitud),
@@ -111,7 +112,10 @@ export async function consultarCalendario(req, res) {
 function cambiarCalendario(accion) {
   return async (req, res) => {
     try {
+      let despachos = [];
       const [codigo, cuerpo] = await mongoose.connection.transaction(async (session) => {
+        despachos = [];
+        const anotar = (despacho) => { if (despacho) despachos.push(despacho); };
         const solicitud = await Solicitud.findById(req.params.id).select("+eventoCalendario").session(session);
         if (!solicitud) return noEncontrada;
         if (solicitud.estado === "Finalizada") return error(409, "La agenda de una solicitud finalizada es de solo lectura.");
@@ -138,7 +142,7 @@ function cambiarCalendario(accion) {
           }
           solicitud.fechaEvaluacion = null;
           if (fechaAnterior) {
-            await registrarConfirmacion(solicitud, "cancelada", req.usuario, session, fechaAnterior);
+            anotar(await registrarConfirmacion(solicitud, "cancelada", req.usuario, session, fechaAnterior));
           }
         } else {
           if (!responsableId(solicitud)) return error(409, "Asigna un evaluador antes de programar la entrevista.");
@@ -161,17 +165,18 @@ function cambiarCalendario(accion) {
             const evento = solicitud.eventoCalendario;
             if (evento.ultimaConfirmacion?.version !== evento.versionProgramacion) {
               const cambio = fechaAnterior && (+fechaAnterior !== +solicitud.fechaEvaluacion || duracionAnterior !== duracion(solicitud));
-              await registrarConfirmacion(solicitud, cambio ? "reprogramada" : "programada", req.usuario, session, solicitud.fechaEvaluacion);
+              anotar(await registrarConfirmacion(solicitud, cambio ? "reprogramada" : "programada", req.usuario, session, solicitud.fechaEvaluacion));
             }
           }
         }
         if (solicitud.isModified()) await solicitud.save({ session });
         return [200, await resumenCalendario(solicitud, session)];
       });
+      if (codigo === 200) await Promise.all(despachos.map((despachar) => despachar()));
       // Google se llama fuera de la transacción: si falla, la programación queda guardada con el
       // evento en estado "error" y se puede reintentar desde la agenda.
-      if (codigo === 200 && modoCalendario() === "google") {
-        await sincronizarAgenda(req.params.id);
+      if (codigo === 200 && (modoCalendario() === "google" || despachos.length)) {
+        if (modoCalendario() === "google") await sincronizarAgenda(req.params.id);
         const actualizada = await Solicitud.findById(req.params.id).select("+eventoCalendario");
         return res.status(200).json(await resumenCalendario(actualizada));
       }

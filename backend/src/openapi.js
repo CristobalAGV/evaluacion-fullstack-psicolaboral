@@ -180,8 +180,11 @@ export default {
         cvPostulacion: referenciaPoblada("Archivo"), informePostulacion: referenciaPoblada("Archivo"),
         profesionalResponsable: referenciaPoblada("Usuario"), preseleccion: ref("Preseleccion"),
         calendarioEntrevista: agendaEntrevista,
-        notificacionesEmail: lista(objeto({ tipo: { ...texto, enum: ["postulacion", "asignacion"] },
-          estado: { ...texto, enum: ["simulada", "pendiente", "enviada", "fallida"] } })),
+        notificacionesEmail: lista(objeto({
+          tipo: { ...texto, enum: ["postulacion", "nueva_postulacion", "asignacion", "avance", "rechazo", "cierre"] },
+          estado: { ...texto, enum: ["simulada", "pendiente", "enviada", "fallida"] },
+          motivoError: { ...texto, enum: ["ENVIO_NO_HABILITADO", "DESTINATARIO_NO_AUTORIZADO", "ERROR_PROVEEDOR"] },
+          redirigidoA: { ...texto, format: "email", description: "Bandeja de prueba que recibió el correo (MAIL_TEST_REDIRECT)." } })),
         estado: estados, fechaEvaluacion: { ...fecha, nullable: true }, observaciones: texto, mensajeAdicional: texto,
         resultado: resultadoHumano }),
       Evaluacion: objeto({ ...datosEvaluacion.properties, _id: id, solicitud: id, fechaEvaluacion: fecha }),

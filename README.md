@@ -76,6 +76,36 @@ fecha de sincronización. **Consultar estado del calendario** verifica el evento
 > genera uno nuevo con `npm run calendar:token` poco antes de la presentación, o publica la app
 > (*En producción*) en la pantalla de consentimiento.
 
+### Correos reales con Resend
+
+Con `MAIL_MODE=resend` y `MAIL_ENABLE_REAL_SEND=true`, el backend envía por Resend:
+
+| Evento | Destinatario | Asunto |
+|---|---|---|
+| Postulación desde el portal | Postulante | Confirmación de postulación — *cargo* |
+| Postulación desde el portal | Cada analista | Nueva postulación recibida — *cargo* |
+| Asignación o cambio de evaluador | Evaluador | Nueva evaluación psicolaboral asignada |
+| Solicitud pasa a **En proceso** | Postulante | Tu postulación avanza — *cargo* |
+| Solicitud **Finalizada** (Aprobada o sin resultado) | Postulante | Proceso de evaluación finalizado — *cargo* |
+| Solicitud **Finalizada** con resultado **Rechazada** | Postulante | Resultado de tu postulación — *cargo* |
+| Entrevista programada, reprogramada o cancelada | Evaluador | Entrevista psicolaboral … |
+
+- Los correos no adjuntan el CV ni incluyen el informe: solo el nombre, el cargo y la etapa.
+- Cada envío queda registrado en MongoDB (`NotificacionEmail`) con su estado (`simulada`,
+  `pendiente`, `enviada`, `fallida`), el identificador de Resend y el motivo de error
+  (`ENVIO_NO_HABILITADO`, `DESTINATARIO_NO_AUTORIZADO`, `ERROR_PROVEEDOR`). El detalle de la
+  solicitud muestra ese estado en **Notificaciones por correo**.
+- Si Resend falla, la operación de negocio (postulación, cambio de estado, agenda) se guarda igual
+  y el correo queda como `fallida`. Una clave de idempotencia evita duplicados.
+- Solo se envía directamente a `MAIL_TEST_RECIPIENT`. Con `MAIL_TEST_REDIRECT`, los demás correos
+  llegan a esa bandeja de prueba con el asunto `[Prueba para <destinatario>] …`.
+
+**Activación:** crea una cuenta en [Resend](https://resend.com), genera una API key y define en
+Render `MAIL_MODE=resend`, `MAIL_ENABLE_REAL_SEND=true`, `RESEND_API_KEY`,
+`MAIL_FROM=AquaChile EA3 <onboarding@resend.dev>`, `MAIL_TEST_RECIPIENT` y `MAIL_TEST_REDIRECT`.
+Sin un dominio verificado, Resend solo entrega al correo con el que se creó la cuenta: usa ese
+correo en `MAIL_TEST_RECIPIENT` y en `MAIL_TEST_REDIRECT`.
+
 Las capturas y las referencias a EP2 más abajo son antecedentes históricos del proyecto.
 
 ### Capturas EP2

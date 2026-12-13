@@ -5,7 +5,7 @@ import Solicitud from "../models/Solicitud.js";
 import Archivo from "../models/Archivo.js";
 import { crearContenedorCv, guardarArchivo } from "../utils/validarArchivo.js";
 import { calcularPreseleccion } from "../utils/preseleccion.js";
-import { registrarNotificacion } from "./notificacionesEmail.js";
+import { notificarNuevaPostulacion, registrarNotificacion } from "./notificacionesEmail.js";
 
 export async function registrarPostulacionOferta({ ofertaId, nombre, correo, telefono, mensajeAdicional, archivo, antecedentes }) {
   // Un registro de postulación equivale a una solicitud pendiente sin evaluador.
@@ -52,6 +52,8 @@ export async function registrarPostulacionOferta({ ofertaId, nombre, correo, tel
         ...resultado, tipo: "postulacion", nombre, destinatario: correo,
         claveIdempotencia: `postulacion/${resultado.solicitud}`,
       });
+      await notificarNuevaPostulacion({ solicitud: resultado.solicitud, cargo: resultado.cargo, postulante: nombre })
+        .catch(() => {});
       return 201;
     } catch (error) {
       if (error.code === 11000 && error.keyPattern?.oferta) return 409;

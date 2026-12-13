@@ -210,8 +210,26 @@ describe("SolicitudDetalle", () => {
       notificacionesEmail: [{ tipo: "postulacion", estado: "simulada" }, { tipo: "asignacion", estado: "enviada" }],
     }) });
     expect(screen.getByText("Confirmación de postulación: Simulado")).toBeTruthy();
-    expect(screen.getByText("Asignación de evaluador: Enviado al proveedor")).toBeTruthy();
+    expect(screen.getByText("Asignación de evaluador: Enviado por Resend")).toBeTruthy();
     expect(screen.queryByText(/entregado/i)).toBeNull();
+  });
+
+  it("muestra los avisos al analista y al postulante, la redirección de prueba y el motivo de un fallo", async () => {
+    await abrirDetalle(USUARIOS.analista, { solicitud: crearSolicitud({
+      notificacionesEmail: [
+        { tipo: "nueva_postulacion", estado: "enviada", redirigidoA: "bandeja@example.invalid" },
+        { tipo: "avance", estado: "enviada" },
+        { tipo: "rechazo", estado: "fallida", motivoError: "ERROR_PROVEEDOR" },
+        { tipo: "cierre", estado: "fallida", motivoError: "DESTINATARIO_NO_AUTORIZADO" },
+      ],
+    }) });
+    const textos = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(textos).toEqual(expect.arrayContaining([
+      "Aviso de nueva postulación al analista: Enviado por Resend (a la bandeja de prueba bandeja@example.invalid)",
+      "Avance al postulante: Enviado por Resend",
+      "Resultado al postulante: Fallido (Resend rechazó el envío)",
+      "Cierre al postulante: Fallido (destinatario no autorizado para pruebas)",
+    ]));
   });
 
   const preseleccionFicticia = {

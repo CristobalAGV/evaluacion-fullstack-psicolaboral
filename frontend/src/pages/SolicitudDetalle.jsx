@@ -24,8 +24,16 @@ import AvisoSoloConsulta from "../components/AvisoSoloConsulta";
 import FormularioProtegido from "../components/FormularioProtegido";
 
 const ESTADOS_EVALUACION = ["Pendiente", "En proceso", "Finalizada"];
-const ESTADOS_CORREO = { simulada: "Simulado", pendiente: "Pendiente", enviada: "Enviado al proveedor", fallida: "Fallido" };
-const TIPOS_CORREO = { postulacion: "Confirmación de postulación", asignacion: "Asignación de evaluador" };
+const ESTADOS_CORREO = { simulada: "Simulado", pendiente: "Pendiente", enviada: "Enviado por Resend", fallida: "Fallido" };
+const TIPOS_CORREO = {
+  postulacion: "Confirmación de postulación", nueva_postulacion: "Aviso de nueva postulación al analista",
+  asignacion: "Asignación de evaluador", avance: "Avance al postulante", rechazo: "Resultado al postulante",
+  cierre: "Cierre al postulante",
+};
+const MOTIVOS_CORREO = {
+  ENVIO_NO_HABILITADO: "envío real no configurado", DESTINATARIO_NO_AUTORIZADO: "destinatario no autorizado para pruebas",
+  ERROR_PROVEEDOR: "Resend rechazó el envío",
+};
 // Misma clase de estado que el panel (config/estadosSolicitud.js).
 function InsigniaEstado({ estado }) {
   return <span className={`badge ${claseEstado(estado)}`}>{estado}</span>;
@@ -456,8 +464,12 @@ export default function SolicitudDetalle() {
                   <dt className="small text-secondary fw-normal">Notificaciones por correo</dt>
                   <dd className="mb-0">
                     <ul className="list-unstyled mb-0">
-                      {solicitud.notificacionesEmail.map(({ tipo, estado }) => (
-                        <li key={tipo}>{TIPOS_CORREO[tipo]}: {ESTADOS_CORREO[estado]}</li>
+                      {solicitud.notificacionesEmail.map(({ tipo, estado, motivoError, redirigidoA }) => (
+                        <li key={tipo}>
+                          {TIPOS_CORREO[tipo] ?? tipo}: {ESTADOS_CORREO[estado] ?? estado}
+                          {redirigidoA && <span className="text-secondary"> (a la bandeja de prueba {redirigidoA})</span>}
+                          {estado === "fallida" && motivoError && <span className="text-secondary"> ({MOTIVOS_CORREO[motivoError] ?? motivoError})</span>}
+                        </li>
                       ))}
                     </ul>
                   </dd>

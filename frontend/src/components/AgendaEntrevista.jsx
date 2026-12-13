@@ -14,7 +14,7 @@ const erroresGoogle = {
 };
 const roles = { candidato: "Candidato", evaluador: "Evaluador" };
 const estadosEntrevista = { programada: "Programada", reprogramada: "Reprogramada", cancelada: "Cancelada" };
-const estadosCorreo = { simulada: "Simulada", pendiente: "Pendiente", enviada: "Enviada al proveedor", fallida: "Fallida" };
+const estadosCorreo = { simulada: "Simulada", pendiente: "Pendiente", enviada: "Enviada por Resend", fallida: "Fallida" };
 const fechaChile = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
 });

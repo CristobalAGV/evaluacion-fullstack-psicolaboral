@@ -8,7 +8,9 @@ import Evaluacion from "../models/Evaluacion.js";
 import Archivo from "../models/Archivo.js";
 import Informe from "../models/Informe.js";
 import NotificacionEmail from "../models/NotificacionEmail.js";
-import { notificarAsignacion, resumenNotificaciones } from "../services/notificacionesEmail.js";
+import {
+  notificarAsignacion, notificarEstadoPostulante, resumenNotificaciones, tipoCorreoEstado,
+} from "../services/notificacionesEmail.js";
 import { resumenCalendario } from "./calendarioController.js";
 import { esEvaluadorResponsable, puedeConsultarSolicitud } from "../middleware/auth.js";
 import { reemplazarAdjuntoSolicitud } from "../services/postulacionOferta.js";
@@ -417,6 +419,7 @@ export async function actualizarEstadoSolicitud(req, res) {
       });
     }
 
+    const anterior = { estado: solicitud.estado, resultado: solicitud.resultado ?? null };
     solicitud.estado = estado;
     // Al salir de "Finalizada" el resultado deja de aplicarse.
     if (estado !== "Finalizada") solicitud.resultado = null;
@@ -427,6 +430,10 @@ export async function actualizarEstadoSolicitud(req, res) {
       "familiaDeCargo",
       { path: "profesionalResponsable", select: "nombre correo rol" },
     ]);
+    // Correo al postulante solo si cambió la etapa (o el resultado de una solicitud finalizada).
+    const tipoCorreo = tipoCorreoEstado(solicitud.estado, solicitud.resultado);
+    const tipoAnterior = tipoCorreoEstado(anterior.estado, anterior.resultado);
+    if (tipoCorreo && tipoCorreo !== tipoAnterior) await notificarEstadoPostulante(solicitud, solicitud.candidato, tipoCorreo);
 
     return res.json(solicitud);
   } catch (error) {
