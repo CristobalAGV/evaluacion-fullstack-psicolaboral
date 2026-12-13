@@ -162,6 +162,25 @@ autorizados la ven, y cada descarga verifica la sesión y el permiso.
 
 ![Expediente privado con CV, pauta e informe de entrevista](capturas/manual/12-carpeta-privada.png)
 
+### Transcripción o anotaciones de la entrevista
+
+Al final del expediente, el evaluador asignado (o el analista) puede guardar la transcripción o
+sus anotaciones de la entrevista en TXT, PDF o Word, de hasta 5 MB.
+
+1. Selecciona el archivo.
+2. Indica **cómo autorizó el candidato** el registro: verbal al inicio de la entrevista grabada,
+   por escrito o por correo.
+3. Marca **Confirmo que el candidato autorizó el registro y el uso de la transcripción** y pulsa
+   **Guardar transcripción**. Sin esa confirmación el botón no se habilita y la API rechaza el
+   archivo.
+
+El expediente muestra el archivo, el medio de autorización, quién la registró y cuándo.
+**Reemplazar** sube una nueva versión y **Eliminar** la borra, por ejemplo si el candidato retira
+su autorización. Cada acción queda en la bitácora. La jefatura no puede ver ni descargar la
+transcripción.
+
+![Transcripción guardada con su autorización](capturas/manual/23-transcripcion.png)
+
 ## 9. Agenda de entrevista con Google Calendar y Meet
 
 Requiere una solicitud activa con evaluador asignado.
@@ -289,7 +308,7 @@ Solo para el administrador, en **Usuarios**.
 ## 16. Glosario
 
 - **Solicitud:** ficha que vincula a un candidato con su proceso de evaluación.
-- **Expediente:** carpeta privada con el CV, la pauta y el informe de entrevista.
+- **Expediente:** carpeta privada con el CV, la pauta, el informe y la transcripción de la entrevista.
 - **Preselección:** comparación automática de lo declarado por el candidato con los requisitos
   de la oferta.
 - **Evaluador:** psicólogo o profesional que entrevista y redacta el informe.

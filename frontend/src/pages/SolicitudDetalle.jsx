@@ -14,6 +14,7 @@ import MotivoPreseleccion from "../components/MotivoPreseleccion";
 import SelectorCv from "../components/SelectorCv";
 import ExpedientePostulante from "../components/ExpedientePostulante";
 import BitacoraSolicitud from "../components/BitacoraSolicitud";
+import TranscripcionEntrevista from "../components/TranscripcionEntrevista";
 import AgendaEntrevista from "../components/AgendaEntrevista";
 import PreseleccionDetalle from "../components/PreseleccionDetalle";
 import { requiereContinuidad } from "../config/preseleccion";
@@ -310,7 +311,7 @@ export default function SolicitudDetalle() {
   const claveBitacora = JSON.stringify([
     solicitud.estado, solicitud.resultado, solicitud.profesionalResponsable?._id, solicitud.observaciones,
     solicitud.fechaEvaluacion, solicitud.calendarioEntrevista?.evento?.estado, solicitud.preseleccion,
-    solicitud.cvPostulacion?._id, informeArchivo?._id, evaluaciones.map((e) => [e._id, e.estado, e.updatedAt]),
+    solicitud.cvPostulacion?._id, informeArchivo?._id, solicitud.transcripcionPostulacion?._id, evaluaciones.map((e) => [e._id, e.estado, e.updatedAt]),
     revisionEdicion,
   ]);
 
@@ -531,6 +532,15 @@ export default function SolicitudDetalle() {
                       candidato: { ...anterior.candidato, informeArchivoId: informeArchivo, informeEntrevistaUrl: "" },
                     }))
                   }
+              />
+              <TranscripcionEntrevista
+                key={`transcripcion-${id}`}
+                solicitudId={id}
+                archivo={solicitud.transcripcionPostulacion}
+                autorizacion={solicitud.autorizacionTranscripcion}
+                onCambio={(transcripcionPostulacion, autorizacionTranscripcion) => setSolicitud((anterior) =>
+                  anterior?._id === id ? { ...anterior, transcripcionPostulacion, autorizacionTranscripcion } : anterior
+                )}
               />
             </div>
           </section>}

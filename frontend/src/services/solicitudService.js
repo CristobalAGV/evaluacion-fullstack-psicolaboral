@@ -80,3 +80,16 @@ export async function obtenerBitacora(id) {
   const { data } = await api.get(`/solicitudes/${id}/bitacora`);
   return data;
 }
+
+export async function subirTranscripcion(id, archivo, medioAutorizacion) {
+  const formulario = new FormData();
+  formulario.append("autorizacionCandidato", "true");
+  formulario.append("medioAutorizacion", medioAutorizacion);
+  formulario.append("transcripcion", archivo);
+  const { data } = await api.put(`/solicitudes/${id}/transcripcion`, formulario);
+  return data;
+}
+
+export async function eliminarTranscripcion(id) {
+  await api.delete(`/solicitudes/${id}/transcripcion`);
+}

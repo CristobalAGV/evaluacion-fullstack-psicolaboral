@@ -126,6 +126,15 @@ invita a `CALENDAR_INVITADOS_PERMITIDOS`.
 > sesión con el inquilino de AquaChile y grupos para los roles), reemplazando usuario y contraseña
 > propios. El resto de la aplicación (JWT de sesión, roles y permisos por ruta) se mantiene.
 
+### Transcripción o anotaciones de la entrevista
+
+La carpeta privada de cada solicitud guarda también la transcripción o las anotaciones de la
+entrevista (`PUT /api/solicitudes/:id/transcripcion`, campo `transcripcion`: TXT en UTF-8, PDF,
+DOC o DOCX de hasta 5 MB). Solo se acepta con `autorizacionCandidato=true` y el
+`medioAutorizacion` (`verbal_grabada`, `escrita` o `correo`); se guardan fecha y usuario de la
+autorización. `DELETE` la elimina si el candidato retira su permiso. Suben y descargan el analista,
+el admin y el evaluador asignado; la jefatura no accede. Cada cambio queda en la bitácora.
+
 ### Cierre de ofertas y fecha límite
 
 Una oferta puede tener una **fecha límite de postulación** opcional (`fechaLimitePostulacion`,

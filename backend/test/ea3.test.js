@@ -406,7 +406,7 @@ test("flujo integrado de dos ofertas reutiliza candidato y mantiene separados lo
   assert.equal(expediente.estado, "Pendiente");
   assert.deepEqual(expediente.documentos, {
     cv: { _id: String(postulacion.cvPostulacion), nombreOriginal: "CV_Ficticio.pdf" },
-    informe: null, pauta: true,
+    informe: null, transcripcion: null, pauta: true,
   });
   assert.deepEqual((await pedir(rutaExpediente, { rol: "admin" })).resultado, expediente);
   const expedienteOtra = (await pedir(`/solicitudes/${otra.id}/carpeta`, { rol: "analista" })).resultado;
@@ -458,7 +458,7 @@ test("flujo integrado de dos ofertas reutiliza candidato y mantiene separados lo
   assert.deepEqual((await pedir(rutaExpediente, { rol: "evaluador" })).resultado.documentos, {
     cv: { _id: editada.cvPostulacion._id, nombreOriginal: "CV_Nuevo.docx" },
     informe: { _id: informe.informeArchivo._id, nombreOriginal: "Entrevista.docx" },
-    pauta: true,
+    transcripcion: null, pauta: true,
   });
   await pedir(`/archivos/${informe.informeArchivo._id}`, { rol: "evaluador" });
   assert.match((await extraerTextoDeArchivo(informe.informeArchivo._id, "la entrevista")).texto, /ficticios/);
@@ -806,7 +806,7 @@ test("descarga las pautas maestras por familia con JWT y asignación", async () 
   const solicitudSinPauta = await crear(sinPauta.id);
   const expedienteSinPauta = (await pedir(`/solicitudes/${solicitudSinPauta.id}/carpeta`, { rol: "admin" })).resultado;
   assert.equal(expedienteSinPauta.carpeta, null);
-  assert.deepEqual(expedienteSinPauta.documentos, { cv: null, informe: null, pauta: false });
+  assert.deepEqual(expedienteSinPauta.documentos, { cv: null, informe: null, transcripcion: null, pauta: false });
   const ruta = `/solicitudes/${solicitudSinPauta.id}/pauta-entrevista`;
   const { resultado: error } = await pedir(ruta, { rol: "admin", estado: 404 });
   assert.match(error.mensaje, /no tiene una pauta/);
@@ -1622,4 +1622,89 @@ test("cierre de oferta con motivo y fecha, y fecha límite de postulación", asy
   await pedir(`/ofertas/${borrador._id}`, { metodo: "DELETE", rol: "analista", estado: 204 });
   assert.equal((await Oferta.findById(borrador._id)).estado, "archivada");
   await cerrar(borrador, { motivo: "cupos_completos" }, 409);
+});
+
+test("transcripción de la entrevista: exige autorización, valida formato, restringe acceso y queda en la bitácora", async () => {
+  const ofertaId = await solicitudesPublicadas();
+  await pedir("/postulaciones", {
+    metodo: "POST", estado: 201,
+    datos: postular(ofertaId, undefined, { correo: "transcripcion@example.invalid", nombre: "Transcripción Ficticia" }),
+  });
+  const solicitud = await Solicitud.findOneAndUpdate(
+    { correoPostulacion: "transcripcion@example.invalid" }, { profesionalResponsable: evaluador._id }, { returnDocument: "after" },
+  );
+  const base = `/solicitudes/${solicitud.id}`;
+  const texto = "Entrevistadora: ¿Cómo organizas los turnos?\nCandidata: Priorizo la seguridad del equipo.\n";
+  const subir = (datos, adjunto, estado = 200, rol = "evaluador") => pedir(`${base}/transcripcion`, {
+    metodo: "PUT", rol, estado, datos: formulario(datos, adjunto),
+  });
+  const txt = { campo: "transcripcion", bytes: texto, mime: "text/plain", nombre: "Transcripción_entrevista.txt" };
+  const autorizada = { autorizacionCandidato: "true", medioAutorizacion: "verbal_grabada" };
+
+  // Autorización obligatoria y medio válido.
+  assert.match((await subir({}, txt, 400)).resultado.mensaje, /autorizó/);
+  await subir({ autorizacionCandidato: "true" }, txt, 400);
+  await subir({ autorizacionCandidato: "true", medioAutorizacion: "telepatía" }, txt, 400);
+  await subir(autorizada, undefined, 400);
+  // Formato: TXT en UTF-8 sin bytes nulos, PDF o Word; el contenido debe coincidir con la extensión.
+  await subir(autorizada, { ...txt, bytes: Buffer.from([0x41, 0x00, 0x42]) }, 400);
+  await subir(autorizada, { ...txt, bytes: Buffer.from([0xff, 0xfe, 0x41]) }, 400);
+  await subir(autorizada, { ...txt, nombre: "audio.mp3", mime: "audio/mpeg" }, 400);
+  await subir(autorizada, { ...txt, nombre: "notas.pdf", mime: "application/pdf" }, 400);
+  // Permisos: evaluador ajeno y jefatura no suben; sin sesión 401; solicitud inexistente 404.
+  await subir(autorizada, txt, 403, "ajeno");
+  await subir(autorizada, txt, 403, "jefatura");
+  await pedir(`${base}/transcripcion`, { metodo: "PUT", datos: formulario(autorizada, txt), estado: 401 });
+  await pedir("/solicitudes/000000000000000000000001/transcripcion", { metodo: "PUT", rol: "admin", datos: formulario(autorizada, txt), estado: 404 });
+  assert.equal(await Archivo.countDocuments({ solicitudId: solicitud._id, tipo: "transcripcion" }), 0);
+
+  const { resultado } = await subir(autorizada, { ...txt, mime: "text/plain; charset=utf-8" });
+  assert.equal(resultado.transcripcionArchivo.nombreOriginal, "Transcripción_entrevista.txt");
+  assert.equal(resultado.transcripcionArchivo.tipo, "transcripcion");
+  assert.equal(resultado.autorizacionTranscripcion.medio, "verbal_grabada");
+  assert.equal(String(resultado.autorizacionTranscripcion.usuario._id), evaluador.id);
+
+  // Queda en el contenedor privado del candidato, junto al CV, y se ve en el detalle y la carpeta.
+  const guardado = await Archivo.findById(resultado.transcripcionArchivo._id);
+  const cv = await Archivo.findById(solicitud.cvPostulacion);
+  assert.equal(guardado.clave.split("/").slice(0, 2).join("/"), cv.clave.split("/").slice(0, 2).join("/"));
+  const { resultado: detalle } = await pedir(base, { rol: "analista" });
+  assert.equal(detalle.transcripcionPostulacion.nombreOriginal, "Transcripción_entrevista.txt");
+  assert.equal(detalle.autorizacionTranscripcion.usuario.nombre, evaluador.nombre);
+  const { resultado: carpeta } = await pedir(`${base}/carpeta`, { rol: "evaluador" });
+  assert.equal(carpeta.documentos.transcripcion.nombreOriginal, "Transcripción_entrevista.txt");
+
+  // Descarga: analista y evaluador asignado sí; evaluador ajeno y jefatura no.
+  const descarga = await pedir(`/archivos/${guardado.id}`, { rol: "evaluador" });
+  assert.equal(descarga.resultado.toString("utf8"), texto);
+  assert.equal(descarga.headers.get("cache-control"), "private, no-store");
+  await pedir(`/archivos/${guardado.id}`, { rol: "analista" });
+  await pedir(`/archivos/${guardado.id}`, { rol: "ajeno", estado: 403 });
+  await pedir(`/archivos/${guardado.id}`, { rol: "jefatura", estado: 403 });
+
+  // Reemplazar con un Word borra el archivo anterior; la bitácora registra subida, reemplazo y eliminación.
+  const { resultado: word } = await subir({ ...autorizada, medioAutorizacion: "escrita" },
+    { campo: "transcripcion", bytes: documentoWord, mime: tipoWord, nombre: "Anotaciones.docx" }, 200, "analista");
+  assert.equal(await Archivo.exists({ _id: guardado._id }), null);
+  assert.equal(word.autorizacionTranscripcion.medio, "escrita");
+  await pedir(`${base}/transcripcion`, { metodo: "DELETE", rol: "ajeno", estado: 403 });
+  await pedir(`${base}/transcripcion`, { metodo: "DELETE", rol: "jefatura", estado: 403 });
+  await pedir(`${base}/transcripcion`, { metodo: "DELETE", rol: "evaluador" });
+  await pedir(`${base}/transcripcion`, { metodo: "DELETE", rol: "evaluador", estado: 404 });
+  await pedir("/solicitudes/000000000000000000000001/transcripcion", { metodo: "DELETE", rol: "admin", estado: 404 });
+  const despues = await Solicitud.findById(solicitud._id);
+  assert.equal(despues.transcripcionPostulacion, null);
+  assert.equal(despues.autorizacionTranscripcion, null);
+  assert.equal(await Archivo.countDocuments({ solicitudId: solicitud._id, tipo: "transcripcion" }), 0);
+  const bitacora = (await pedir(`${base}/bitacora`, { rol: "jefatura" })).resultado.map((r) => r.detalle);
+  assert.deepEqual(bitacora.slice(0, 3), [
+    "Transcripción de la entrevista eliminada.",
+    "Transcripción de la entrevista reemplazada: Anotaciones.docx.",
+    "Transcripción de la entrevista subida: Transcripción_entrevista.txt.",
+  ]);
+
+  // Al eliminar la solicitud se borra también la transcripción.
+  await subir(autorizada, txt);
+  await pedir(base, { metodo: "DELETE", rol: "admin" });
+  assert.equal(await Archivo.countDocuments({ solicitudId: solicitud._id }), 0);
 });

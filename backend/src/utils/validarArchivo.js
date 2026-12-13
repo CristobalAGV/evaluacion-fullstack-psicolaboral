@@ -19,10 +19,23 @@ const FORMATOS = {
     mimetypes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
     firma: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
   },
+  // Texto plano no tiene firma: se exige UTF-8 válido y sin bytes nulos.
+  ".txt": { mimetypes: ["text/plain"], firma: null },
 };
+
+function esTextoPlano(buffer) {
+  if (buffer.includes(0)) return false;
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const EXTENSIONES_CV = [".pdf", ".doc", ".docx"];
 export const EXTENSIONES_WORD = [".doc", ".docx"];
+export const EXTENSIONES_TRANSCRIPCION = [".txt", ".pdf", ".doc", ".docx"];
 export const TAMANO_MAXIMO_ARCHIVO = 5 * 1024 * 1024;
 
 // Valida un archivo recibido con multer.memoryStorage() revisando su contenido real (el
@@ -41,11 +54,12 @@ export function validarArchivo(archivo, extensionesPermitidas, descripcionFormat
   }
 
   const { mimetypes, firma } = FORMATOS[extension];
-  if (!mimetypes.includes(archivo.mimetype)) {
+  // Los navegadores envían el texto plano como "text/plain" con o sin charset.
+  if (!mimetypes.includes(archivo.mimetype.split(";")[0].trim())) {
     return `El tipo del archivo no coincide con su extensión. Usa un ${descripcionFormatos} válido.`;
   }
 
-  if (!archivo.buffer.subarray(0, firma.length).equals(firma)) {
+  if (firma ? !archivo.buffer.subarray(0, firma.length).equals(firma) : !esTextoPlano(archivo.buffer)) {
     return `El contenido del archivo no corresponde a un ${descripcionFormatos} válido.`;
   }
 

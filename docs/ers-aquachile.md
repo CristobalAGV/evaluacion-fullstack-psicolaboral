@@ -43,7 +43,7 @@ uso de datos personales reales. Todos los datos del MVP son ficticios.
 | Oferta | Vacante laboral con cargo, familia, ubicación, modalidad, cupos, requisitos, funciones, beneficios y sueldo. |
 | Postulación | Envío del formulario público con datos de contacto, respuestas de requisitos y CV. |
 | Solicitud | Ficha interna que vincula a un candidato con su proceso de evaluación; tiene estado, responsable y resultado. |
-| Carpeta privada | Contenedor de archivos de una solicitud (CV, informe de entrevista, pauta), identificado por nombre del postulante y código único. |
+| Carpeta privada | Contenedor de archivos de una solicitud (CV, informe de entrevista, transcripción, pauta), identificado por nombre del postulante y código único. |
 | Preselección | Comparación automática de lo declarado por el candidato con los requisitos estructurados de la oferta. Resultado: Cumple, Requiere revisión o No cumple, con un porcentaje. |
 | Evaluador | Profesional (psicólogo/a) que entrevista y redacta el informe. |
 | Jefatura | Rol de consulta que supervisa el avance y la carga de trabajo. |
@@ -162,7 +162,7 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 | RF-21 | Al postular, el sistema creará en una transacción el candidato, la solicitud asociada a la oferta y la carpeta privada identificada por nombre y código único. | A | Implementado |
 | RF-22 | El sistema impedirá postulaciones duplicadas del mismo correo a la misma oferta. | M | Implementado |
 | RF-23 | La carpeta guardará el CV, el informe de entrevista (Word) y el informe psicolaboral. | A | Implementado |
-| RF-24 | La carpeta guardará el archivo de anotaciones o transcripción de la entrevista, cuyo uso requerirá autorización. | A | Pendiente |
+| RF-24 | La carpeta guardará el archivo de anotaciones o transcripción de la entrevista (TXT, PDF o Word), solo con la autorización del candidato declarada (medio, fecha y usuario), y permitirá eliminarlo si se retira. | A | Implementado |
 | RF-25 | La consulta y descarga de archivos estarán restringidas a analista, administrador y al evaluador asignado; se validarán formato y tamaño. | A | Implementado |
 | RF-26 | La carpeta entregará la pauta de entrevista según la familia del cargo. | M | Implementado |
 
@@ -258,7 +258,7 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 | Oferta | cargo, familia, área, región, ubicación, modalidad, cupos, textos, requisitos estructurados, estado, fecha de publicación, fecha límite, cierre (motivo, detalle, fecha, usuario) | 1 oferta → N solicitudes. |
 | Candidato | nombre, correo, teléfono | 1 candidato → N solicitudes. |
 | Solicitud | candidato, oferta, estado, responsable, analista, preselección, evento de calendario, resultado, historial | Núcleo del proceso. |
-| Archivo | solicitud, tipo (CV, informe de entrevista), nombre, contenido binario, subidoPor | Carpeta privada de la solicitud. |
+| Archivo | solicitud, tipo (CV, informe de entrevista, transcripción), nombre, contenido binario, subidoPor | Carpeta privada de la solicitud. |
 | Entrevista / Evaluacion | solicitud, psicólogo, fecha, estado | Registro del evaluador. |
 | Informe | solicitud, contenido, generadoPor, revisión IA | Informe psicolaboral. |
 | EventoCalendario | solicitud, id de Google, inicio, fin, estado, meetUrl, htmlLink, invitados, versión | Reserva sincronizada. |
@@ -275,7 +275,7 @@ Blob Storage privado) solo requiere cambiar el servicio de archivos.
 
 | Interfaz | Uso | Configuración |
 |---|---|---|
-| API REST | 64 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
+| API REST | 66 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
 | Resend | Envío de correos transaccionales. | `MAIL_MODE`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TEST_RECIPIENT` |
 | Google Calendar + Meet | Crear, actualizar, consultar y cancelar eventos con Meet. | `GOOGLE_CALENDAR_MODE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
 | IA (Groq / Gemini) | Borradores, evaluación orientativa y preguntas. | `IA_HABILITADA`, `IA_PROVEEDOR`, clave del proveedor |
@@ -334,7 +334,7 @@ aviso sin crear registros.
 | RF-01 a RF-04 | `authController.js`, `middleware/auth.js`, `utils/dominioCorporativo.js`, `RutaProtegida` | `ea3.test.js`, `autenticacion.spec.jsx` |
 | RF-05 a RF-07 | `usuarioController.js`, `pages/Usuarios.jsx`, `pages/Registro.jsx` | `ea3.test.js` (administración de cuentas), `usuarios.spec.jsx` |
 | RF-10 a RF-16 | `ofertaRoutes.js`, `models/Oferta.js`, `GestionOfertas.jsx`, `OfertasPublicas.jsx` | `ea3.test.js` (incluye cierre y plazo), `ea3.spec.jsx`, `cierre-oferta.spec.jsx` |
-| RF-20 a RF-26 | `postulacionOferta.js`, `archivoController.js`, `Postular.jsx` | `ea3.test.js`, `postular.spec.jsx`, `archivo-descargable.spec.jsx` |
+| RF-20 a RF-26 | `postulacionOferta.js`, `archivoController.js`, `Postular.jsx`, `TranscripcionEntrevista.jsx` | `ea3.test.js` (incluye transcripción), `postular.spec.jsx`, `archivo-descargable.spec.jsx`, `transcripcion.spec.jsx` |
 | RF-30 a RF-31 | `preseleccionController.js` | `preseleccion.test.js`, `postular-preseleccion.spec.jsx` |
 | RF-32 a RF-37 | `solicitudController.js`, `evaluacionController.js`, `Panel.jsx` | `ep2.test.js`, `solicitud-campos.test.js`, `panel.spec.jsx` |
 | RF-38 | `models/Bitacora.js`, `services/bitacora.js`, `BitacoraSolicitud.jsx` | `ea3.test.js` (bitácora), `bitacora.spec.jsx` |
@@ -360,7 +360,6 @@ A la fecha quedan por completar:
 | Requisito | Qué falta |
 |---|---|
 | RF-08 | Simulación funcional del acceso con Microsoft Entra ID y documento de migración. |
-| RF-24 | Archivo de anotaciones o transcripción de la entrevista en la carpeta privada. |
 | RF-80 | Tutorial guiado para perfiles internos. |
 
 Este documento se actualizará al completarlos.

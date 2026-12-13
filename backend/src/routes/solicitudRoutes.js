@@ -12,6 +12,8 @@ import {
   subirInformeEntrevista,
   reemplazarCv,
   obtenerBitacora,
+  subirTranscripcion,
+  eliminarTranscripcion,
 } from "../controllers/solicitudController.js";
 import { crearEvaluacion, listarEvaluacionesPorSolicitud } from "../controllers/evaluacionController.js";
 import {
@@ -64,6 +66,8 @@ router.post("/:id/preseleccion/recalcular", gestionSolicitudes, recalcularPresel
 router.post("/:id/preseleccion/continuar", gestionSolicitudes, autorizarContinuidad);
 router.get("/:id/pauta-entrevista", documentosPrivados, descargarPautaEntrevista);
 router.put("/:id/informe-entrevista", documentosPrivados, validarId, recibirArchivo("informe", "El informe"), subirInformeEntrevista);
+router.put("/:id/transcripcion", documentosPrivados, validarId, recibirArchivo("transcripcion", "La transcripción"), subirTranscripcion);
+router.delete("/:id/transcripcion", documentosPrivados, validarId, eliminarTranscripcion);
 router.get("/:id/evaluaciones", validarId, listarEvaluacionesPorSolicitud);
 router.get("/:id/bitacora", validarId, obtenerBitacora);
 router.post("/:id/evaluaciones", permitirRoles("evaluador", "admin"), validarId, crearEvaluacion);

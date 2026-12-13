@@ -41,6 +41,16 @@ const solicitudSchema = new mongoose.Schema(
     oferta: { type: mongoose.Schema.Types.ObjectId, ref: "Oferta" },
     cvPostulacion: { type: mongoose.Schema.Types.ObjectId, ref: "Archivo", default: null },
     informePostulacion: { type: mongoose.Schema.Types.ObjectId, ref: "Archivo", default: null },
+    // Anotaciones o transcripción de la entrevista. Solo se guarda con la autorización del candidato.
+    transcripcionPostulacion: { type: mongoose.Schema.Types.ObjectId, ref: "Archivo", default: null },
+    autorizacionTranscripcion: {
+      type: new mongoose.Schema({
+        fecha: { type: Date, required: true },
+        usuario: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario", required: true },
+        medio: { type: String, enum: ["verbal_grabada", "escrita", "correo"], required: true },
+      }, { _id: false }),
+      default: null,
+    },
     correoPostulacion: { type: String, select: false },
     candidato: {
       type: mongoose.Schema.Types.ObjectId,

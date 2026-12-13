@@ -30,7 +30,7 @@ export async function descargarArchivo(req, res) {
       const filtro = { profesionalResponsable: req.usuario.id };
       if (archivo.solicitudId) {
         filtro._id = archivo.solicitudId;
-        filtro[archivo.tipo === "cv" ? "cvPostulacion" : "informePostulacion"] = id;
+        filtro[{ cv: "cvPostulacion", informe: "informePostulacion", transcripcion: "transcripcionPostulacion" }[archivo.tipo]] = id;
       } else {
         const campo = archivo.tipo === "cv" ? "cvArchivoId" : "informeArchivoId";
         const candidato = await Candidato.exists({ _id: archivo.candidatoId, [campo]: id });

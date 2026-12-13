@@ -17,7 +17,9 @@ import { resumenCalendario } from "./calendarioController.js";
 import { esEvaluadorResponsable, puedeConsultarSolicitud } from "../middleware/auth.js";
 import { reemplazarAdjuntoSolicitud } from "../services/postulacionOferta.js";
 import { RESULTADOS, interpretarFechaEvaluacion } from "../utils/datosSolicitud.js";
-import { validarArchivo, validarCvPdf, guardarArchivo, EXTENSIONES_CV, EXTENSIONES_WORD } from "../utils/validarArchivo.js";
+import {
+  validarArchivo, validarCvPdf, guardarArchivo, EXTENSIONES_CV, EXTENSIONES_WORD, EXTENSIONES_TRANSCRIPCION,
+} from "../utils/validarArchivo.js";
 import {
   CANDIDATOS_DIR,
   prepararCarpetaSolicitud,
@@ -238,7 +240,8 @@ export async function obtenerSolicitud(req, res) {
     const solicitud = await Solicitud.findById(id)
       .select("+eventoCalendario")
       .populate(POBLAR_CANDIDATO)
-      .populate("cvPostulacion informePostulacion", DATOS_ARCHIVO)
+      .populate("cvPostulacion informePostulacion transcripcionPostulacion", DATOS_ARCHIVO)
+      .populate("autorizacionTranscripcion.usuario", "nombre")
       .populate("familiaDeCargo")
       .populate("analistaId", "nombre correo rol")
       .populate("profesionalResponsable", "nombre correo rol");
@@ -445,6 +448,7 @@ export async function eliminarSolicitud(req, res) {
     await Informe.deleteMany({ solicitud: id });
     await NotificacionEmail.deleteMany({ solicitud: id });
     await Bitacora.deleteMany({ solicitud: id });
+    await Archivo.deleteMany({ solicitudId: id, tipo: "transcripcion" });
     if (solicitud.cvPostulacion) await Archivo.deleteOne({ _id: solicitud.cvPostulacion, solicitudId: id, tipo: "cv" });
 
     // Sin otras solicitudes, el candidato queda huérfano: se borran él y sus archivos (CV e
@@ -580,7 +584,7 @@ export async function obtenerCarpetaSolicitud(req, res) {
 
     if (!mongoose.isObjectIdOrHexString(id)) return res.status(404).json({ mensaje: "Solicitud no encontrada" });
     const solicitud = await Solicitud.findById(id).select(
-      "candidato familiaDeCargo oferta estado profesionalResponsable cvPostulacion informePostulacion carpetaCandidato"
+      "candidato familiaDeCargo oferta estado profesionalResponsable cvPostulacion informePostulacion transcripcionPostulacion carpetaCandidato"
     );
     if (!solicitud) {
       return res.status(404).json({ mensaje: "Solicitud no encontrada" });
@@ -605,10 +609,12 @@ export async function obtenerCarpetaSolicitud(req, res) {
         conOferta
           ? { _id: solicitud.informePostulacion, tipo: "informe", solicitudId: solicitud._id }
           : { _id: candidato.informeArchivoId, tipo: "informe", solicitudId: null },
+        { _id: solicitud.transcripcionPostulacion, tipo: "transcripcion", solicitudId: solicitud._id },
       ],
     }).select("nombreOriginal tipo clave") : [];
     const cv = archivosPrivados.find((archivo) => archivo.tipo === "cv");
     const informe = archivosPrivados.find((archivo) => archivo.tipo === "informe");
+    const transcripcion = archivosPrivados.find((archivo) => archivo.tipo === "transcripcion");
     const pauta = Boolean(await resolverPautaEntrevista(familiaDeCargo?.pautaEntrevista));
     const metadatos = (archivo) => archivo ? { _id: archivo._id, nombreOriginal: archivo.nombreOriginal } : null;
     const opcionesContenedor = [cv?.clave?.split("/").slice(0, 2).join("/"), candidato?.contenedorCv];
@@ -630,7 +636,7 @@ export async function obtenerCarpetaSolicitud(req, res) {
       oferta: oferta ? { _id: oferta._id, cargo: oferta.cargo } : null,
       familia: familiaDeCargo ? { _id: familiaDeCargo._id, nombre: familiaDeCargo.nombre } : null,
       estado: solicitud.estado,
-      documentos: { cv: metadatos(cv), informe: metadatos(informe), pauta },
+      documentos: { cv: metadatos(cv), informe: metadatos(informe), transcripcion: metadatos(transcripcion), pauta },
     });
   } catch {
     return res.status(500).json({ mensaje: "No se pudo consultar el expediente de la solicitud" });
@@ -706,5 +712,68 @@ export async function subirInformeEntrevista(req, res) {
     return res.json({ informeArchivo: { _id: archivo._id, nombreOriginal, mimeType, tamano, tipo, fecha } });
   } catch (error) {
     return res.status(500).json({ mensaje: "Error al subir el informe de entrevista" });
+  }
+}
+
+const MEDIOS_AUTORIZACION = ["verbal_grabada", "escrita", "correo"];
+const puedeSubirDocumentos = (usuario, solicitud) =>
+  ["analista", "admin"].includes(usuario.rol) || esEvaluadorResponsable(usuario, solicitud);
+
+// Sube o reemplaza las anotaciones o la transcripción de la entrevista (TXT, PDF o Word). Exige
+// registrar cómo autorizó el candidato su uso; sin esa autorización no se guarda nada.
+export async function subirTranscripcion(req, res) {
+  try {
+    const solicitud = await Solicitud.findById(req.params.id).select("profesionalResponsable estado");
+    if (!solicitud) return res.status(404).json({ mensaje: "Solicitud no encontrada" });
+    if (!puedeSubirDocumentos(req.usuario, solicitud)) {
+      return res.status(403).json({ mensaje: "Solo el evaluador responsable puede subir la transcripción de esta solicitud" });
+    }
+    if (req.body?.autorizacionCandidato !== "true") {
+      return res.status(400).json({ mensaje: "Confirma que el candidato autorizó el registro y uso de la transcripción." });
+    }
+    const medio = req.body?.medioAutorizacion;
+    if (!MEDIOS_AUTORIZACION.includes(medio)) {
+      return res.status(400).json({ mensaje: "Indica cómo autorizó el candidato: verbal grabada, por escrito o por correo." });
+    }
+    if (!req.file) return res.status(400).json({ mensaje: "Adjunta la transcripción en formato TXT, PDF o Word." });
+    const errorArchivo = validarArchivo(req.file, EXTENSIONES_TRANSCRIPCION, "TXT, PDF o Word (DOC o DOCX)");
+    if (errorArchivo) return res.status(400).json({ mensaje: errorArchivo });
+
+    const autorizacion = { fecha: new Date(), usuario: req.usuario.id, medio };
+    const archivo = await reemplazarAdjuntoSolicitud({
+      solicitudId: solicitud._id, archivo: req.file, tipo: "transcripcion", usuarioId: req.usuario.id,
+      usuario: req.usuario, cambios: { autorizacionTranscripcion: autorizacion },
+    });
+    if (!archivo) return res.status(404).json({ mensaje: "Solicitud o candidato no encontrado" });
+    const { _id, nombreOriginal, mimeType, tamano, tipo, fecha } = archivo;
+    return res.json({
+      transcripcionArchivo: { _id, nombreOriginal, mimeType, tamano, tipo, fecha },
+      autorizacionTranscripcion: { ...autorizacion, usuario: { _id: req.usuario.id, nombre: req.usuario.nombre } },
+    });
+  } catch {
+    return res.status(500).json({ mensaje: "No se pudo guardar la transcripción" });
+  }
+}
+
+// Elimina la transcripción (por ejemplo, si el candidato retira su autorización).
+export async function eliminarTranscripcion(req, res) {
+  try {
+    const solicitud = await Solicitud.findById(req.params.id).select("profesionalResponsable transcripcionPostulacion");
+    if (!solicitud) return res.status(404).json({ mensaje: "Solicitud no encontrada" });
+    if (!puedeSubirDocumentos(req.usuario, solicitud)) {
+      return res.status(403).json({ mensaje: "Solo el evaluador responsable puede eliminar la transcripción de esta solicitud" });
+    }
+    if (!solicitud.transcripcionPostulacion) return res.status(404).json({ mensaje: "La solicitud no tiene transcripción" });
+    await mongoose.connection.transaction(async (session) => {
+      await Archivo.deleteOne({ _id: solicitud.transcripcionPostulacion, solicitudId: solicitud._id, tipo: "transcripcion" }).session(session);
+      await Solicitud.updateOne({ _id: solicitud._id }, { transcripcionPostulacion: null, autorizacionTranscripcion: null }, { session });
+      await registrarBitacora({
+        solicitud: solicitud._id, usuario: req.usuario, accion: "archivo", session,
+        detalle: "Transcripción de la entrevista eliminada.",
+      });
+    });
+    return res.json({ mensaje: "Transcripción eliminada" });
+  } catch {
+    return res.status(500).json({ mensaje: "No se pudo eliminar la transcripción" });
   }
 }

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Archivo subido (CV o informe de entrevista) guardado dentro de MongoDB. Se usa este modelo
+// Archivo subido (CV, informe o transcripción de la entrevista) guardado dentro de MongoDB. Se usa este modelo
 // en vez del disco del servidor porque el disco de Render es efímero. Con el límite de 5 MB,
 // cada documento queda muy por debajo del máximo de 16 MB de MongoDB, así que no hace falta GridFS.
 const archivoSchema = new mongoose.Schema({
@@ -22,7 +22,7 @@ const archivoSchema = new mongoose.Schema({
   },
   tipo: {
     type: String,
-    enum: ["cv", "informe"],
+    enum: ["cv", "informe", "transcripcion"],
     required: true,
   },
   // No se trae en las consultas normales; solo al descargar.

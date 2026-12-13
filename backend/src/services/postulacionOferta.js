@@ -72,8 +72,11 @@ export async function registrarPostulacionOferta({ ofertaId, nombre, correo, tel
   }
 }
 
+// Nombre y terminación de género para el detalle de la bitácora ("CV subido", "Transcripción subida").
+const NOMBRES_ADJUNTO = { cv: ["CV", "o"], informe: ["Informe de entrevista", "o"], transcripcion: ["Transcripción de la entrevista", "a"] };
+
 export async function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archivo, tipo, usuarioId, usuario, cambios, alAsignar }) {
-  const campo = tipo === "cv" ? "cvPostulacion" : "informePostulacion";
+  const campo = { cv: "cvPostulacion", informe: "informePostulacion", transcripcion: "transcripcionPostulacion" }[tipo];
   const resultado = await mongoose.connection.transaction(async (session) => {
     const solicitud = await Solicitud.findById(solicitudId)
       .select(`candidato ${campo} cargo estado profesionalResponsable`).session(session);
@@ -95,7 +98,7 @@ export async function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archi
     if (archivoAnterior) await Archivo.deleteOne(filtroAnterior).session(session);
     await registrarBitacora({
       solicitud: solicitudId, usuario: usuario ?? usuarioId, accion: "archivo", session,
-      detalle: `${tipo === "cv" ? "CV" : "Informe de entrevista"} ${archivoAnterior ? "reemplazado" : "subido"}: ${archivo.originalname}.`,
+      detalle: `${NOMBRES_ADJUNTO[tipo][0]} ${archivoAnterior ? "reemplazad" : "subid"}${NOMBRES_ADJUNTO[tipo][1]}: ${archivo.originalname}.`,
     });
     const asignacion = alAsignar && String(cambios.profesionalResponsable) !== String(solicitud.profesionalResponsable)
       ? { _id: solicitud._id, cargo: cambios.cargo ?? solicitud.cargo, estado: solicitud.estado } : null;

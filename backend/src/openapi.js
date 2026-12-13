@@ -370,7 +370,7 @@ export default {
         carpeta: { ...texto, nullable: true }, archivos: lista(objeto({ nombre: texto, tipo: texto })),
         solicitudId: id, candidato: { ...objeto({ _id: id, nombre: texto }), nullable: true },
         oferta: { ...objeto({ _id: id, cargo: texto }), nullable: true }, familia: { ...familia, nullable: true },
-        estado: estados, documentos: objeto({ cv: adjuntoExpediente, informe: adjuntoExpediente, pauta: { type: "boolean" } }),
+        estado: estados, documentos: objeto({ cv: adjuntoExpediente, informe: adjuntoExpediente, transcripcion: adjuntoExpediente, pauta: { type: "boolean" } }),
       }),
     }) },
     "/solicitudes/{id}/cv": { put: operacion("Archivos", "Reemplazar el CV de la solicitud (admin/analista)", {
@@ -382,6 +382,25 @@ export default {
       salida: objeto({ informeArchivo: ref("Archivo") }), errores: [400, 404],
       descripcion: "Puede reemplazar el documento del expediente aun con la solicitud finalizada.",
     }) },
+    "/solicitudes/{id}/transcripcion": {
+      put: operacion("Archivos", "Adjuntar anotaciones o transcripción de la entrevista con autorización del candidato (admin/analista/evaluador asignado)", {
+        ...porId, media: multipart,
+        body: objeto({
+          transcripcion: { ...archivo, description: "TXT (UTF-8), PDF, DOC o DOCX de hasta 5 MB" },
+          autorizacionCandidato: { ...texto, enum: ["true"], description: "Declara que el candidato autorizó el registro y uso" },
+          medioAutorizacion: { ...texto, enum: ["verbal_grabada", "escrita", "correo"] },
+        }, ["transcripcion", "autorizacionCandidato", "medioAutorizacion"]),
+        salida: objeto({
+          transcripcionArchivo: ref("Archivo"),
+          autorizacionTranscripcion: objeto({ fecha, medio: texto, usuario: objeto({ _id: id, nombre: texto }) }),
+        }),
+        errores: [400, 404],
+        descripcion: "Sin la autorización declarada no se guarda el archivo. Reemplaza la transcripción anterior y queda en la bitácora. Jefatura no accede.",
+      }),
+      delete: operacion("Archivos", "Eliminar la transcripción, por ejemplo si el candidato retira su autorización (admin/analista/evaluador asignado)", {
+        ...porId, salida: ref("Mensaje"), errores: [404],
+      }),
+    },
     "/solicitudes/{id}/pauta-entrevista": { get: operacion("Archivos", "Descargar la pauta Word de la familia. Evaluador: solo asignadas", {
       ...porId, binario: true, tipoBinario: tipoWord,
     }) },
