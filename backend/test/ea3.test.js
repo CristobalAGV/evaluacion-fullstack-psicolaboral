@@ -1468,3 +1468,83 @@ test("administración de cuentas: desactivar, reactivar y eliminar solo sin hist
     await Usuario.updateOne({ _id: administradora.id }, { activo: true });
   }
 });
+
+test("bitácora: registra postulación, asignación, estado, agenda, archivos, evaluaciones y resultado con autor y fecha", async (t) => {
+  const Bitacora = (await import("../src/models/Bitacora.js")).default;
+  const ofertaId = await solicitudesPublicadas();
+  await pedir("/postulaciones", {
+    metodo: "POST", estado: 201,
+    datos: postular(ofertaId, undefined, { correo: "bitacora@example.invalid", nombre: "Bitácora Ficticia" }),
+  });
+  const solicitud = await Solicitud.findOne({ correoPostulacion: "bitacora@example.invalid" });
+  const base = `/solicitudes/${solicitud.id}`;
+  const bitacora = async (rol = "analista") => (await pedir(`${base}/bitacora`, { rol })).resultado;
+
+  const [recibida] = await bitacora();
+  assert.equal(recibida.accion, "postulacion");
+  assert.equal(recibida.autor, "Postulante (portal público)");
+  assert.match(recibida.detalle, /Operador de demostración/);
+
+  // Asignación y observaciones desde la edición de la solicitud.
+  const datos = {
+    candidatoNombre: "Bitácora Ficticia", candidatoCorreo: "bitacora@example.invalid", candidatoTelefono: telefono,
+    familiaDeCargo: familia.id, cargo: solicitud.cargo, profesionalResponsable: evaluador.id, observaciones: "Prioridad alta",
+  };
+  await pedir(base, { metodo: "PUT", rol: "analista", datos });
+  await pedir(base, { metodo: "PUT", rol: "analista", datos: { ...datos, profesionalResponsable: ajeno.id } });
+  await pedir(base, { metodo: "PUT", rol: "analista", datos: { ...datos, profesionalResponsable: ajeno.id } });
+  await pedir(`${base}/estado`, { metodo: "PATCH", rol: "analista", datos: { estado: "En proceso" } });
+  const anio = new Date().getUTCFullYear() + 1;
+  await pedir(`${base}/calendario`, { metodo: "PATCH", rol: "analista", datos: { confirmarEntrevista: true, fechaLocal: `${anio}-03-10T10:00` } });
+  await pedir(`${base}/calendario`, { metodo: "PATCH", rol: "analista", datos: { confirmarEntrevista: true, fechaLocal: `${anio}-03-11T15:30`, duracion: 45 } });
+  await pedir(`${base}/calendario`, { metodo: "DELETE", rol: "analista", datos: { confirmarEntrevista: true } });
+  await pedir(`${base}/informe-entrevista`, {
+    metodo: "PUT", rol: "ajeno",
+    datos: formulario({}, { campo: "informe", bytes: documentoWord, mime: tipoWord, nombre: "Informe_Bitacora.docx" }),
+  });
+  await pedir(`${base}/evaluaciones`, { metodo: "POST", rol: "ajeno", datos: { estado: "Finalizada" }, estado: 201 });
+  await pedir(`${base}/estado`, { metodo: "PATCH", rol: "analista", datos: { estado: "Finalizada", resultado: "Aprobada" } });
+
+  const registros = await bitacora("jefatura");
+  const detalles = registros.map((r) => `${r.accion}: ${r.detalle}`).reverse();
+  assert.deepEqual(detalles.map((d) => d.split(":")[0]), [
+    "postulacion", "observaciones", "asignacion", "asignacion", "estado", "agenda", "agenda", "agenda",
+    "archivo", "evaluacion", "estado", "resultado",
+  ]);
+  assert.equal(detalles[2], `asignacion: Evaluador asignado: ${evaluador.nombre}.`);
+  assert.equal(detalles[3], `asignacion: Evaluador cambiado: ${evaluador.nombre} → ${ajeno.nombre}.`);
+  assert.equal(detalles[4], "estado: Estado: Pendiente → En proceso.");
+  assert.match(detalles[5], /Entrevista programada para el 10-03-\d{4},? 10:00 \(60 min\)/);
+  assert.match(detalles[6], /reprogramada: 10-03-\d{4},? 10:00 → 11-03-\d{4},? 15:30 \(45 min\)/);
+  assert.match(detalles[7], /Entrevista del 11-03-\d{4},? 15:30 cancelada/);
+  assert.equal(detalles[8], "archivo: Informe de entrevista subido: Informe_Bitacora.docx.");
+  assert.equal(detalles[11], "resultado: Resultado registrado: Aprobada.");
+  const porAccion = Object.fromEntries(registros.map((r) => [r.accion, r]));
+  assert.equal(porAccion.estado.autor, analista.nombre);
+  assert.equal(porAccion.estado.rol, "analista");
+  assert.equal(porAccion.evaluacion.autor, ajeno.nombre);
+  assert.ok(registros.every((r) => !Number.isNaN(Date.parse(r.fecha)) && !("usuario" in r)));
+
+  // Permisos: igual que el detalle de la solicitud.
+  await pedir(`${base}/bitacora`, { estado: 401 });
+  await pedir(`${base}/bitacora`, { rol: "evaluador", estado: 403 });
+  assert.equal((await bitacora("ajeno")).length, registros.length);
+  await pedir("/solicitudes/000000000000000000000001/bitacora", { rol: "admin", estado: 404 });
+  await pedir("/solicitudes/no-es-id/bitacora", { rol: "admin", estado: 404 });
+
+  // Un fallo de la bitácora fuera de una transacción no bloquea la acción principal.
+  const original = Bitacora.create;
+  t.mock.method(console, "error", () => {});
+  Bitacora.create = async () => { throw new Error("bitácora no disponible"); };
+  try {
+    await pedir(`${base}/estado`, { metodo: "PATCH", rol: "analista", datos: { estado: "En proceso" } });
+  } finally {
+    Bitacora.create = original;
+  }
+  assert.equal((await Solicitud.findById(solicitud.id)).estado, "En proceso");
+  assert.equal((await bitacora()).length, registros.length);
+
+  // Al eliminar la solicitud se elimina su bitácora.
+  await pedir(base, { metodo: "DELETE", rol: "admin" });
+  assert.equal(await Bitacora.countDocuments({ solicitud: solicitud._id }), 0);
+});

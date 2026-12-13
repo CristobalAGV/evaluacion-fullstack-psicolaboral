@@ -47,7 +47,7 @@ it("EP2 no monta IA ni consulta sus rutas", async () => {
   await screen.findByRole("heading", { name: "Candidata" });
   expect(screen.queryByRole("heading", { name: "Informe psicolaboral" })).toBeNull();
   // El expediente pide su carpeta en un efecto: se espera a esa petición y se exige exactamente esta lista.
-  await waitFor(() => expect(get.mock.calls.map(([ruta]) => ruta)).toEqual(["/solicitudes/s1", "/solicitudes/s1/evaluaciones", "/solicitudes/s1/carpeta"]));
+  await waitFor(() => expect(get.mock.calls.map(([ruta]) => ruta).sort()).toEqual(["/solicitudes/s1", "/solicitudes/s1/evaluaciones", "/solicitudes/s1/carpeta", "/solicitudes/s1/bitacora"].sort()));
 });
 
 it("modal contiene Tab, conserva Escape y devuelve el foco", () => {

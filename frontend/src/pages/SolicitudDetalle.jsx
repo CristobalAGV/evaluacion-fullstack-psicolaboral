@@ -13,6 +13,7 @@ import InsigniaPreseleccion from "../components/InsigniaPreseleccion";
 import MotivoPreseleccion from "../components/MotivoPreseleccion";
 import SelectorCv from "../components/SelectorCv";
 import ExpedientePostulante from "../components/ExpedientePostulante";
+import BitacoraSolicitud from "../components/BitacoraSolicitud";
 import AgendaEntrevista from "../components/AgendaEntrevista";
 import PreseleccionDetalle from "../components/PreseleccionDetalle";
 import { requiereContinuidad } from "../config/preseleccion";
@@ -305,6 +306,14 @@ export default function SolicitudDetalle() {
   const cvArchivo = solicitud.cvPostulacion ?? (solicitud.oferta ? null : solicitud.candidato?.cvArchivoId);
   const informeArchivo = solicitud.oferta ? solicitud.informePostulacion : solicitud.candidato?.informeArchivoId;
 
+  // Cambia cada vez que la página guarda algo que la bitácora registra.
+  const claveBitacora = JSON.stringify([
+    solicitud.estado, solicitud.resultado, solicitud.profesionalResponsable?._id, solicitud.observaciones,
+    solicitud.fechaEvaluacion, solicitud.calendarioEntrevista?.evento?.estado, solicitud.preseleccion,
+    solicitud.cvPostulacion?._id, informeArchivo?._id, evaluaciones.map((e) => [e._id, e.estado, e.updatedAt]),
+    revisionEdicion,
+  ]);
+
   const secciones = [
     ["resumen", "Resumen"],
     ...(solicitud.oferta || solicitud.preseleccion ? [["titulo-preseleccion", "Preselección"]] : []),
@@ -313,6 +322,7 @@ export default function SolicitudDetalle() {
     ...(IA_HABILITADA && puedeUsarIa ? [["preguntas-ia", "Preguntas IA"]] : []),
     ...(puedeVerInforme ? [["informe", "Informe y apoyo IA"]] : []),
     ["evaluaciones", "Evaluaciones humanas"],
+    ["bitacora", "Bitácora"],
   ];
 
   return (
@@ -618,6 +628,8 @@ export default function SolicitudDetalle() {
               )}
             </div>
           </section>
+
+          <BitacoraSolicitud id={id} actualizacion={claveBitacora} />
         </div>
       </div>
 

@@ -11,6 +11,7 @@ import {
   descargarPautaEntrevista,
   subirInformeEntrevista,
   reemplazarCv,
+  obtenerBitacora,
 } from "../controllers/solicitudController.js";
 import { crearEvaluacion, listarEvaluacionesPorSolicitud } from "../controllers/evaluacionController.js";
 import {
@@ -64,6 +65,7 @@ router.post("/:id/preseleccion/continuar", gestionSolicitudes, autorizarContinui
 router.get("/:id/pauta-entrevista", documentosPrivados, descargarPautaEntrevista);
 router.put("/:id/informe-entrevista", documentosPrivados, validarId, recibirArchivo("informe", "El informe"), subirInformeEntrevista);
 router.get("/:id/evaluaciones", validarId, listarEvaluacionesPorSolicitud);
+router.get("/:id/bitacora", validarId, obtenerBitacora);
 router.post("/:id/evaluaciones", permitirRoles("evaluador", "admin"), validarId, crearEvaluacion);
 
 if (process.env.IA_HABILITADA === "true") {

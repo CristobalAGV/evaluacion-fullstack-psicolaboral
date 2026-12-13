@@ -126,6 +126,16 @@ invita a `CALENDAR_INVITADOS_PERMITIDOS`.
 > sesión con el inquilino de AquaChile y grupos para los roles), reemplazando usuario y contraseña
 > propios. El resto de la aplicación (JWT de sesión, roles y permisos por ruta) se mantiene.
 
+### Bitácora del proceso
+
+Cada solicitud guarda una bitácora (colección `bitacoras`) con fecha, autor, rol, acción y detalle
+de lo que ocurre en el proceso: postulación, creación, asignación o cambio de evaluador,
+observaciones, cambios de estado y resultado, continuidad o recálculo de la preselección, agenda
+(programada, reprogramada, cancelada), documentos subidos, evaluaciones e informe. Los registros
+solo se agregan. Dentro de una transacción se guardan con ella; fuera, un fallo de la bitácora no
+bloquea la acción. Se consulta en `GET /api/solicitudes/:id/bitacora` (mismos permisos que el
+detalle, incluida la jefatura) y en la sección **Bitácora del proceso** del detalle.
+
 ### Administración de usuarios (admin)
 
 La pantalla **Usuarios** (`/usuarios`, menú lateral del admin) lista todas las cuentas internas con

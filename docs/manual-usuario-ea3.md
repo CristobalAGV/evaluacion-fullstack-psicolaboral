@@ -207,6 +207,17 @@ y el informe final es responsabilidad del profesional.
 
 ![Solicitud finalizada en modo lectura](capturas/manual/21-solicitud-finalizada.png)
 
+### Bitácora del proceso
+
+Al final del detalle, **Bitácora del proceso** muestra cada acción sobre la solicitud, de la más
+reciente a la más antigua, con la fecha, quién la hizo y su rol: postulación, asignación o cambio
+de evaluador, observaciones, cambios de estado y resultado, continuidad de la preselección,
+entrevistas programadas, reprogramadas o canceladas, documentos subidos, evaluaciones e informe.
+Se ven los 8 registros más recientes; **Ver los N registros** muestra el resto. Los registros no
+se pueden editar ni borrar, y la jefatura también puede consultarlos.
+
+![Bitácora del proceso con fecha, autor y acción](capturas/manual/22-bitacora.png)
+
 ## 12. Correos automáticos
 
 El sistema envía correos reales con Resend en cada evento del proceso y los registra en

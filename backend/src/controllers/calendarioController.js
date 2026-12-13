@@ -7,6 +7,7 @@ import { puedeConsultarSolicitud } from "../middleware/auth.js";
 import { DURACION_ENTREVISTA, ZONA_ENTREVISTA, interpretarHoraEntrevista } from "../utils/fechaEntrevista.js";
 import { textoEntrevista } from "../services/googleCalendar.js";
 import { modoCalendario, sincronizarAgenda, verificarAgenda } from "../services/agendaGoogle.js";
+import { fechaChile as fechaBitacora, registrarBitacora } from "../services/bitacora.js";
 
 const noEncontrada = [404, { mensaje: "Solicitud no encontrada" }];
 const error = (codigo, mensaje) => [codigo, { mensaje }];
@@ -143,6 +144,10 @@ function cambiarCalendario(accion) {
           solicitud.fechaEvaluacion = null;
           if (fechaAnterior) {
             anotar(await registrarConfirmacion(solicitud, "cancelada", req.usuario, session, fechaAnterior));
+            await registrarBitacora({
+              solicitud: solicitud._id, usuario: req.usuario, accion: "agenda", session,
+              detalle: `Entrevista del ${fechaBitacora(fechaAnterior)} cancelada.`,
+            });
           }
         } else {
           if (!responsableId(solicitud)) return error(409, "Asigna un evaluador antes de programar la entrevista.");
@@ -166,6 +171,12 @@ function cambiarCalendario(accion) {
             if (evento.ultimaConfirmacion?.version !== evento.versionProgramacion) {
               const cambio = fechaAnterior && (+fechaAnterior !== +solicitud.fechaEvaluacion || duracionAnterior !== duracion(solicitud));
               anotar(await registrarConfirmacion(solicitud, cambio ? "reprogramada" : "programada", req.usuario, session, solicitud.fechaEvaluacion));
+              await registrarBitacora({
+                solicitud: solicitud._id, usuario: req.usuario, accion: "agenda", session,
+                detalle: cambio
+                  ? `Entrevista reprogramada: ${fechaBitacora(fechaAnterior)} → ${fechaBitacora(solicitud.fechaEvaluacion)} (${duracion(solicitud)} min).`
+                  : `Entrevista programada para el ${fechaBitacora(solicitud.fechaEvaluacion)} (${duracion(solicitud)} min).`,
+              });
             }
           }
         }

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Solicitud from "../models/Solicitud.js";
 import Oferta from "../models/Oferta.js";
+import { registrarBitacora } from "../services/bitacora.js";
 import { puedeConsultarSolicitud } from "../middleware/auth.js";
 import { antecedentesPermitidos, calcularPreseleccion, validarCamposPreseleccion, requiereContinuidad } from "../utils/preseleccion.js";
 
@@ -63,6 +64,12 @@ const actualizar = (continuidad) => async (req, res) => {
           antecedentesAnteriores: solicitud.antecedentesPreseleccion ?? {},
         } } }),
       }, { session });
+      await registrarBitacora({
+        solicitud: solicitud._id, usuario: req.usuario, accion: "preseleccion", session,
+        detalle: continuidad
+          ? `Continuidad a evaluación autorizada. Motivo: ${motivo}`
+          : `Preselección recalculada (${preseleccion.porcentajeCoincidencia ?? "-"} %). Motivo: ${motivo}`,
+      });
       return [200, { preseleccion }];
     });
     return res.status(salida[0]).json(salida[1]);

@@ -6,6 +6,7 @@ import Archivo from "../models/Archivo.js";
 import { crearContenedorCv, guardarArchivo } from "../utils/validarArchivo.js";
 import { calcularPreseleccion } from "../utils/preseleccion.js";
 import { notificarNuevaPostulacion, registrarNotificacion } from "./notificacionesEmail.js";
+import { registrarBitacora } from "./bitacora.js";
 
 export async function registrarPostulacionOferta({ ofertaId, nombre, correo, telefono, mensajeAdicional, archivo, antecedentes }) {
   // Un registro de postulación equivale a una solicitud pendiente sin evaluador.
@@ -45,6 +46,10 @@ export async function registrarPostulacionOferta({ ofertaId, nombre, correo, tel
         });
         solicitud.cvPostulacion = cv._id;
         await solicitud.save({ session });
+        await registrarBitacora({
+          solicitud: solicitud._id, accion: "postulacion", session,
+          detalle: `Postulación recibida desde el portal para ${oferta.cargo}, con CV adjunto.`,
+        });
         return { solicitud: solicitud._id, cargo: oferta.cargo, ubicacion: oferta.ubicacion };
       });
       if (typeof resultado === "number") return resultado;
@@ -63,7 +68,7 @@ export async function registrarPostulacionOferta({ ofertaId, nombre, correo, tel
   }
 }
 
-export async function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archivo, tipo, usuarioId, cambios, alAsignar }) {
+export async function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archivo, tipo, usuarioId, usuario, cambios, alAsignar }) {
   const campo = tipo === "cv" ? "cvPostulacion" : "informePostulacion";
   const resultado = await mongoose.connection.transaction(async (session) => {
     const solicitud = await Solicitud.findById(solicitudId)
@@ -84,6 +89,10 @@ export async function reemplazarAdjuntoSolicitud({ solicitudId, candidato, archi
       runValidators: true, session,
     });
     if (archivoAnterior) await Archivo.deleteOne(filtroAnterior).session(session);
+    await registrarBitacora({
+      solicitud: solicitudId, usuario: usuario ?? usuarioId, accion: "archivo", session,
+      detalle: `${tipo === "cv" ? "CV" : "Informe de entrevista"} ${archivoAnterior ? "reemplazado" : "subido"}: ${archivo.originalname}.`,
+    });
     const asignacion = alAsignar && String(cambios.profesionalResponsable) !== String(solicitud.profesionalResponsable)
       ? { _id: solicitud._id, cargo: cambios.cargo ?? solicitud.cargo, estado: solicitud.estado } : null;
     return { nuevo, asignacion };

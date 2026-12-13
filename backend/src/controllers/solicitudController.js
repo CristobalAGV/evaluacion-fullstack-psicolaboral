@@ -8,6 +8,8 @@ import Evaluacion from "../models/Evaluacion.js";
 import Archivo from "../models/Archivo.js";
 import Informe from "../models/Informe.js";
 import NotificacionEmail from "../models/NotificacionEmail.js";
+import Bitacora from "../models/Bitacora.js";
+import { listarBitacora, registrarBitacora } from "../services/bitacora.js";
 import {
   notificarAsignacion, notificarEstadoPostulante, resumenNotificaciones, tipoCorreoEstado,
 } from "../services/notificacionesEmail.js";
@@ -58,6 +60,48 @@ async function validarProfesionalResponsable(profesionalResponsable) {
 
 function validarCvOpcional(archivo) {
   return archivo ? validarArchivo(archivo, EXTENSIONES_CV, "PDF, DOC o DOCX") : null;
+}
+
+async function registrarAsignacion(usuario, solicitudId, anteriorId, evaluador) {
+  const anterior = anteriorId && await Usuario.findById(anteriorId).select("nombre").lean();
+  await registrarBitacora({
+    solicitud: solicitudId, usuario, accion: "asignacion",
+    detalle: anterior ? `Evaluador cambiado: ${anterior.nombre} → ${evaluador.nombre}.` : `Evaluador asignado: ${evaluador.nombre}.`,
+  });
+}
+
+// Registra en la bitácora los cambios de una edición: observaciones, cargo y datos del candidato.
+async function registrarCambiosSolicitud(usuario, solicitud, antes, despues) {
+  if (despues.observaciones !== undefined && (despues.observaciones ?? "") !== antes.observaciones) {
+    await registrarBitacora({
+      solicitud: solicitud._id, usuario, accion: "observaciones",
+      detalle: despues.observaciones ? `Observaciones actualizadas: ${despues.observaciones}` : "Observaciones borradas.",
+    });
+  }
+  if ((despues.cargo !== undefined && despues.cargo !== antes.cargo)
+      || (despues.familiaDeCargo !== undefined && String(despues.familiaDeCargo) !== antes.familiaDeCargo)) {
+    await registrarBitacora({
+      solicitud: solicitud._id, usuario, accion: "datos", detalle: `Cargo o familia actualizados: ${despues.cargo ?? solicitud.cargo}.`,
+    });
+  }
+  if (despues.datosCandidato !== undefined && despues.datosCandidato !== antes.datosCandidato) {
+    await registrarBitacora({ solicitud: solicitud._id, usuario, accion: "datos", detalle: "Datos de contacto del candidato actualizados." });
+  }
+  if (despues.profesionalResponsable && String(despues.profesionalResponsable._id) !== String(antes.profesionalResponsable)) {
+    await registrarAsignacion(usuario, solicitud._id, antes.profesionalResponsable, despues.profesionalResponsable);
+  }
+}
+
+export async function obtenerBitacora(req, res) {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(404).json({ mensaje: "Solicitud no encontrada" });
+    const solicitud = await Solicitud.findById(req.params.id).select("profesionalResponsable");
+    if (!solicitud) return res.status(404).json({ mensaje: "Solicitud no encontrada" });
+    if (!puedeConsultarSolicitud(req.usuario, solicitud)) return res.status(403).json({ mensaje: "Solicitud no asignada" });
+    return res.json(await listarBitacora(solicitud._id));
+  } catch {
+    return res.status(500).json({ mensaje: "No se pudo consultar la bitácora" });
+  }
 }
 
 export async function crearSolicitud(req, res) {
@@ -153,6 +197,10 @@ export async function crearSolicitud(req, res) {
       familia,
     });
     await solicitud.save();
+    await registrarBitacora({
+      solicitud: solicitud._id, usuario: req.usuario, accion: "creacion",
+      detalle: `Solicitud interna creada para ${cargo}. Evaluador asignado: ${evaluador.nombre}.`,
+    });
     await notificarAsignacion(solicitud, candidatoDoc, evaluador, true);
 
     const solicitudPoblada = await solicitud.populate([
@@ -272,6 +320,11 @@ export async function actualizarSolicitud(req, res) {
       return res.status(404).json({ mensaje: "Candidato no encontrado" });
     }
 
+    const antes = {
+      observaciones: solicitud.observaciones ?? "", cargo: solicitud.cargo, familiaDeCargo: String(solicitud.familiaDeCargo),
+      profesionalResponsable: solicitud.profesionalResponsable,
+      datosCandidato: [candidato.nombre, candidato.correo, candidato.telefono].join("|"),
+    };
     candidato.nombre = candidatoNombre;
     candidato.correo = candidatoCorreo;
     candidato.telefono = candidatoTelefono;
@@ -285,10 +338,15 @@ export async function actualizarSolicitud(req, res) {
       const cambios = { observaciones: observaciones || "", profesionalResponsable };
       if (!solicitud.oferta) Object.assign(cambios, { familiaDeCargo, cargo });
       const archivo = await reemplazarAdjuntoSolicitud({
-        solicitudId: solicitud._id, candidato, archivo: req.file, tipo: "cv", usuarioId: req.usuario.id, cambios,
+        solicitudId: solicitud._id, candidato, archivo: req.file, tipo: "cv", usuarioId: req.usuario.id,
+        usuario: req.usuario, cambios,
         alAsignar: (actualizada) => notificarAsignacion(actualizada, candidato, evaluador),
       });
       if (!archivo) return res.status(404).json({ mensaje: "Solicitud o candidato no encontrado" });
+      await registrarCambiosSolicitud(req.usuario, solicitud, antes, {
+        ...cambios, profesionalResponsable: evaluador,
+        datosCandidato: [candidato.nombre, candidato.correo, candidato.telefono].join("|"),
+      });
       return obtenerSolicitud(req, res);
     }
 
@@ -317,6 +375,10 @@ export async function actualizarSolicitud(req, res) {
     if (cvAnteriorId) await Archivo.findByIdAndDelete(cvAnteriorId);
     if (req.file && !solicitud.oferta) {
       await guardarCopiaEnCarpeta(solicitud.carpetaCandidato, "CV", req.file, EXTENSIONES_CV);
+      await registrarBitacora({
+        solicitud: solicitud._id, usuario: req.usuario, accion: "archivo",
+        detalle: `CV ${cvAnteriorId ? "reemplazado" : "subido"}: ${req.file.originalname}.`,
+      });
     }
 
     if (!solicitud.oferta) {
@@ -326,12 +388,20 @@ export async function actualizarSolicitud(req, res) {
     solicitud.observaciones = observaciones || "";
 
     await solicitud.save();
-    if (String(solicitud.profesionalResponsable) !== String(profesionalResponsable)) {
+    const reasignar = String(solicitud.profesionalResponsable) !== String(profesionalResponsable);
+    await registrarCambiosSolicitud(req.usuario, solicitud, antes, {
+      observaciones: solicitud.observaciones, cargo: solicitud.cargo, familiaDeCargo: String(solicitud.familiaDeCargo),
+      datosCandidato: [candidato.nombre, candidato.correo, candidato.telefono].join("|"),
+    });
+    if (reasignar) {
       // La condición se evalúa en MongoDB: dos peticiones al mismo destino solo cambian una vez el responsable.
       const reasignada = await Solicitud.findOneAndUpdate({
         _id: id, profesionalResponsable: { $ne: profesionalResponsable },
       }, { $set: { profesionalResponsable } }, { returnDocument: "after", runValidators: true });
-      if (reasignada) await notificarAsignacion(reasignada, candidato, evaluador);
+      if (reasignada) {
+        await registrarAsignacion(req.usuario, solicitud._id, antes.profesionalResponsable, evaluador);
+        await notificarAsignacion(reasignada, candidato, evaluador);
+      }
       return obtenerSolicitud(req, res);
     }
     const solicitudActualizada = await solicitud.populate([
@@ -363,6 +433,7 @@ export async function eliminarSolicitud(req, res) {
         await Informe.deleteMany({ solicitud: id }).session(session);
         await Archivo.deleteMany({ solicitudId: id }).session(session);
         await NotificacionEmail.deleteMany({ solicitud: id }).session(session);
+        await Bitacora.deleteMany({ solicitud: id }).session(session);
       });
       return res.json({ mensaje: "Solicitud eliminada" });
     }
@@ -373,6 +444,7 @@ export async function eliminarSolicitud(req, res) {
     await Evaluacion.deleteMany({ solicitud: id });
     await Informe.deleteMany({ solicitud: id });
     await NotificacionEmail.deleteMany({ solicitud: id });
+    await Bitacora.deleteMany({ solicitud: id });
     if (solicitud.cvPostulacion) await Archivo.deleteOne({ _id: solicitud.cvPostulacion, solicitudId: id, tipo: "cv" });
 
     // Sin otras solicitudes, el candidato queda huérfano: se borran él y sus archivos (CV e
@@ -425,6 +497,18 @@ export async function actualizarEstadoSolicitud(req, res) {
     if (estado !== "Finalizada") solicitud.resultado = null;
     else if (resultado !== undefined) solicitud.resultado = resultado;
     await solicitud.save();
+    if (anterior.estado !== solicitud.estado) {
+      await registrarBitacora({
+        solicitud: solicitud._id, usuario: req.usuario, accion: "estado",
+        detalle: `Estado: ${anterior.estado} → ${solicitud.estado}.`,
+      });
+    }
+    if ((anterior.resultado ?? null) !== (solicitud.resultado ?? null)) {
+      await registrarBitacora({
+        solicitud: solicitud._id, usuario: req.usuario, accion: "resultado",
+        detalle: solicitud.resultado ? `Resultado registrado: ${solicitud.resultado}.` : `Resultado ${anterior.resultado} retirado.`,
+      });
+    }
     await solicitud.populate([
       "candidato",
       "familiaDeCargo",
@@ -451,7 +535,9 @@ export async function reemplazarCv(req, res) {
     const error = await validarCvPdf(req.file);
     if (error) return res.status(400).json({ mensaje: error });
 
-    const nuevo = await reemplazarAdjuntoSolicitud({ solicitudId: id, archivo: req.file, tipo: "cv", usuarioId: req.usuario.id });
+    const nuevo = await reemplazarAdjuntoSolicitud({
+      solicitudId: id, archivo: req.file, tipo: "cv", usuarioId: req.usuario.id, usuario: req.usuario,
+    });
     if (!nuevo) return res.status(404).json({ mensaje: "Solicitud o candidato no encontrado" });
     const { _id, nombreOriginal, mimeType, tamano, tipo, fecha } = nuevo;
     return res.json({ cvArchivo: { _id, nombreOriginal, mimeType, tamano, tipo, fecha } });
@@ -584,6 +670,7 @@ export async function subirInformeEntrevista(req, res) {
     if (solicitud.oferta) {
       const archivo = await reemplazarAdjuntoSolicitud({
         solicitudId: solicitud._id, candidato, archivo: req.file, tipo: "informe", usuarioId: req.usuario.id,
+        usuario: req.usuario,
       });
       if (!archivo) return res.status(404).json({ mensaje: "Solicitud o candidato no encontrado" });
       const { _id, nombreOriginal, mimeType, tamano, tipo, fecha } = archivo;
@@ -607,6 +694,10 @@ export async function subirInformeEntrevista(req, res) {
     }
 
     if (informeAnteriorId) await Archivo.findByIdAndDelete(informeAnteriorId);
+    await registrarBitacora({
+      solicitud: solicitud._id, usuario: req.usuario, accion: "archivo",
+      detalle: `Informe de entrevista ${informeAnteriorId ? "reemplazado" : "subido"}: ${req.file.originalname}.`,
+    });
 
     // Copia opcional en la carpeta local del candidato, junto al CV y las plantillas.
     await guardarCopiaEnCarpeta(solicitud.carpetaCandidato, NOMBRE_INFORME_EN_CARPETA, req.file, EXTENSIONES_WORD);

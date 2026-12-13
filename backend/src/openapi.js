@@ -385,6 +385,13 @@ export default {
         ejemplo: evaluacionEjemplo,
       }),
     },
+    "/solicitudes/{id}/bitacora": { get: operacion("Solicitudes", "Bitácora de la solicitud: fecha, autor y detalle de cada acción (más recientes primero). Evaluador: solo asignadas", {
+      ...porId, salida: lista(objeto({
+        _id: id, fecha, autor: texto, rol: texto,
+        accion: { type: "string", enum: ["postulacion", "creacion", "asignacion", "estado", "resultado", "observaciones", "datos", "preseleccion", "agenda", "archivo", "evaluacion", "informe"] },
+        detalle: texto,
+      }, ["fecha", "autor", "accion", "detalle"])),
+    }) },
     "/evaluaciones/{id}": { put: operacion("Evaluaciones", "Actualizar evaluación (responsable/admin)", {
       ...porId, body: datosEvaluacion, salida: ref("Evaluacion"), errores: [400, 404, 409], ejemplo: evaluacionEjemplo,
     }) },

@@ -73,6 +73,8 @@ export function esperarQue(condicion, descripcion = "la condición esperada") {
 // así una pantalla que pida algo inesperado hace fallar la prueba en vez de pasar en silencio.
 export function simularGet(respuestas) {
   return vi.spyOn(api, "get").mockImplementation((ruta) => {
+    // La bitácora del detalle responde vacía salvo que la prueba la simule.
+    if (!(ruta in respuestas) && /^\/solicitudes\/[^/]+\/bitacora$/.test(ruta)) return Promise.resolve({ data: [] });
     if (!(ruta in respuestas)) return Promise.reject(errorAxios(404, `Ruta no simulada en la prueba: ${ruta}`));
     const respuesta = respuestas[ruta];
     return respuesta instanceof Error ? Promise.reject(respuesta) : Promise.resolve({ data: respuesta });

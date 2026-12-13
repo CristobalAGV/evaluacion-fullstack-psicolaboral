@@ -75,3 +75,8 @@ export async function eliminarSolicitud(id) {
   const { data } = await api.delete(`/solicitudes/${id}`);
   return data;
 }
+
+export async function obtenerBitacora(id) {
+  const { data } = await api.get(`/solicitudes/${id}/bitacora`);
+  return data;
+}

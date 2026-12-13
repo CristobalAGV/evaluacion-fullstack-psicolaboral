@@ -3,6 +3,7 @@ import Solicitud from "../models/Solicitud.js";
 import { obtenerSeccionesDeFamilia } from "../utils/estructuraInforme.js";
 import { conEvaluacionActiva, EVALUACION_CERRADA } from "../services/escrituraEvaluacion.js";
 import { requiereContinuidad } from "../utils/preseleccion.js";
+import { registrarBitacora } from "../services/bitacora.js";
 import {
   generarBorradorInforme,
   generarEvaluacionCandidato,
@@ -192,6 +193,10 @@ export async function guardarInforme(req, res) {
     });
 
     if (guardado.cerrada) return res.status(409).json({ mensaje: EVALUACION_CERRADA });
+    await registrarBitacora({
+      solicitud: id, usuario: req.usuario, accion: "informe",
+      detalle: `Informe psicolaboral guardado como ${guardado.documento.estado}${guardado.documento.revisionIa?.original?.modeloIa ? " (borrador de IA revisado)" : ""}.`,
+    });
     return res.json(guardado.documento);
   } catch (error) {
     if (error instanceof ErrorRevisionIa) return res.status(error.estado).json({ mensaje: error.message });
@@ -351,6 +356,10 @@ export async function guardarEvaluacionIa(req, res) {
       .populate("evaluacionIa.revisionIa.revisadoPor", "nombre rol");
 
     if (!actualizada) return res.status(409).json({ mensaje: "Cambió la solicitud. Actualiza el detalle antes de guardar la evaluación." });
+    await registrarBitacora({
+      solicitud: id, usuario: req.usuario, accion: "informe",
+      detalle: `Evaluación de apoyo con IA revisada y guardada (nota orientativa ${actualizada.evaluacionIa?.puntajeGlobal ?? "-"} de 100).`,
+    });
     return res.json(actualizada.evaluacionIa);
   } catch (error) {
     return res.status(500).json({ mensaje: "Error al guardar la evaluación" });

@@ -174,7 +174,7 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 | RF-32 | El personal podrá crear solicitudes internas para candidatos que no llegaron por el portal. | A | Implementado |
 | RF-33 | Analista y administrador podrán asignar o cambiar el evaluador responsable. | A | Implementado |
 | RF-34 | Las solicitudes seguirán los estados Pendiente → En proceso → Finalizada en un tablero Kanban, con persistencia del estado y del responsable. | A | Implementado |
-| RF-38 | Cada solicitud mantendrá una bitácora con la fecha, el usuario y el detalle de cada cambio de estado, asignación y observación. | A | Parcial |
+| RF-38 | Cada solicitud mantendrá una bitácora con la fecha, el usuario y el detalle de cada cambio de estado, asignación y observación. | A | Implementado |
 | RF-35 | Al finalizar, se registrará el resultado (aprobada o rechazada) y la solicitud quedará en modo lectura. | A | Implementado |
 | RF-36 | El panel permitirá buscar y filtrar por área, responsable, origen, preselección y coincidencia, y ordenar por coincidencia. | M | Implementado |
 | RF-37 | El evaluador podrá registrar evaluaciones con fecha y estado. | A | Implementado |
@@ -252,6 +252,7 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 | Entidad | Campos principales | Relaciones |
 |---|---|---|
 | Usuario | nombre, correo (único), password (hash), rol, activo | Responsable de solicitudes, autor de archivos e informes. |
+| Bitacora | solicitud, fecha, usuario, autor y rol (copia), acción, detalle | N registros por solicitud; solo se agregan. |
 | FamiliaDeCargo | nombre, pauta de entrevista | Agrupa ofertas. |
 | Oferta | cargo, familia, área, región, ubicación, modalidad, cupos, textos, requisitos estructurados, estado, fecha de publicación | 1 oferta → N solicitudes. |
 | Candidato | nombre, correo, teléfono | 1 candidato → N solicitudes. |
@@ -273,7 +274,7 @@ Blob Storage privado) solo requiere cambiar el servicio de archivos.
 
 | Interfaz | Uso | Configuración |
 |---|---|---|
-| API REST | 62 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
+| API REST | 63 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
 | Resend | Envío de correos transaccionales. | `MAIL_MODE`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TEST_RECIPIENT` |
 | Google Calendar + Meet | Crear, actualizar, consultar y cancelar eventos con Meet. | `GOOGLE_CALENDAR_MODE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
 | IA (Groq / Gemini) | Borradores, evaluación orientativa y preguntas. | `IA_HABILITADA`, `IA_PROVEEDOR`, clave del proveedor |
@@ -334,7 +335,8 @@ aviso sin crear registros.
 | RF-10 a RF-15 | `ofertaRoutes.js`, `GestionOfertas.jsx`, `OfertasPublicas.jsx` | `ea3.test.js`, `ea3.spec.jsx` |
 | RF-20 a RF-26 | `postulacionOferta.js`, `archivoController.js`, `Postular.jsx` | `ea3.test.js`, `postular.spec.jsx`, `archivo-descargable.spec.jsx` |
 | RF-30 a RF-31 | `preseleccionController.js` | `preseleccion.test.js`, `postular-preseleccion.spec.jsx` |
-| RF-32 a RF-38 | `solicitudController.js`, `evaluacionController.js`, `Panel.jsx` | `ep2.test.js`, `solicitud-campos.test.js`, `panel.spec.jsx` |
+| RF-32 a RF-37 | `solicitudController.js`, `evaluacionController.js`, `Panel.jsx` | `ep2.test.js`, `solicitud-campos.test.js`, `panel.spec.jsx` |
+| RF-38 | `models/Bitacora.js`, `services/bitacora.js`, `BitacoraSolicitud.jsx` | `ea3.test.js` (bitácora), `bitacora.spec.jsx` |
 | RF-40 a RF-44 | `calendarioController.js`, `agendaGoogle.js`, `googleCalendar.js`, `AgendaEntrevista.jsx` | `agenda-google.test.js`, `google-calendar.test.js`, `agenda-google.spec.jsx` |
 | RF-50 a RF-52 | `notificacionesEmail.js`, `transporteResend.js` | `ea3.test.js`, `prueba-correo-resend.test.js` |
 | RF-60 a RF-64 | `servicioIa.js`, `revisionIa.js`, `limiteGeneracionIa.js` | `servicioIa.test.js`, `revisionIa.test.js`, `revision-humana-ia.spec.jsx` |
@@ -359,7 +361,6 @@ A la fecha quedan por completar:
 | RF-08 | Simulación funcional del acceso con Microsoft Entra ID y documento de migración. |
 | RF-13 / RF-15 | Cierre de oferta con motivo y fecha de cierre visible en el portal. |
 | RF-24 | Archivo de anotaciones o transcripción de la entrevista en la carpeta privada. |
-| RF-38 | Bitácora de cambios: hoy se guardan el estado, el responsable y el historial de preselección e IA, pero no un registro de cada cambio de estado con fecha y usuario. |
 | RF-80 | Tutorial guiado para perfiles internos. |
 
 Este documento se actualizará al completarlos.

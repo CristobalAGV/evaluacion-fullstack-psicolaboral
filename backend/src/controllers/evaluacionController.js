@@ -2,6 +2,7 @@ import Evaluacion from "../models/Evaluacion.js";
 import Solicitud from "../models/Solicitud.js";
 import { esEvaluadorResponsable, puedeConsultarSolicitud } from "../middleware/auth.js";
 import { conEvaluacionActiva, EVALUACION_CERRADA } from "../services/escrituraEvaluacion.js";
+import { registrarBitacora } from "../services/bitacora.js";
 
 const ESTADOS_EVALUACION = ["Pendiente", "En proceso", "Finalizada"];
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -55,6 +56,10 @@ export async function crearEvaluacion(req, res) {
       estado: estado || undefined,
     }).save({ session }));
     if (guardada.cerrada) return res.status(409).json({ mensaje: EVALUACION_CERRADA });
+    await registrarBitacora({
+      solicitud: id, usuario: req.usuario, accion: "evaluacion",
+      detalle: `Evaluación registrada con estado ${guardada.documento.estado}.`,
+    });
     return res.status(201).json(guardada.documento);
   } catch (error) {
     return res.status(500).json({ mensaje: "Error al crear la evaluación" });
@@ -118,6 +123,10 @@ export async function actualizarEvaluacion(req, res) {
       return res.status(404).json({ mensaje: "Evaluación no encontrada" });
     }
 
+    await registrarBitacora({
+      solicitud: solicitud._id, usuario: req.usuario, accion: "evaluacion",
+      detalle: `Evaluación actualizada${cambios.estado ? ` (estado ${cambios.estado})` : ""}.`,
+    });
     return res.json(guardada.documento);
   } catch (error) {
     return res.status(500).json({ mensaje: "Error al actualizar la evaluación" });
