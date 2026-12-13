@@ -184,7 +184,7 @@ try {
   console.log(`MongoDB:   efímero en memoria (${host_}), base aquachile_demo_rediseno`);
   console.log(`Expedientes temporales: ${candidatosDemo}`);
   console.log("Cuentas ficticias (contraseña común: " + password + "):");
-  console.log("  admin@example.invalid · analista@example.invalid · evaluador@example.invalid · evaluador2@example.invalid");
+  console.log("  admin@example.invalid · analista@example.invalid · evaluador@example.invalid · evaluador2@example.invalid · jefatura@example.invalid");
   console.log("Gemini: simulador local · Correo y Calendar: simulación · Red externa: bloqueada");
   console.log("Ctrl+C para cerrar y descartar todos los datos.");
 } catch (error) {
@@ -231,6 +231,7 @@ async function sembrar({ Usuario, Familia }) {
   for (const [clave, nombre, rol] of [
     ["admin", "Carolina Admin (demo)", "admin"], ["analista", "Andrés Analista (demo)", "analista"],
     ["evaluador", "Elena Evaluadora (demo)", "evaluador"], ["evaluador2", "Esteban Evaluador (demo)", "evaluador"],
+    ["jefatura", "Julia Jefatura (demo)", "jefatura"],
   ]) {
     usuarios[clave] = (await Usuario.create({ nombre, correo: `${clave}@example.invalid`, password, rol })).id;
     tokens[clave] = (await pedir("/auth/login", { metodo: "POST", datos: { correo: `${clave}@example.invalid`, password } })).token;
@@ -357,7 +358,7 @@ async function sembrar({ Usuario, Familia }) {
     datos: { fechaEvaluacion: new Date().toISOString().slice(0, 10), resultado, estado: valor } });
   const subirInforme = (s, rol) => pedir(`/solicitudes/${s._id}/informe-entrevista`, { metodo: "PUT", rol,
     datos: formulario({}, "informe", entrevistaDocx, tipoWord, "Informe_entrevista_demo.docx") });
-  const guardarInforme = (s, rol, final) => pedir(`/solicitudes/${s._id}/informe`, { metodo: "PUT", rol, datos: {
+  const guardarInforme = (s, rol, final) => pedir(`/solicitudes/${s._id}/informe/revision`, { metodo: "PUT", rol, datos: {
     modeloIa: "simulador-local-demo", estado: final ? "finalizado" : "borrador",
     apuntes: "Apuntes ficticios: la persona describió con claridad sus turnos anteriores y su manejo de registros de calidad.",
     secciones: [
@@ -366,7 +367,7 @@ async function sembrar({ Usuario, Familia }) {
       { titulo: "Areas de mejora", contenido: "Profundizar el conocimiento de indicadores de eficiencia." },
       { titulo: "Conclusion", contenido: "Antecedentes compatibles con el cargo. Decisión final a cargo del evaluador." },
     ] } });
-  const evaluacionIa = (s, rol, competencias) => pedir(`/solicitudes/${s._id}/informe/evaluacion`, { metodo: "PUT", rol, datos: {
+  const evaluacionIa = (s, rol, competencias) => pedir(`/solicitudes/${s._id}/informe/evaluacion/revision`, { metodo: "PUT", rol, datos: {
     puntajeGlobal: 78, modeloIa: "simulador-local-demo",
     competencias: competencias.map((nombre, i) => ({ nombre, puntaje: [82, 75, 70, 80, 68][i] ?? 72, justificacion: `Evidencia ficticia observada en la entrevista sobre ${nombre.toLowerCase()}.` })),
     fortalezas: ["Comunicación clara", "Rigurosidad en registros"], areasDeMejora: ["Experiencia en indicadores"],
@@ -420,6 +421,13 @@ async function sembrar({ Usuario, Familia }) {
   await estado(sol.camila, "En proceso");
   await agendar(sol.camila, 4, "11:00");
   await agendar(sol.camila, 6, "12:00");
+
+  // Ignacio y Rodrigo se registran como antiguos (20 y 32 días) para que el dashboard muestre
+  // casos atrasados. createdAt es inmutable para Mongoose: se ajusta con el driver.
+  const solicitudes = mongoose.model("Solicitud").collection;
+  const diasAtras = (dias) => new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
+  await solicitudes.updateOne({ _id: new mongoose.Types.ObjectId(sol.ignacio._id) }, { $set: { createdAt: diasAtras(20) } });
+  await solicitudes.updateOne({ _id: new mongoose.Types.ObjectId(sol.rodrigo._id) }, { $set: { createdAt: diasAtras(32) } });
 
   const resumen = await pedir("/dashboard", { rol: "analista" });
   console.log(`Datos ficticios: 6 ofertas, ${lista.length} solicitudes, dashboard ${JSON.stringify(resumen)}`);
