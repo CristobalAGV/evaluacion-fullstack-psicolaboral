@@ -6,17 +6,18 @@ import { listarUsuarios } from "../services/usuarioService";
 import AvisoSoloConsulta from "../components/AvisoSoloConsulta";
 
 // Indicadores: tarjetas blancas iguales, con la cifra en marino; el estado no se codifica por color.
+// tituloPropio: lo que ve el evaluador, cuyos datos son solo los de sus asignaciones.
 const TARJETAS = [
-  { clave: "totalCandidatos", titulo: "Total candidatos" },
-  { clave: "solicitudesPendientes", titulo: "Solicitudes pendientes" },
-  { clave: "solicitudesEnProceso", titulo: "Solicitudes en proceso" },
-  { clave: "solicitudesFinalizadas", titulo: "Solicitudes finalizadas" },
+  { clave: "totalCandidatos", titulo: "Total candidatos", tituloPropio: "Tus candidatos" },
+  { clave: "solicitudesPendientes", titulo: "Solicitudes pendientes", tituloPropio: "Tus solicitudes pendientes" },
+  { clave: "solicitudesEnProceso", titulo: "Solicitudes en proceso", tituloPropio: "Tus solicitudes en proceso" },
+  { clave: "solicitudesFinalizadas", titulo: "Solicitudes finalizadas", tituloPropio: "Tus solicitudes finalizadas" },
 ];
 // Indicadores de gestión (solo se muestran si el backend los entrega).
 const TARJETAS_GESTION = [
-  { clave: "postulaciones", titulo: "Postulaciones del portal" },
-  { clave: "entrevistasAgendadas", titulo: "Entrevistas agendadas" },
-  { clave: "solicitudesAtrasadas", titulo: "Casos atrasados" },
+  { clave: "postulaciones", titulo: "Postulaciones del portal", tituloPropio: "Postulaciones del portal asignadas" },
+  { clave: "entrevistasAgendadas", titulo: "Entrevistas agendadas", tituloPropio: "Tus entrevistas agendadas" },
+  { clave: "solicitudesAtrasadas", titulo: "Casos atrasados", tituloPropio: "Tus casos atrasados" },
 ];
 const SIN_FILTROS = { evaluador: "", desde: "", hasta: "" };
 
@@ -25,6 +26,7 @@ export default function Dashboard() {
   const gestiona = ["analista", "admin"].includes(usuario?.rol);
   // Jefatura, analista y admin ven a todo el equipo y pueden filtrar; el evaluador ve solo lo suyo.
   const filtraPorEvaluador = Boolean(usuario) && usuario.rol !== "evaluador";
+  const propio = usuario?.rol === "evaluador";
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [actualizando, setActualizando] = useState(false);
@@ -83,7 +85,9 @@ export default function Dashboard() {
     <div>
       <header className="ocean-hero dash-hero">
         <p className="kicker">Centro de reclutamiento</p><h1>Dashboard</h1>
-        <p className="hero-copy">Seguimiento de candidatos y solicitudes de evaluación.</p>
+        <p className="hero-copy">{propio
+          ? "Seguimiento de las solicitudes de evaluación asignadas a ti."
+          : "Seguimiento de candidatos y solicitudes de evaluación."}</p>
       </header>
       <AvisoSoloConsulta className="mb-3" />
       {Array.isArray(datos?.porEvaluador) && (
@@ -131,7 +135,7 @@ export default function Dashboard() {
               <div key={tarjeta.clave} className={columna}>
                 <div className="card h-100 shadow-sm overflow-hidden">
                   <div className="card-body">
-                    <p className="text-secondary mb-1">{tarjeta.titulo}</p>
+                    <p className="text-secondary mb-1">{propio ? tarjeta.tituloPropio : tarjeta.titulo}</p>
                     <p className="display-6 fw-bold mb-0 texto-marino">{datos[tarjeta.clave]}</p>
                   </div>
                 </div>
@@ -157,8 +161,8 @@ export default function Dashboard() {
             <Link to="/ofertas">Portal de empleos <span aria-hidden="true">↗</span></Link>
           </section>
         </div>
-        {Array.isArray(datos.porEvaluador) && <CargaPorEvaluador filas={datos.porEvaluador} />}
-        {Array.isArray(datos.casosAtrasados) && <CasosAtrasados casos={datos.casosAtrasados} plazoDias={datos.plazoDias} />}
+        {Array.isArray(datos.porEvaluador) && <CargaPorEvaluador filas={datos.porEvaluador} propio={propio} />}
+        {Array.isArray(datos.casosAtrasados) && <CasosAtrasados casos={datos.casosAtrasados} plazoDias={datos.plazoDias} propio={propio} />}
         </>
       )}
     </div>
@@ -167,12 +171,14 @@ export default function Dashboard() {
 
 // Carga de trabajo: una sola serie (solicitudes abiertas), así que una barra de un solo tono
 // con la cifra visible al lado; la tabla misma es la vista accesible de los datos.
-function CargaPorEvaluador({ filas }) {
+function CargaPorEvaluador({ filas, propio }) {
   const maximo = Math.max(1, ...filas.map((fila) => fila.cargaActiva));
   return (
     <section className="card card-body mt-3" aria-labelledby="titulo-carga">
-      <h2 id="titulo-carga">Carga de trabajo por evaluador</h2>
-      <p className="text-secondary small">Carga activa = solicitudes pendientes + en proceso.</p>
+      <h2 id="titulo-carga">{propio ? "Tu carga de trabajo" : "Carga de trabajo por evaluador"}</h2>
+      <p className="text-secondary small">
+        Carga activa = solicitudes pendientes + en proceso.{propio && " Solo ves tus asignaciones; jefatura ve la carga de todo el equipo."}
+      </p>
       {filas.length === 0 ? <p className="mb-0">No hay solicitudes con los filtros actuales.</p> : (<>
         {/* Celular: una tarjeta por evaluador, con la barra siempre visible. */}
         <ul className="list-unstyled mb-0 d-md-none lista-dashboard">
@@ -231,10 +237,10 @@ function BarraCarga({ fila, maximo }) {
   );
 }
 
-function CasosAtrasados({ casos, plazoDias }) {
+function CasosAtrasados({ casos, plazoDias, propio }) {
   return (
     <section className="card card-body mt-3" aria-labelledby="titulo-atrasados">
-      <h2 id="titulo-atrasados">Casos atrasados</h2>
+      <h2 id="titulo-atrasados">{propio ? "Tus casos atrasados" : "Casos atrasados"}</h2>
       <p className="text-secondary small">
         Solicitudes abiertas con más de {plazoDias} días desde su registro (se muestran las 10 más antiguas).
       </p>

@@ -312,7 +312,12 @@ describe("Dashboard de gestión (jefatura)", () => {
     iniciarSesionSimulada(USUARIOS.evaluador);
     const get = simularDashboard({ ...GESTION, porEvaluador: [GESTION.porEvaluador[0]], casosAtrasados: [] });
     renderizar(<Dashboard />);
-    await screen.findByRole("heading", { name: "Carga de trabajo por evaluador" });
+    await screen.findByRole("heading", { name: "Tu carga de trabajo" });
+    expect(screen.getByRole("heading", { name: "Tus casos atrasados" })).toBeTruthy();
+    expect(screen.getByText("Seguimiento de las solicitudes de evaluación asignadas a ti.")).toBeTruthy();
+    expect(screen.getByText("Tus candidatos").nextElementSibling.textContent).toBe("9");
+    expect(screen.getByText("Tus solicitudes pendientes")).toBeTruthy();
+    expect(screen.queryByText("Total candidatos")).toBeNull();
     expect(screen.queryByLabelText("Evaluador")).toBeNull();
     expect(get).not.toHaveBeenCalledWith("/usuarios", expect.anything());
     expect(screen.getByText("No hay casos atrasados con los filtros actuales.")).toBeTruthy();
