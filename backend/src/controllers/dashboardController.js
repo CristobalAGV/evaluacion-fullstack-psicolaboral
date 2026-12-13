@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Candidato from "../models/Candidato.js";
 import Solicitud from "../models/Solicitud.js";
+import Usuario from "../models/Usuario.js";
 
 // Una solicitud abierta (Pendiente o En proceso) se considera atrasada cuando lleva más de
 // PLAZO_DIAS desde que se registró. Es un plazo de referencia del prototipo, documentado en el
@@ -55,7 +56,7 @@ export async function obtenerDashboard(req, res) {
 
     const [
       totalCandidatos, solicitudesPendientes, solicitudesEnProceso, solicitudesFinalizadas,
-      postulaciones, entrevistasAgendadas, solicitudesAtrasadas, cargas, atrasadas,
+      postulaciones, entrevistasAgendadas, solicitudesAtrasadas, cargas, atrasadas, evaluadores,
     ] = await Promise.all([
       sinFiltros ? Candidato.countDocuments() : Solicitud.distinct("candidato", filtro).then((ids) => ids.length),
       Solicitud.countDocuments({ ...filtro, estado: "Pendiente" }),
@@ -83,10 +84,19 @@ export async function obtenerDashboard(req, res) {
         .sort({ createdAt: 1 })
         .limit(MAX_CASOS_ATRASADOS)
         .lean(),
+      // Todos los evaluadores (o el filtrado), para mostrar también a quienes tienen carga 0.
+      Usuario.find({ rol: "evaluador", ...(filtro.profesionalResponsable && { _id: filtro.profesionalResponsable }) }, "nombre").lean(),
     ]);
 
-    // Carga activa = solicitudes abiertas (Pendiente + En proceso). Las sin evaluador van al final.
-    const porEvaluador = cargas
+    // Carga activa = solicitudes abiertas (Pendiente + En proceso). Los evaluadores sin solicitudes
+    // aparecen con carga 0: así jefatura ve quién está disponible. Las sin evaluador van al final.
+    const conCarga = new Set(cargas.map(({ _id }) => String(_id)));
+    const sinCarga = evaluadores
+      .filter(({ _id }) => !conCarga.has(String(_id)))
+      .map(({ _id, nombre }) => ({
+        _id, evaluador: [{ nombre }], pendientes: 0, enProceso: 0, finalizadas: 0, atrasadas: 0, entrevistasAgendadas: 0,
+      }));
+    const porEvaluador = [...cargas, ...sinCarga]
       .map(({ _id, evaluador, ...conteos }) => ({
         evaluadorId: _id ? String(_id) : null,
         nombre: _id ? evaluador[0]?.nombre ?? "Usuario eliminado" : "Sin evaluador asignado",

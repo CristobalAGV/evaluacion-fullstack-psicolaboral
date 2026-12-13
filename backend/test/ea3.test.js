@@ -330,10 +330,20 @@ test("dashboard de gestión: indicadores, carga por evaluador, atrasos y filtros
   const { resultado: recientes } = await pedir(`/dashboard?evaluador=${primera.id}&desde=${dia(hace(5))}&hasta=${dia(new Date())}`, { rol: "admin" });
   assert.deepEqual([recientes.solicitudesEnProceso, recientes.solicitudesAtrasadas, recientes.casosAtrasados.length], [1, 0, 0]);
 
-  // Sin filtro, jefatura ve a ambos evaluadores; el más cargado primero.
+  // Sin filtro, jefatura ve a todos los evaluadores, el más cargado primero, incluso con carga 0.
+  const libre = await Usuario.create({ nombre: "Evaluadora libre", correo: "carga-libre@example.invalid", password, rol: "evaluador" });
   const { resultado: global } = await pedir("/dashboard", { rol: "jefatura" });
   const nombres = global.porEvaluador.map(({ nombre: n }) => n);
   assert.ok(nombres.indexOf("Evaluadora carga A") < nombres.indexOf("Evaluador carga B"));
+  assert.deepEqual(global.porEvaluador.find(({ evaluadorId }) => evaluadorId === libre.id), {
+    evaluadorId: libre.id, nombre: "Evaluadora libre", pendientes: 0, enProceso: 0, finalizadas: 0,
+    atrasadas: 0, entrevistasAgendadas: 0, cargaActiva: 0,
+  });
+  assert.ok(nombres.indexOf("Evaluadora libre") > nombres.indexOf("Evaluador carga B"));
+  assert.equal(nombres.at(-1), "Sin evaluador asignado");
+  // Filtrar por la evaluadora libre muestra su fila en cero, no una tabla vacía.
+  const { resultado: soloLibre } = await pedir(`/dashboard?evaluador=${libre.id}`, { rol: "jefatura" });
+  assert.deepEqual(soloLibre.porEvaluador.map(({ nombre: n, cargaActiva }) => [n, cargaActiva]), [["Evaluadora libre", 0]]);
 
   // El evaluador no puede mirar la carga de otro: el filtro se ignora y ve solo lo suyo.
   tokens.cargaB = jwt.sign({ id: segunda.id, rol: "evaluador" }, secreto, { expiresIn: "1h" });
