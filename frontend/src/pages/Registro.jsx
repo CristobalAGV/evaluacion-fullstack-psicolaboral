@@ -38,8 +38,8 @@ export default function Registro() {
 
   return (
     <div className="admin-form-shell">
-      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Crear usuario" }]}
-        regreso={{ texto: "Volver al dashboard", a: "/" }} />
+      <NavegacionContextual migas={[{ texto: "Dashboard", a: "/" }, { texto: "Usuarios", a: "/usuarios" }, { texto: "Crear usuario" }]}
+        regreso={{ texto: "Volver a usuarios", a: "/usuarios" }} />
       <div className="admin-form">
         <div className="card shadow-sm">
           <div className="card-body p-4">

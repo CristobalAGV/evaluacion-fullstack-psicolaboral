@@ -194,7 +194,7 @@ describe("Layouts", () => {
     it.each([
       ["analista", ["Inicio", "Panel", "Gestionar ofertas", "Nueva solicitud"]],
       ["evaluador", ["Inicio", "Panel"]],
-      ["admin", ["Crear usuario", "Inicio", "Panel", "Gestionar ofertas", "Nueva solicitud"]],
+      ["admin", ["Usuarios", "Inicio", "Panel", "Gestionar ofertas", "Nueva solicitud"]],
     ])("para el rol %s muestra solo los enlaces permitidos", (rol, esperados) => {
       iniciarSesionSimulada(USUARIOS[rol]);
 

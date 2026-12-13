@@ -18,7 +18,7 @@ beforeEach(() => {
       "/solicitudes": [solicitud], "/solicitudes/s1": solicitud,
       "/solicitudes/s1/evaluaciones": [], "/solicitudes/s1/carpeta": { documentos: {} },
       "/solicitudes/s1/informe": null, "/solicitudes/s1/informe/evaluacion": null,
-      "/familias": [familia], "/usuarios": [{ ...USUARIOS.evaluador, _id: USUARIOS.evaluador.id }],
+      "/familias": [familia], "/usuarios": [{ ...USUARIOS.evaluador, _id: USUARIOS.evaluador.id }], "/usuarios/gestion": [],
       "/ofertas": [oferta], "/ofertas/o1": oferta,
       "/ofertas/publicas": [oferta], "/ofertas/publicas/o1": oferta,
       "/postulaciones/familias": [familia],
@@ -50,7 +50,8 @@ it.each([
   ["/gestion/ofertas", "Gestión de ofertas", "Volver al dashboard", "/", "Dashboard"],
   ["/gestion/ofertas/nueva", "Nueva oferta", "Volver a gestión de ofertas", "/gestion/ofertas", "Gestión de ofertas"],
   ["/gestion/ofertas/o1", "Editar oferta", "Volver a gestión de ofertas", "/gestion/ofertas", "Gestión de ofertas"],
-  ["/registro", "Crear usuario", "Volver al dashboard", "/", "Dashboard"],
+  ["/usuarios", "Usuarios", "Volver al dashboard", "/", "Dashboard"],
+  ["/registro", "Crear usuario", "Volver a usuarios", "/usuarios", "Usuarios"],
 ])("al abrir %s directamente presenta migas funcionales y un solo regreso", async (ruta, actual, regreso, destino, titulo) => {
   abrir(ruta, "admin");
   const enlace = await screen.findByRole("link", { name: regreso });
@@ -65,7 +66,7 @@ it.each([
   expect(window.confirm).not.toHaveBeenCalled();
 });
 
-it.each(["/solicitudes/nueva", "/gestion/ofertas", "/gestion/ofertas/nueva", "/registro"])("un evaluador no accede ni recibe enlaces a %s", async (ruta) => {
+it.each(["/solicitudes/nueva", "/gestion/ofertas", "/gestion/ofertas/nueva", "/registro", "/usuarios"])("un evaluador no accede ni recibe enlaces a %s", async (ruta) => {
   abrir(ruta, "evaluador");
   await screen.findByRole("heading", { name: "Dashboard" });
   const main = screen.getByRole("main");
@@ -185,7 +186,7 @@ it("al guardar un usuario permite volver sin advertir por cambios ya registrados
   fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "solo-prueba-local" } });
   fireEvent.click(screen.getByRole("button", { name: "Crear usuario" }));
   await screen.findByText("Usuario creado correctamente");
-  fireEvent.click(screen.getByRole("link", { name: "Volver al dashboard" }));
-  expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "Volver a usuarios" }));
+  expect(await screen.findByRole("heading", { name: "Usuarios" })).toBeTruthy();
   expect(window.confirm).not.toHaveBeenCalled();
 });

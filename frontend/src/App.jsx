@@ -5,6 +5,7 @@ import PublicLayout from './layouts/PublicLayout'
 import RutaProtegida from './components/RutaProtegida'
 import Login from './pages/Login'
 import Registro from './pages/Registro'
+import Usuarios from './pages/Usuarios'
 import Dashboard from './pages/Dashboard'
 import Panel from './pages/Panel'
 import NuevaSolicitud from './pages/NuevaSolicitud'
@@ -35,6 +36,7 @@ function App() {
         }
       >
         <Route path="/registro" element={<RutaProtegida roles={['admin']}><Registro /></RutaProtegida>} />
+        <Route path="/usuarios" element={<RutaProtegida roles={['admin']}><Usuarios /></RutaProtegida>} />
         <Route path="/" element={<Dashboard />} />
         <Route path="/panel" element={<Panel />} />
         <Route path="/gestion/ofertas" element={<RutaProtegida roles={['analista', 'admin']}><GestionOfertas /></RutaProtegida>} />

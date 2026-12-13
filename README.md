@@ -126,6 +126,22 @@ invita a `CALENDAR_INVITADOS_PERMITIDOS`.
 > sesión con el inquilino de AquaChile y grupos para los roles), reemplazando usuario y contraseña
 > propios. El resto de la aplicación (JWT de sesión, roles y permisos por ruta) se mantiene.
 
+### Administración de usuarios (admin)
+
+La pantalla **Usuarios** (`/usuarios`, menú lateral del admin) lista todas las cuentas internas con
+su rol, estado y uso, y permite:
+
+- **Desactivar / reactivar.** Una cuenta desactivada no inicia sesión, su token deja de servir de
+  inmediato y desaparece de los selectores (evaluador, filtros), pero su nombre se conserva en el
+  historial de las solicitudes.
+- **Eliminar** solo cuentas sin historial (que no aparecen como responsables, autores ni
+  destinatarios de ningún registro). Las demás se desactivan, para no perder la trazabilidad.
+- **Protecciones:** el admin no puede desactivarse ni eliminarse a sí mismo, siempre queda al menos
+  un admin activo, y un evaluador con solicitudes abiertas debe reasignarlas antes.
+
+API: `GET /api/usuarios/gestion`, `PATCH /api/usuarios/:id/estado` y `DELETE /api/usuarios/:id`
+(solo admin).
+
 Las capturas y las referencias a EP2 más abajo son antecedentes históricos del proyecto.
 
 ### Capturas EP2

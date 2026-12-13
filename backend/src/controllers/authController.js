@@ -65,6 +65,9 @@ export async function login(req, res) {
     if (!passwordValida) {
       return res.status(401).json({ mensaje: "Credenciales inválidas" });
     }
+    if (usuario.activo === false) {
+      return res.status(403).json({ mensaje: "La cuenta fue desactivada. Contacta al administrador." });
+    }
 
     const token = generarToken(usuario);
 

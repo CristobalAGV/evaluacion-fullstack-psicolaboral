@@ -27,6 +27,10 @@ const usuarioSchema = new mongoose.Schema(
       required: true,
       default: "analista",
     },
+    // Una cuenta desactivada no inicia sesión ni aparece en los selectores, pero su nombre se
+    // conserva en el historial de las solicitudes (trazabilidad de responsables).
+    activo: { type: Boolean, default: true },
+    desactivadoEn: { type: Date, default: null },
   },
   { timestamps: true }
 );

@@ -3,7 +3,7 @@
 // roles: si se indica, solo esos roles ven el enlace (igual que en las rutas de App.jsx).
 // icono: nombre del icono decorativo que acompaña al texto (ver components/ui/Icono.jsx).
 const ENLACES = [
-  { a: "/registro", texto: "Crear usuario", icono: "usuarioMas", roles: ["admin"] },
+  { a: "/usuarios", texto: "Usuarios", icono: "equipo", roles: ["admin"] },
   { a: "/", texto: "Inicio", icono: "inicio" },
   { a: "/panel", texto: "Panel", icono: "panel" },
   { a: "/gestion/ofertas", texto: "Gestionar ofertas", icono: "ofertas", roles: ["analista", "admin"] },

@@ -244,7 +244,19 @@ export default {
       body: objeto({ ...credenciales.properties, nombre: texto, rol: { ...texto, enum: ["analista", "evaluador", "jefatura"] } }, ["nombre", "correo", "password"]),
       salida: objeto({ mensaje: texto, usuario: ref("Usuario") }), errores: [400, 409],
       ejemplo: { ...inicioEjemplo, nombre: usuarioEjemplo.nombre, rol: usuarioEjemplo.rol } }) },
-    "/usuarios": { get: operacion("Usuarios", "Listar usuarios (admin/analista/jefatura)", { parametros: [consulta("rol")], salida: lista(ref("Usuario")) }) },
+    "/usuarios": { get: operacion("Usuarios", "Listar usuarios activos (admin/analista/jefatura)", { parametros: [consulta("rol")], salida: lista(ref("Usuario")) }) },
+    "/usuarios/gestion": { get: operacion("Usuarios", "Listar todas las cuentas para administrarlas (admin)", {
+      salida: lista(objeto({ _id: id, nombre: texto, correo: { ...texto, format: "email" }, rol: texto, activo: { type: "boolean" },
+        desactivadoEn: { ...fecha, nullable: true }, createdAt: fecha, solicitudesAbiertas: { type: "integer" },
+        registrosHistorial: { type: "integer" }, eliminable: { type: "boolean" } })) }) },
+    "/usuarios/{id}/estado": { patch: operacion("Usuarios", "Activar o desactivar una cuenta (admin)", {
+      descripcion: "Una cuenta desactivada no inicia sesión y su token deja de servir. No se puede desactivar la propia cuenta, el último admin activo ni un evaluador con solicitudes abiertas.",
+      parametros: idRuta, body: objeto({ activo: { type: "boolean" } }, ["activo"]),
+      salida: objeto({ _id: id, nombre: texto, correo: texto, rol: texto, activo: { type: "boolean" }, desactivadoEn: { ...fecha, nullable: true } }),
+      errores: [400, 404, 409] }) },
+    "/usuarios/{id}": { delete: operacion("Usuarios", "Eliminar una cuenta sin historial (admin)", {
+      descripcion: "Solo si la cuenta no aparece en el historial de solicitudes; si aparece, debe desactivarse.",
+      parametros: idRuta, salida: objeto({ mensaje: texto }), errores: [404, 409] }) },
     "/familias": { get: operacion("Ofertas", "Listar familias internas", { salida: lista(familia) }) },
     "/dashboard": { get: operacion("Solicitudes", "Consultar indicadores de gestión según el rol", {
       descripcion: "Analista, admin y jefatura (solo consulta) ven todas las solicitudes y pueden filtrar por evaluador; el evaluador ve solo las suyas. desde/hasta (AAAA-MM-DD, incluidos) filtran por fecha de registro. Una solicitud abierta se considera atrasada después de plazoDias.",

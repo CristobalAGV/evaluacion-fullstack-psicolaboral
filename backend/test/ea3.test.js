@@ -1417,3 +1417,54 @@ test("dominio corporativo: solo @aquachile.cl o cuentas de prueba autorizadas ac
     await Usuario.deleteOne({ correo: "persona.ficticia@aquachile.cl" });
   }
 });
+
+test("administración de cuentas: desactivar, reactivar y eliminar solo sin historial, con protecciones", async () => {
+  const crear = (rol, sufijo) => Usuario.create({ nombre: `Cuenta ${sufijo}`, correo: `gestion-${sufijo}@example.invalid`, password, rol });
+  const [sinUso, conHistorial, cargado] = await Promise.all([
+    crear("jefatura", "sin-uso"), crear("analista", "historial"), crear("evaluador", "cargado"),
+  ]);
+  const solicitud = await Solicitud.create({ candidato: (await Candidato.create({ nombre, correo: "gestion-cand@example.invalid", telefono })).id,
+    familiaDeCargo: familia.id, cargo: "Cargo de gestión", analistaId: conHistorial.id, profesionalResponsable: cargado.id });
+  const token = (usuario) => jwt.sign({ id: usuario.id, rol: usuario.rol }, secreto, { expiresIn: "1h" });
+  try {
+    // Solo admin administra cuentas.
+    for (const rol of ["analista", "evaluador", "jefatura"]) await pedir("/usuarios/gestion", { rol, estado: 403 });
+    const { resultado: lista } = await pedir("/usuarios/gestion", { rol: "admin" });
+    const fila = (usuario) => lista.find((u) => u._id === usuario.id);
+    assert.deepEqual([fila(sinUso).eliminable, fila(conHistorial).eliminable, fila(cargado).eliminable], [true, false, false]);
+    assert.equal(fila(cargado).solicitudesAbiertas, 1);
+    assert.equal(fila(sinUso).password, undefined);
+
+    // Protecciones: la propia cuenta, el último admin y un evaluador con solicitudes abiertas.
+    assert.match((await pedir(`/usuarios/${administradora.id}/estado`, { metodo: "PATCH", rol: "admin", datos: { activo: false }, estado: 409 })).resultado.mensaje, /propia cuenta/);
+    const otroAdmin = await crear("admin", "otro-admin");
+    assert.match((await pedir(`/usuarios/${otroAdmin.id}/estado`, { metodo: "PATCH", rol: token(otroAdmin), datos: { activo: false }, estado: 409 })).resultado.mensaje, /propia cuenta/);
+    await pedir(`/usuarios/${otroAdmin.id}/estado`, { metodo: "PATCH", rol: "admin", datos: { activo: false } });
+    assert.match((await pedir(`/usuarios/${administradora.id}`, { metodo: "DELETE", rol: "admin", estado: 409 })).resultado.mensaje, /propia cuenta/);
+    await Usuario.updateOne({ _id: administradora.id }, { activo: true });
+    assert.match((await pedir(`/usuarios/${cargado.id}/estado`, { metodo: "PATCH", rol: "admin", datos: { activo: false }, estado: 409 })).resultado.mensaje, /1 solicitud abierta/);
+    await pedir(`/usuarios/${sinUso.id}/estado`, { metodo: "PATCH", rol: "admin", datos: { activo: "no" }, estado: 400 });
+    await pedir("/usuarios/000000000000000000000000/estado", { metodo: "PATCH", rol: "admin", datos: { activo: false }, estado: 404 });
+
+    // Desactivar: no inicia sesión, su token deja de servir y no aparece en los selectores; reactivar lo revierte.
+    const desactivada = await pedir(`/usuarios/${conHistorial.id}/estado`, { metodo: "PATCH", rol: "admin", datos: { activo: false } });
+    assert.equal(desactivada.resultado.activo, false);
+    assert.ok(desactivada.resultado.desactivadoEn);
+    await pedir("/auth/login", { metodo: "POST", datos: { correo: conHistorial.correo, password }, estado: 403 });
+    await pedir("/solicitudes", { rol: token(conHistorial), estado: 401 });
+    assert.ok(!(await pedir("/usuarios?rol=analista", { rol: "admin" })).resultado.some((u) => u._id === conHistorial.id));
+    await pedir(`/usuarios/${conHistorial.id}/estado`, { metodo: "PATCH", rol: "admin", datos: { activo: true } });
+    await pedir("/auth/login", { metodo: "POST", datos: { correo: conHistorial.correo, password } });
+
+    // Eliminar: rechazado si aparece en el historial; permitido sin historial.
+    assert.match((await pedir(`/usuarios/${conHistorial.id}`, { metodo: "DELETE", rol: "admin", estado: 409 })).resultado.mensaje, /Desactívala/);
+    await pedir(`/usuarios/${sinUso.id}`, { metodo: "DELETE", rol: "admin" });
+    assert.equal(await Usuario.exists({ _id: sinUso.id }), null);
+    await pedir(`/usuarios/${sinUso.id}`, { metodo: "DELETE", rol: "admin", estado: 404 });
+    await pedir(`/usuarios/${otroAdmin.id}`, { metodo: "DELETE", rol: "admin" });
+  } finally {
+    await Solicitud.deleteOne({ _id: solicitud._id });
+    await Usuario.deleteMany({ correo: /^gestion-/ });
+    await Usuario.updateOne({ _id: administradora.id }, { activo: true });
+  }
+});
