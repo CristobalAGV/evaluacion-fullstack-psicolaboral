@@ -48,6 +48,10 @@ Object.assign(process.env, {
   CALENDAR_ENABLE_REAL_EVENTS: "false",
   CALENDAR_TEST_REAL_SEND: "false",
   GOOGLE_CALENDAR_OAUTH_LOCAL: "false",
+  // Acceso interno con dominio corporativo; las cuentas ficticias de la demo son cuentas de prueba.
+  DOMINIO_CORPORATIVO: "aquachile.cl",
+  CUENTAS_PRUEBA_INTERNAS: ["admin", "analista", "evaluador", "evaluador2", "jefatura"]
+    .map((cuenta) => `${cuenta}@example.invalid`).join(","),
   CORS_ORIGIN: origen,
   VITE_API_URL: `http://${host}:${puertoApi}/api`,
   VITE_IA_HABILITADA: "true",

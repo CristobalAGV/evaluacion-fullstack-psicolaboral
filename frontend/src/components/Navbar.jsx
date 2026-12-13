@@ -2,10 +2,9 @@ import Marca from "./Marca";
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { enlacesPara } from "../layouts/enlaces";
+import { enlacesPara, NOMBRES_ROL } from "../layouts/enlaces";
 
 // Barra superior de la zona privada (AppLayout). Las páginas públicas usan NavbarPublico.
-const nombresRol = { admin: "Administrador", analista: "Analista", evaluador: "Evaluador" };
 
 export default function Navbar() {
   const { usuario, cerrarSesion } = useAuth();
@@ -52,7 +51,7 @@ export default function Navbar() {
             <span className="navbar-text">
               <span>{usuario.nombre}</span>
               <span className="text-secondary"> · </span>
-              <span className="text-secondary">{nombresRol[usuario.rol] ?? usuario.rol}</span>
+              <span className="text-secondary">{NOMBRES_ROL[usuario.rol] ?? usuario.rol}</span>
             </span>
             <button type="button" onClick={handleLogout} className="btn btn-dark btn-sm">
               Cerrar sesión

@@ -142,6 +142,13 @@ describe("Navbar", () => {
     expect(screen.getByText("Analista")).toBeTruthy();
   });
 
+  it("a la jefatura le muestra su rol con el nombre visible", () => {
+    iniciarSesionSimulada(USUARIOS.jefatura);
+    renderizar(<Navbar />);
+    expect(screen.getByText("Jefatura")).toBeTruthy();
+    expect(screen.queryByText("jefatura")).toBeNull();
+  });
+
   it('al evaluador no le muestra "Nueva solicitud"', () => {
     iniciarSesionSimulada(USUARIOS.evaluador);
 

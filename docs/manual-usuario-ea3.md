@@ -1,95 +1,277 @@
 # AquaChile EA3 · Manual de usuario
 
-**DSY1104 · Desarrollo Fullstack II · Evaluación Parcial N.º 3**
+**DSY1104 · Desarrollo Fullstack II · Evaluación Final Transversal**
 
-Sistema académico de reclutamiento y evaluación psicolaboral.
+Sistema de reclutamiento y evaluación psicolaboral de AquaChile. El manual sigue el recorrido
+completo de una postulación: desde que el candidato postula en el portal hasta que el equipo
+registra el resultado. Todas las capturas se tomaron en la demo aislada, con datos ficticios.
 
-Este manual cubre el portal de postulaciones y el trabajo de analistas, administradores y evaluadores. Para practicar, utiliza cuentas ficticias y archivos de prueba en un entorno aislado.
+- Sistema publicado: <https://evaluacion-fullstack-psicolaboral.vercel.app>
+- Demo local con datos ficticios: `node demo-aislada/iniciar-demo.mjs` (ver README).
 
-## 1. Acceso y roles
+## Contenido
 
-Abre el [portal publicado](https://evaluacion-fullstack-psicolaboral.vercel.app). **Ofertas laborales** se puede consultar sin cuenta. Para el panel interno, abre [Inicio de sesión](https://evaluacion-fullstack-psicolaboral.vercel.app/login), completa **Correo** y contraseña y pulsa **Ingresar**. Usa **Cerrar sesión** al terminar.
+1. [Roles y permisos](#1-roles-y-permisos)
+2. [Portal de empleos y postulación](#2-portal-de-empleos-y-postulación)
+3. [Inicio de sesión](#3-inicio-de-sesión)
+4. [Dashboard](#4-dashboard)
+5. [Panel de solicitudes](#5-panel-de-solicitudes)
+6. [Gestión de ofertas](#6-gestión-de-ofertas)
+7. [Detalle de la solicitud y preselección](#7-detalle-de-la-solicitud-y-preselección)
+8. [Expediente privado](#8-expediente-privado)
+9. [Agenda de entrevista con Google Calendar y Meet](#9-agenda-de-entrevista-con-google-calendar-y-meet)
+10. [Informe psicolaboral y apoyo de IA](#10-informe-psicolaboral-y-apoyo-de-ia)
+11. [Evaluaciones y cierre del proceso](#11-evaluaciones-y-cierre-del-proceso)
+12. [Correos automáticos](#12-correos-automáticos)
+13. [Acceso de jefatura](#13-acceso-de-jefatura)
+14. [Administración de usuarios](#14-administración-de-usuarios)
+15. [Errores frecuentes](#15-errores-frecuentes)
+16. [Glosario](#16-glosario)
 
-| Usuario | Acciones principales |
+## 1. Roles y permisos
+
+| Rol | Qué puede hacer |
 |---|---|
-| Postulante | Consultar ofertas publicadas y postular con un CV. |
-| Analista | Gestionar ofertas y solicitudes, asignar evaluadores, gestionar la agenda, autorizar continuidad y registrar el resultado final. |
-| Administrador | Gestionar el flujo, crear cuentas de analista o evaluador y ejercer los permisos administrativos adicionales. |
-| Evaluador | Consultar solicitudes asignadas y sus adjuntos, registrar evaluaciones y usar el apoyo IA cuando corresponda. Puede consultar la agenda. |
+| **Postulante** (sin cuenta) | Ver las ofertas publicadas y postular con su CV. |
+| **Analista** | Gestionar ofertas y solicitudes, asignar evaluadores, programar entrevistas, autorizar la continuidad de la preselección y registrar el resultado final. |
+| **Evaluador** | Ver solo las solicitudes que tiene asignadas, descargar CV y pauta, subir el informe de entrevista, redactar el informe psicolaboral con apoyo de IA y registrar evaluaciones. |
+| **Jefatura** | Consultar el avance, la agenda, la carga de los evaluadores y los resultados. Es un acceso de solo lectura: no ve documentos privados ni ejecuta acciones. |
+| **Administrador** | Todo lo del analista, más crear, desactivar y eliminar cuentas internas. |
 
-[Pantalla de inicio de sesión EA3](capturas/ea3-final/01-inicio-sesion.png).
+Cada rol ve en el menú lateral solo las secciones que le corresponden.
 
-## 2. Portal público y postulación
+## 2. Portal de empleos y postulación
 
-1. En [Ofertas laborales](https://evaluacion-fullstack-psicolaboral.vercel.app/ofertas), busca por cargo o palabra clave. Puedes combinar filtros por área, familia, región y modalidad. Pulsa **Buscar**.
-2. En la tarjeta de una vacante, pulsa **Ver oferta**. Revisa ubicación, modalidad, perfil, funciones y requisitos. El detalle muestra los datos publicados de la oferta.
-3. Pulsa **Postular**, completa los datos de contacto y declara los antecedentes que correspondan a los requisitos. Adjunta un CV de prueba en PDF, DOC o DOCX de hasta 5 MB.
-4. Pulsa **Enviar postulación** y espera la confirmación. El aviso de correo se registra en simulación; la confirmación en pantalla acredita la recepción de la postulación.
+El portal es público. Abre **Ofertas laborales** desde la barra superior.
 
-[Portal con filtros](capturas/ea3-final/05-portal-filtros.png) · [Detalle de oferta](capturas/ea3-final/06-detalle-oferta.png) · [Formulario de postulación](capturas/ea3-final/07-formulario-postulacion.png) · [CV adjunto](capturas/ea3-final/21-postulacion-cv-adjunto.png) · [Postulación recibida](capturas/ea3-final/22-postulacion-confirmada.png).
+1. Escribe un cargo o palabra clave y combina los filtros de familia de cargo, área, región y
+   modalidad. Pulsa **Buscar**; **Limpiar filtros** vuelve a mostrar todas las vacantes.
+2. En la tarjeta de una vacante, pulsa **Ver oferta** para leer ubicación, modalidad, funciones y
+   requisitos, o **Postular** para ir directo al formulario.
 
-## 3. Gestión de ofertas y solicitudes
+![Portal de empleos con filtros y vacantes publicadas](capturas/manual/01-portal-ofertas.png)
 
-1. En **Gestionar ofertas**, abre **Nueva oferta**. Completa la ficha o usa **Cargar ejemplo ficticio** en una demostración aislada. Revisa los requisitos estructurados si se usará preselección.
-2. Pulsa **Guardar oferta** y vuelve al listado. Desde ahí puedes **Publicar**, **Despublicar** o **Archivar**. Solo las ofertas publicadas aparecen en el portal.
-3. En **Inicio** consulta los indicadores del dashboard. En **Panel** busca, filtra y abre una solicitud con **Ver detalle**. Las columnas son **Pendiente**, **En proceso** y **Finalizada**.
-4. Para crear una ficha manual, usa **Nueva solicitud**. Para asignar o cambiar al evaluador de una ficha existente, usa la acción junto a **Profesional responsable** y guarda los cambios. Programa la entrevista después, desde el detalle.
+![Detalle de una oferta publicada](capturas/manual/02-detalle-oferta.png)
 
-[Dashboard EA3](capturas/ea3-final/02-dashboard.png) · [Creación de oferta](capturas/ea3-final/03-crear-oferta.png) · [Oferta publicada](capturas/ea3-final/04-oferta-publicada.png) · [Solicitud en proceso](capturas/ea3-final/09-solicitud-en-proceso.png). El [panel EP2](capturas/panel-kanban.png) se conserva como referencia histórica.
+3. Completa tus datos de contacto y responde las preguntas sobre los requisitos del cargo
+   (experiencia, formación, licencias, disponibilidad). Estas respuestas alimentan la
+   preselección automática.
+4. Adjunta tu CV en PDF, DOC o DOCX de hasta 5 MB y pulsa **Enviar postulación**.
+5. La pantalla confirma la recepción y llega un correo de confirmación. Si postulas de nuevo con
+   el mismo correo a la misma oferta, el sistema lo avisa en vez de duplicar la postulación.
 
-## 4. Expediente y preselección
+![Formulario de postulación con preguntas de requisitos y CV](capturas/manual/03-formulario-postulacion.png)
 
-En **Expediente del postulante** se muestran el contenedor lógico y los archivos asociados. Pulsa **Descargar** junto al CV o el informe Word, o **Descargar pauta de entrevista** para la pauta de la familia, cuando estén disponibles. El sistema valida la sesión y los permisos para cada descarga. Si un archivo histórico aparece sin disponibilidad, informa al equipo responsable.
+## 3. Inicio de sesión
 
-En **Preselección de requisitos**, revisa la clasificación, el porcentaje y lo cumplido, incumplido o pendiente de información. **Revisión** puede indicar un antecedente sin declarar. Analista y administrador pueden usar **Continuar a evaluación** y justificarlo cuando corresponda. La preselección orienta la revisión humana.
+El acceso interno está en **Iniciar sesión**. Ingresa tu **correo corporativo @aquachile.cl** y tu
+contraseña, y pulsa **Ingresar**. El botón **Ver** muestra la contraseña mientras la escribes.
 
-![Expediente con contenedor privado y CV ficticio](capturas/ea3-final/08-expediente-cv.png)
+- Las cuentas con otro dominio se rechazan, salvo las cuentas de prueba que el administrador
+  autorizó para la demostración.
+- Si el administrador desactivó tu cuenta, verás "La cuenta fue desactivada. Contacta al
+  administrador."
+- La sesión caduca después de un día. Usa **Cerrar sesión** al terminar.
 
-[Descarga del CV autorizada en el navegador](capturas/ea3-final/15-descarga-cv.png).
+![Inicio de sesión con la indicación del dominio corporativo](capturas/manual/04-inicio-sesion.png)
 
-## 5. Evaluaciones, informes e IA
+## 4. Dashboard
 
-- **Evaluación humana.** El evaluador asignado o el administrador registra una evaluación desde **Nueva evaluación**, revisa el estado y confirma el registro. El resultado final pertenece al flujo de gestión.
-- **Informe de entrevista Word.** Descarga la pauta si existe, complétala y usa **Subir informe de entrevista**. El adjunto y el informe psicológico del sistema se guardan por separado.
-- **Informe psicolaboral.** Completa los apuntes y, si corresponde, usa **Generar borrador con IA**. Revisa los textos antes de pulsar **Guardar informe**. En una solicitud activa, **Editar informe** permite editar una versión guardada de acuerdo con tus permisos.
-- **Preguntas y evaluación de apoyo.** **Sugerir preguntas** muestra preguntas generales y verificaciones de requisitos, cuando corresponda. Para **Generar evaluación con IA**, verifica que existan el CV y el informe Word requeridos. Revisa el borrador antes de **Confirmar y guardar**. El profesional verifica toda propuesta de Gemini y la decisión final es humana.
+**Inicio** muestra el estado general del proceso:
 
-[Informe psicolaboral guardado](capturas/ea3-final/10-informe-psicolaboral.png) · [Preguntas con Gemini simulado](capturas/ea3-final/11-gemini-simulado.png).
+- Indicadores: total de candidatos, solicitudes pendientes, en proceso y finalizadas,
+  postulaciones del portal, entrevistas agendadas y casos atrasados (más de 15 días abiertos).
+- **Distribución por estado** con el porcentaje de cada etapa.
+- **Carga de trabajo por evaluador**, incluidos los evaluadores sin solicitudes.
+- **Casos atrasados**, con las 10 solicitudes abiertas más antiguas.
+- Filtros por evaluador y por fecha de registro (**Aplicar** / **Limpiar**).
 
-## 6. Agenda y cierre
+El evaluador ve los mismos indicadores, pero calculados solo sobre sus solicitudes.
 
-1. En una solicitud activa con evaluador asignado, pulsa **Programar fecha**. Selecciona fecha, hora y duración en **America/Santiago**.
-2. Pulsa **Revisar programación** y comprueba los datos. Usa **Confirmar programación** para guardar la fecha, el evento simulado y el aviso simulado cuando corresponda.
-3. Para reprogramar, usa **Cambiar fecha** y repite la revisión. Para cancelar, pulsa **Cancelar programación** y **Confirmar cancelación**.
-4. Usa **Consultar estado del calendario** para ver el estado guardado. Si la consulta responde, aparece **Estado del calendario actualizado.** Una consulta fallida conserva el último resumen visible y muestra el error.
-5. En una solicitud **Finalizada**, la agenda y las evaluaciones cerradas se consultan en lectura. Administrador y analista mantienen las correcciones autorizadas de gestión y pueden registrar el resultado humano desde **Marcar aprobada** o **Marcar rechazada**.
+![Dashboard del analista](capturas/manual/05-dashboard-analista.png)
 
-![Confirmación de agenda con datos ficticios](capturas/agenda/revision-390.png)
+![Dashboard del evaluador, limitado a sus solicitudes](capturas/manual/14-dashboard-evaluador.png)
 
-La [cancelación simulada](capturas/agenda/cancelada-390.png) corresponde a la demo anterior. La revisión actual muestra la [confirmación al consultar](capturas/ea3-final/12-consulta-agenda.png) y la [agenda finalizada en lectura](capturas/ea3-final/13-agenda-finalizada.png).
+## 5. Panel de solicitudes
 
-## 7. Errores frecuentes
+**Panel** organiza las solicitudes en tres columnas: **Pendiente**, **En proceso** y **Finalizada**.
 
-| Situación | Acción |
+- Busca por candidato o cargo y filtra por área, responsable, origen (portal o registro interno),
+  estado de preselección y nivel de coincidencia. **Ordenar por coincidencia** pone primero a los
+  candidatos que más cumplen.
+- Cada tarjeta muestra origen, cargo, área, fecha de evaluación, responsable y el resultado de la
+  preselección (**Cumple**, **Requiere revisión** o **No cumple**, con su porcentaje).
+- Acciones según el estado: **Asignar evaluador**, **Marcar finalizada**, **Editar** y
+  **Ver detalle**.
+- **Nueva solicitud** registra un candidato que no llegó por el portal.
+
+![Panel de solicitudes por estado](capturas/manual/06-panel-kanban.png)
+
+![Formulario de nueva solicitud interna](capturas/manual/09-nueva-solicitud.png)
+
+## 6. Gestión de ofertas
+
+Disponible para analista y administrador en **Gestionar ofertas**.
+
+1. Pulsa **Nueva oferta** y completa cargo, área, familia, ubicación, modalidad, descripción,
+   funciones y requisitos.
+2. En **Requisitos para preselección** define lo que se usará en la preselección: años de
+   experiencia, formación, licencia de conducir, disponibilidad, etc. Marca cuáles son
+   obligatorios.
+3. Pulsa **Guardar oferta**. Queda como borrador hasta que la publiques.
+4. En el listado usa **Publicar**, **Despublicar** o **Archivar**. Solo las ofertas publicadas
+   aparecen en el portal.
+
+![Listado de ofertas con sus acciones](capturas/manual/07-gestion-ofertas.png)
+
+![Formulario de nueva oferta con requisitos estructurados](capturas/manual/08-nueva-oferta.png)
+
+## 7. Detalle de la solicitud y preselección
+
+**Ver detalle** abre el expediente del candidato. El encabezado muestra el nombre, el origen, el
+estado y el resultado de la preselección. El índice **En este expediente** salta a cada sección.
+
+- **Datos de la solicitud:** contacto, cargo, profesional responsable (con la acción
+  **Asignar** o **Cambiar**), origen, observaciones y los correos enviados en el proceso.
+- **Preselección de requisitos:** compara lo que el candidato declaró con los requisitos de la
+  oferta y explica qué cumple, qué falta y qué está sin información. Si el resultado es
+  **No cumple** o **Requiere revisión**, el analista puede usar **Continuar a evaluación**
+  indicando un motivo. La preselección orienta; no descarta a nadie por sí sola.
+
+![Detalle de una solicitud recibida desde el portal](capturas/manual/10-detalle-solicitud.png)
+
+![Preselección con el detalle de los requisitos](capturas/manual/11-preseleccion.png)
+
+## 8. Expediente privado
+
+Cada candidato tiene una carpeta privada en el almacenamiento del sistema. Solo los usuarios
+autorizados la ven, y cada descarga verifica la sesión y el permiso.
+
+- **CV:** **Descargar** o **Reemplazar CV**.
+- **Pauta de entrevista:** según la familia del cargo. Descárgala, complétala durante la
+  entrevista y súbela de vuelta.
+- **Subir informe de entrevista:** documento Word (DOC o DOCX, máximo 5 MB).
+
+![Expediente privado con CV, pauta e informe de entrevista](capturas/manual/12-carpeta-privada.png)
+
+## 9. Agenda de entrevista con Google Calendar y Meet
+
+Requiere una solicitud activa con evaluador asignado.
+
+1. En **Fecha y hora de evaluación**, pulsa **Programar fecha**. Elige fecha, hora y duración
+   (hora de Santiago).
+2. Pulsa **Revisar programación**, comprueba los datos y luego **Confirmar programación**.
+3. El sistema crea el evento en Google Calendar con un enlace de **Google Meet** e invita al
+   candidato y al evaluador. En la ficha aparecen **Unirse a Google Meet**, **Ver en Google
+   Calendar** y la lista de invitados.
+4. **Cambiar fecha** reprograma el mismo evento (Google avisa a los invitados).
+   **Cancelar programación** lo elimina y envía el aviso de cancelación.
+5. **Consultar estado del calendario** compara lo guardado con Google Calendar. Si la
+   sincronización falla, aparece el error con **Reintentar sincronización**; la fecha queda
+   guardada igual.
+
+En la demo aislada el calendario funciona en simulación, por eso la captura muestra
+**Evento simulado**.
+
+![Entrevista programada en la ficha de la solicitud](capturas/manual/13-agenda-entrevista.png)
+
+## 10. Informe psicolaboral y apoyo de IA
+
+Lo usa el evaluador asignado (y el administrador).
+
+1. Escribe en **Apuntes de la entrevista** tus observaciones.
+2. Opcional: en **Instrucciones adicionales para la IA** indica el estilo ("más breve", "tono más
+   formal"…).
+3. Pulsa **Generar borrador con IA**. El borrador aparece marcado como generado por IA: revísalo,
+   corrígelo y pulsa **Guardar informe**.
+4. **Evaluación de apoyo con IA** calcula una nota de ajuste al cargo a partir del CV y del
+   informe de entrevista. Necesita ambos documentos cargados. Revisa la propuesta antes de
+   **Confirmar y guardar**.
+5. **Sugerir preguntas** propone preguntas para la entrevista y verificaciones de los requisitos
+   pendientes.
+
+La IA es una herramienta de apoyo: la contratación o el descarte siempre es una decisión humana,
+y el informe final es responsabilidad del profesional.
+
+![Informe psicolaboral con borrador y evaluación de apoyo con IA](capturas/manual/15-informe-ia.png)
+
+## 11. Evaluaciones y cierre del proceso
+
+- **Nueva evaluación** registra la fecha y el estado de cada evaluación del evaluador.
+- Cuando el proceso termina, el analista usa **Marcar finalizada** y registra el resultado con
+  **Marcar aprobada** o **Marcar rechazada**. El candidato recibe el correo correspondiente.
+- Una solicitud finalizada queda en modo lectura: la agenda y las evaluaciones se consultan, pero
+  no se modifican.
+
+![Evaluaciones del evaluador](capturas/manual/16-evaluaciones-humanas.png)
+
+![Solicitud finalizada en modo lectura](capturas/manual/21-solicitud-finalizada.png)
+
+## 12. Correos automáticos
+
+El sistema envía correos reales con Resend en cada evento del proceso y los registra en
+**Notificaciones por correo** del detalle:
+
+| Evento | Destinatario |
 |---|---|
-| No aparece una oferta | Limpia filtros y comprueba si sigue publicada. |
-| El CV se rechaza | Verifica formato, tamaño y que el archivo se pueda abrir. |
-| Caducó la sesión o falta permiso | Ingresa nuevamente si caducó. Para una solicitud ajena, consulta con el equipo de gestión sobre la asignación. |
-| La fecha es inválida | Usa una fecha futura y una hora válida para Santiago. Las horas ambiguas o inexistentes durante un cambio de horario se rechazan. |
-| Falla Gemini | Conserva tus apuntes, revisa los requisitos y continúa con criterio profesional. |
-| Falla la consulta de agenda | Lee el error, conserva el resumen visible y vuelve a consultar cuando la conexión se recupere. |
+| Postulación recibida | Candidato |
+| Nueva postulación | Analista |
+| Evaluador asignado | Evaluador |
+| Entrevista programada, reprogramada o cancelada | Candidato y evaluador |
+| Avance, aprobación o rechazo | Candidato |
 
-## Glosario
+Cada registro indica si fue **Enviado**, **Simulado** o si **falló**, con el motivo. Un error de
+correo nunca bloquea el proceso.
 
-- **Solicitud** · Ficha que vincula al postulante con su proceso y evaluador.
-- **Expediente** · Referencias a documentos privados y a la pauta de entrevista.
-- **Preselección** · Comparación de los antecedentes declarados con requisitos de la oferta.
-- **Simulación** · Registro interno de un evento o aviso sin comunicación al proveedor.
-- **Apoyo IA** · Propuesta orientativa que requiere revisión profesional.
+## 13. Acceso de jefatura
 
+La jefatura entra con su cuenta corporativa y ve **Inicio** y **Panel**. Un aviso recuerda que el
+acceso es de solo consulta: puede revisar el avance, la agenda, la carga de los evaluadores y los
+resultados, pero no ve CV ni informes y no tiene botones de acción.
 
-## Interfaz AquaChile Talent
+![Dashboard de jefatura, solo consulta](capturas/manual/17-dashboard-jefatura.png)
 
-La interfaz integrada usa navegacion lateral para el area privada y navegacion publica para las ofertas. El dashboard limita los accesos de gestion segun rol. Las tarjetas permiten abrir el detalle o comenzar una postulacion.
+![Detalle de solicitud visto por jefatura](capturas/manual/18-detalle-jefatura.png)
 
-En la solicitud, el selector contextual permite recorrer resumen, preseleccion, documentos, agenda, Preguntas IA y evaluaciones autorizadas. La IA es apoyo y requiere revision humana. Agenda, correo y Calendar pueden aparecer simulados. Las capturas EA3 originales se conservan como evidencia historica.
+## 14. Administración de usuarios
+
+Solo para el administrador, en **Usuarios**.
+
+- La tabla muestra nombre, correo, rol, estado y uso de cada cuenta.
+- **Crear usuario** registra una cuenta de analista, evaluador, jefatura o administrador con
+  correo @aquachile.cl.
+- **Desactivar** (con confirmación) impide iniciar sesión, corta la sesión abierta y quita la
+  cuenta de los selectores, pero conserva su nombre en el historial. **Reactivar** la devuelve.
+- **Eliminar** solo aparece en cuentas sin historial. Las que ya participaron en algún proceso
+  se desactivan, para no perder la trazabilidad.
+- Protecciones: no puedes desactivar tu propia cuenta, siempre queda un administrador activo, y
+  un evaluador con solicitudes abiertas debe reasignarlas primero.
+
+![Administración de usuarios](capturas/manual/19-usuarios-admin.png)
+
+![Crear usuario interno](capturas/manual/20-crear-usuario.png)
+
+## 15. Errores frecuentes
+
+| Situación | Qué hacer |
+|---|---|
+| No aparece una oferta | Limpia los filtros y comprueba con el analista que siga publicada. |
+| El CV se rechaza | Verifica que sea PDF, DOC o DOCX, de menos de 5 MB y que se pueda abrir. |
+| "Usa tu correo corporativo @aquachile.cl" | Ingresa con tu correo corporativo o pide al administrador que autorice tu cuenta de prueba. |
+| "La cuenta fue desactivada" | Contacta al administrador. |
+| Caducó la sesión | Vuelve a iniciar sesión. |
+| No ves una solicitud (evaluador) | Solo ves las que tienes asignadas; consulta al analista. |
+| La fecha de la entrevista se rechaza | Usa una fecha futura y una hora válida en Santiago. |
+| Falló la sincronización con Google Calendar | La fecha queda guardada; pulsa **Reintentar sincronización**. |
+| Falla la IA | Tus apuntes se conservan; reintenta o redacta el informe manualmente. |
+| No puedo desactivar a un evaluador | Tiene solicitudes abiertas: reasígnalas antes. |
+
+## 16. Glosario
+
+- **Solicitud:** ficha que vincula a un candidato con su proceso de evaluación.
+- **Expediente:** carpeta privada con el CV, la pauta y el informe de entrevista.
+- **Preselección:** comparación automática de lo declarado por el candidato con los requisitos
+  de la oferta.
+- **Evaluador:** psicólogo o profesional que entrevista y redacta el informe.
+- **Apoyo IA:** propuesta orientativa que el profesional revisa y corrige antes de guardar.
+- **Simulación:** modo de la demo en que correo y calendario se registran sin enviarse.
