@@ -256,6 +256,16 @@ describe("Panel (Kanban)", () => {
     ).toBe(3);
   });
 
+  it("jefatura ve el tablero en modo consulta, sin botones de gestión", async () => {
+    await abrirPanel(USUARIOS.jefatura);
+
+    expect(screen.getByRole("note").textContent).toContain("Acceso de jefatura: solo consulta.");
+    const filtros = screen.getByRole("button", { name: "Buscar y filtrar solicitudes" });
+    expect(screen.queryAllByRole("button")).toEqual([filtros]);
+    expect(screen.queryByRole("link", { name: "+ Nueva solicitud" })).toBeNull();
+    expect(screen.getByRole("link", { name: "En Curso" })).toBeTruthy();
+  });
+
   it("el evaluador ve el tablero pero sin botones de gestión", async () => {
     await abrirPanel(USUARIOS.evaluador);
 

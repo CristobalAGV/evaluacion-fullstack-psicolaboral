@@ -37,7 +37,7 @@ describe("Registro", () => {
 
     const opciones = within(screen.getByLabelText("Rol")).getAllByRole("option").map((o) => o.value);
 
-    expect(opciones).toEqual(["analista", "evaluador"]);
+    expect(opciones).toEqual(["analista", "evaluador", "jefatura"]);
   });
 
   it("declara la contraseña como obligatoria y de al menos 6 caracteres", () => {
@@ -226,5 +226,96 @@ describe("Dashboard", () => {
       expect([...columna.classList]).toEqual(["col-12", "col-md-6", "col-xl-3"]);
       expect(columna.querySelectorAll(".card").length).toBe(1);
     }
+  });
+});
+
+describe("Dashboard de gestión (jefatura)", () => {
+  afterEach(() => limpiarSesion());
+
+  const GESTION = {
+    totalCandidatos: 9, solicitudesPendientes: 3, solicitudesEnProceso: 4, solicitudesFinalizadas: 2,
+    postulaciones: 6, entrevistasAgendadas: 2, solicitudesAtrasadas: 1, plazoDias: 15,
+    porEvaluador: [
+      { evaluadorId: "u-eva", nombre: "Eva Evaluadora", pendientes: 1, enProceso: 3, finalizadas: 2, atrasadas: 1, entrevistasAgendadas: 2, cargaActiva: 4 },
+      { evaluadorId: null, nombre: "Sin evaluador asignado", pendientes: 2, enProceso: 0, finalizadas: 0, atrasadas: 0, entrevistasAgendadas: 0, cargaActiva: 2 },
+    ],
+    casosAtrasados: [{ _id: "s9", candidato: "Rosa Atrasada", cargo: "Operaria", estado: "En proceso", evaluador: "Eva Evaluadora", diasAbierta: 21 }],
+  };
+
+  function simularDashboard(respuesta = GESTION) {
+    return vi.spyOn(api, "get").mockImplementation((ruta) => Promise.resolve({
+      data: ruta === "/usuarios" ? [{ _id: "u-eva", nombre: "Eva Evaluadora" }] : respuesta,
+    }));
+  }
+
+  it("jefatura ve indicadores de gestión, carga por evaluador y casos atrasados en modo consulta", async () => {
+    iniciarSesionSimulada(USUARIOS.jefatura);
+    const get = simularDashboard();
+    renderizar(<Dashboard />);
+
+    await screen.findByRole("heading", { name: "Carga de trabajo por evaluador" });
+    expect(get).toHaveBeenCalledWith("/usuarios", { params: { rol: "evaluador" } });
+    expect(screen.getByRole("note").textContent).toContain("solo consulta");
+    const tarjetas = within(document.querySelectorAll(".metric-grid")[1]);
+    const valorDe = (titulo) => tarjetas.getByText(titulo).nextElementSibling.textContent;
+    expect(valorDe("Postulaciones del portal")).toBe("6");
+    expect(valorDe("Entrevistas agendadas")).toBe("2");
+    expect(valorDe("Casos atrasados")).toBe("1");
+
+    const filas = within(screen.getAllByRole("table")[0]).getAllByRole("row");
+    expect(filas.map((fila) => fila.textContent)).toEqual([
+      "EvaluadorPendientesEn procesoFinalizadasEntrevistas agendadasAtrasadasCarga activa",
+      "Eva Evaluadora132214",
+      "Sin evaluador asignado200002",
+    ]);
+    // Tabla (escritorio) y lista (celular) enlazan al mismo detalle; CSS muestra solo una.
+    const enlaces = screen.getAllByRole("link", { name: "Rosa Atrasada" });
+    expect(enlaces.map((enlace) => enlace.getAttribute("href"))).toEqual(["/solicitudes/s9", "/solicitudes/s9"]);
+    expect(screen.getByText(/más de 15 días/)).toBeTruthy();
+    // Sin accesos de gestión para jefatura.
+    expect(screen.queryByRole("link", { name: /Registrar solicitud/ })).toBeNull();
+  });
+
+  it("aplica y limpia los filtros por evaluador y período", async () => {
+    iniciarSesionSimulada(USUARIOS.jefatura);
+    const get = simularDashboard();
+    renderizar(<Dashboard />);
+    await screen.findByRole("option", { name: "Eva Evaluadora" });
+
+    fireEvent.change(screen.getByLabelText("Evaluador"), { target: { value: "u-eva" } });
+    fireEvent.change(screen.getByLabelText("Registradas desde"), { target: { value: "2026-11-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+    await screen.findByRole("button", { name: "Aplicar" });
+    expect(get).toHaveBeenCalledWith("/dashboard", { params: { evaluador: "u-eva", desde: "2026-11-01" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar" }));
+    expect(screen.getByLabelText("Evaluador").value).toBe("");
+    await vi.waitFor(() => expect(get.mock.calls.filter(([ruta, opciones]) => ruta === "/dashboard" && !opciones).length).toBe(2));
+  });
+
+  it("no consulta si «Desde» es posterior a «Hasta» y lo explica junto al campo", async () => {
+    iniciarSesionSimulada(USUARIOS.jefatura);
+    const get = simularDashboard();
+    renderizar(<Dashboard />);
+    await screen.findByRole("heading", { name: "Casos atrasados" });
+    const llamadas = get.mock.calls.length;
+
+    fireEvent.change(screen.getByLabelText("Registradas desde"), { target: { value: "2026-12-10" } });
+    fireEvent.change(screen.getByLabelText("Hasta"), { target: { value: "2026-12-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+
+    expect(screen.getByText("La fecha «Desde» no puede ser posterior a «Hasta».")).toBeTruthy();
+    expect(get.mock.calls.length).toBe(llamadas);
+  });
+
+  it("el evaluador ve su propia carga sin el filtro por evaluador", async () => {
+    iniciarSesionSimulada(USUARIOS.evaluador);
+    const get = simularDashboard({ ...GESTION, porEvaluador: [GESTION.porEvaluador[0]], casosAtrasados: [] });
+    renderizar(<Dashboard />);
+    await screen.findByRole("heading", { name: "Carga de trabajo por evaluador" });
+    expect(screen.queryByLabelText("Evaluador")).toBeNull();
+    expect(get).not.toHaveBeenCalledWith("/usuarios", expect.anything());
+    expect(screen.getByText("No hay casos atrasados con los filtros actuales.")).toBeTruthy();
+    expect(screen.queryByRole("note")).toBeNull();
   });
 });

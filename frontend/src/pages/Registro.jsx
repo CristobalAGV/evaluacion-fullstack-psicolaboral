@@ -88,6 +88,7 @@ export default function Registro() {
                 >
                   <option value="analista">Analista</option>
                   <option value="evaluador">Evaluador</option>
+                  <option value="jefatura">Jefatura (solo consulta)</option>
                 </select>
               </div>
               {error && (

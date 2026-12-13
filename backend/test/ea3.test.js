@@ -41,7 +41,7 @@ const nombre = "Camila Ficticia";
 const correo = "camila@example.invalid";
 const telefono = "+56 9 0000 0000";
 const mongoDisponible = { timeout: 240000 };
-let mongo, server, url, familia, administradora, analista, evaluador, ajeno, documentoWord;
+let mongo, server, url, familia, administradora, analista, evaluador, ajeno, jefatura, documentoWord;
 const tokens = {};
 const realFetch = globalThis.fetch;
 
@@ -63,12 +63,12 @@ before(async () => {
     nombre: "Operaciones", plantillaInforme: "operaciones/plantilla_informe.xlsx",
     pautaEntrevista: "operaciones/pauta_entrevista.docx",
   });
-  [administradora, analista, evaluador, ajeno] = await Promise.all(
-    ["admin", "analista", "evaluador", "evaluador"].map((rol, indice) => Usuario.create({
+  [administradora, analista, evaluador, ajeno, jefatura] = await Promise.all(
+    ["admin", "analista", "evaluador", "evaluador", "jefatura"].map((rol, indice) => Usuario.create({
       nombre: `Rol ficticio ${indice}`, correo: `rol-${indice}@example.invalid`, password, rol,
     })),
   );
-  for (const [clave, usuario] of Object.entries({ admin: administradora, analista, evaluador, ajeno })) {
+  for (const [clave, usuario] of Object.entries({ admin: administradora, analista, evaluador, ajeno, jefatura })) {
     tokens[clave] = jwt.sign({ id: usuario.id, rol: usuario.rol }, secreto, { expiresIn: "1h" });
   }
   documentoWord = await Packer.toBuffer(new Document({
@@ -234,6 +234,117 @@ test("crear, validar, editar, buscar, publicar, despublicar y archivar ofertas",
   await pedir(interna, { metodo: "PUT", rol: "analista", datos, estado: 404 });
   await pedir(`${interna}/publicacion`, { metodo: "PATCH", rol: "analista", datos: { publicada: true }, estado: 404 });
 });
+
+test("jefatura consulta el avance de todas las solicitudes, pero no modifica ni abre documentos privados", async () => {
+  const ofertaId = await solicitudesPublicadas();
+  await pedir("/postulaciones", {
+    metodo: "POST", ip: "192.0.2.61", estado: 201,
+    datos: postular(ofertaId, undefined, { nombre: "Tomás Ficticio", correo: "tomas-jefatura@example.invalid" }),
+  });
+  const solicitud = await Solicitud.findOne({ oferta: ofertaId });
+  const ruta = `/solicitudes/${solicitud.id}`;
+
+  // Consulta: indicadores, listado, detalle, evaluadores, evaluaciones, agenda y preselección.
+  const { resultado: indicadores } = await pedir("/dashboard", { rol: "jefatura" });
+  assert.ok(indicadores.solicitudesPendientes >= 1);
+  assert.ok((await pedir("/solicitudes", { rol: "jefatura" })).resultado.some(({ _id }) => _id === solicitud.id));
+  assert.equal((await pedir(ruta, { rol: "jefatura" })).resultado.estado, "Pendiente");
+  assert.ok(Array.isArray((await pedir("/usuarios?rol=evaluador", { rol: "jefatura" })).resultado));
+  assert.ok(Array.isArray((await pedir(`${ruta}/evaluaciones`, { rol: "jefatura" })).resultado));
+  await pedir(`${ruta}/calendario`, { rol: "jefatura" });
+  await pedir(`${ruta}/preseleccion`, { rol: "jefatura" });
+
+  // Documentos privados y contenido psicolaboral: bloqueados.
+  for (const privada of [`${ruta}/carpeta`, `/archivos/${solicitud.cvPostulacion}`, `${ruta}/pauta-entrevista`,
+    `${ruta}/informe`, `${ruta}/informe/evaluacion`]) {
+    await pedir(privada, { rol: "jefatura", estado: 403 });
+  }
+
+  // Ninguna operación de escritura.
+  const intentos = [
+    ["PATCH", `${ruta}/estado`, { estado: "En proceso" }],
+    ["PUT", ruta, { cargo: "Cambio no autorizado" }],
+    ["DELETE", ruta],
+    ["POST", `${ruta}/evaluaciones`, { observaciones: "Intento de jefatura" }],
+    ["PUT", `/evaluaciones/${new mongoose.Types.ObjectId()}`, { observaciones: "Intento de jefatura" }],
+    ["PUT", `${ruta}/informe/revision`, {}],
+    ["PUT", `${ruta}/informe/evaluacion/revision`, {}],
+    ["PATCH", `${ruta}/calendario`, {}],
+    ["POST", `${ruta}/preseleccion/continuar`, { motivo: "Intento de jefatura" }],
+    ["POST", "/ofertas", datosOferta("Oferta no autorizada")],
+    ["PATCH", `/ofertas/${ofertaId}/publicacion`, { publicada: false }],
+    ["POST", "/auth/registro", { nombre: "Nuevo", correo: "nuevo@example.invalid", password, rol: "admin" }],
+  ];
+  for (const [metodo, destino, datos] of intentos) {
+    await pedir(destino, { metodo, rol: "jefatura", datos, estado: 403, protocoloActual: false });
+  }
+  const sinCambios = await Solicitud.findById(solicitud.id);
+  assert.equal(sinCambios.estado, "Pendiente");
+  assert.equal(sinCambios.cargo, solicitud.cargo);
+  assert.equal(await Evaluacion.countDocuments({ solicitud: solicitud.id }), 0);
+}, mongoDisponible);
+
+test("dashboard de gestión: indicadores, carga por evaluador, atrasos y filtros", async () => {
+  const [primera, segunda] = await Promise.all(["Evaluadora carga A", "Evaluador carga B"].map((nombreEvaluador, indice) =>
+    Usuario.create({ nombre: nombreEvaluador, correo: `carga-${indice}@example.invalid`, password, rol: "evaluador" })));
+  const candidato = await Candidato.create({ nombre: "Postulante tablero", correo: "tablero@example.invalid", telefono });
+  const hace = (dias) => new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
+  const enDias = (dias) => new Date(Date.now() + dias * 24 * 60 * 60 * 1000);
+  const ofertaId = new mongoose.Types.ObjectId();
+  const casos = [
+    { responsable: primera, estado: "Pendiente", creada: hace(30), cargo: "Atrasada pendiente" },
+    { responsable: primera, estado: "En proceso", creada: hace(20), cargo: "Atrasada en proceso", fechaEvaluacion: enDias(2), oferta: ofertaId },
+    { responsable: primera, estado: "En proceso", creada: hace(2), cargo: "Al día", fechaEvaluacion: enDias(3) },
+    { responsable: primera, estado: "Finalizada", creada: hace(40), cargo: "Cerrada antigua", resultado: "Aprobada" },
+    { responsable: segunda, estado: "Pendiente", creada: hace(1), cargo: "Recién llegada", oferta: ofertaId },
+  ];
+  for (const caso of casos) {
+    const creada = await Solicitud.create({
+      candidato: candidato.id, familiaDeCargo: familia.id, cargo: caso.cargo, estado: caso.estado,
+      profesionalResponsable: caso.responsable.id, ...(caso.resultado && { resultado: caso.resultado }),
+      ...(caso.fechaEvaluacion && { fechaEvaluacion: caso.fechaEvaluacion }), ...(caso.oferta && { oferta: caso.oferta }),
+    });
+    // createdAt es inmutable para Mongoose: se fija con el driver para simular solicitudes antiguas.
+    await Solicitud.collection.updateOne({ _id: creada._id }, { $set: { createdAt: caso.creada } });
+  }
+
+  const { resultado: deA } = await pedir(`/dashboard?evaluador=${primera.id}`, { rol: "jefatura" });
+  assert.equal(deA.plazoDias, 15);
+  assert.deepEqual(
+    [deA.solicitudesPendientes, deA.solicitudesEnProceso, deA.solicitudesFinalizadas, deA.postulaciones, deA.entrevistasAgendadas, deA.solicitudesAtrasadas],
+    [1, 2, 1, 1, 2, 2],
+  );
+  assert.equal(deA.totalCandidatos, 1);
+  assert.deepEqual(deA.porEvaluador, [{
+    evaluadorId: primera.id, nombre: "Evaluadora carga A", pendientes: 1, enProceso: 2, finalizadas: 1,
+    atrasadas: 2, entrevistasAgendadas: 2, cargaActiva: 3,
+  }]);
+  assert.deepEqual(deA.casosAtrasados.map(({ cargo, evaluador, estado }) => [cargo, evaluador, estado]), [
+    ["Atrasada pendiente", "Evaluadora carga A", "Pendiente"],
+    ["Atrasada en proceso", "Evaluadora carga A", "En proceso"],
+  ]);
+  assert.ok(deA.casosAtrasados[0].diasAbierta >= 29);
+
+  // El período filtra por fecha de registro (ambos extremos incluidos).
+  const dia = (fecha) => fecha.toISOString().slice(0, 10);
+  const { resultado: recientes } = await pedir(`/dashboard?evaluador=${primera.id}&desde=${dia(hace(5))}&hasta=${dia(new Date())}`, { rol: "admin" });
+  assert.deepEqual([recientes.solicitudesEnProceso, recientes.solicitudesAtrasadas, recientes.casosAtrasados.length], [1, 0, 0]);
+
+  // Sin filtro, jefatura ve a ambos evaluadores; el más cargado primero.
+  const { resultado: global } = await pedir("/dashboard", { rol: "jefatura" });
+  const nombres = global.porEvaluador.map(({ nombre: n }) => n);
+  assert.ok(nombres.indexOf("Evaluadora carga A") < nombres.indexOf("Evaluador carga B"));
+
+  // El evaluador no puede mirar la carga de otro: el filtro se ignora y ve solo lo suyo.
+  tokens.cargaB = jwt.sign({ id: segunda.id, rol: "evaluador" }, secreto, { expiresIn: "1h" });
+  const { resultado: propio } = await pedir(`/dashboard?evaluador=${primera.id}`, { rol: "cargaB" });
+  assert.deepEqual(propio.porEvaluador.map(({ nombre: n }) => n), ["Evaluador carga B"]);
+  assert.equal(propio.solicitudesPendientes, 1);
+
+  for (const consultaInvalida of ["evaluador=no-es-id", "desde=13-12-2026", "desde=2026-02-30", "desde=2026-12-10&hasta=2026-12-01"]) {
+    await pedir(`/dashboard?${consultaInvalida}`, { rol: "jefatura", estado: 400 });
+  }
+}, mongoDisponible);
 
 test("flujo integrado de dos ofertas reutiliza candidato y mantiene separados los CV privados", async () => {
   const ofertaId = await solicitudesPublicadas();

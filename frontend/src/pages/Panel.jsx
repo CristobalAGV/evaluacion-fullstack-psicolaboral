@@ -18,6 +18,7 @@ import InsigniaResultado from "../components/InsigniaResultado";
 import InsigniaPreseleccion from "../components/InsigniaPreseleccion";
 import MotivoPreseleccion from "../components/MotivoPreseleccion";
 import Modal from "../components/Modal";
+import AvisoSoloConsulta from "../components/AvisoSoloConsulta";
 import { useAuth } from "../context/AuthContext";
 import { formatearFechaHora } from "../utils/fechas";
 
@@ -197,6 +198,7 @@ export default function Panel() {
           </Link>
         )}
       </div>
+      <AvisoSoloConsulta className="mb-3" />
 
       {error && (
         <div

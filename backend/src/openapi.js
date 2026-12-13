@@ -165,7 +165,7 @@ export default {
     securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
     schemas: {
       Mensaje: objeto({ mensaje: texto }, ["mensaje"]),
-      Usuario: { ...objeto({ id, _id: id, nombre: texto, correo: texto, rol: { ...texto, enum: ["analista", "evaluador", "admin"] } }), example: usuarioEjemplo },
+      Usuario: { ...objeto({ id, _id: id, nombre: texto, correo: texto, rol: { ...texto, enum: ["analista", "evaluador", "admin", "jefatura"] } }), example: usuarioEjemplo },
       DatosOferta: objeto({ ...datosOferta, ...ofertaProfesional, ...requisitosOferta }, Object.keys(datosOferta)),
       Oferta: objeto({ ...datosOferta, ...ofertaProfesional, ...requisitosOferta, _id: id, familiaDeCargo: { oneOf: [id, familia] }, estado: estadosPublicacion, fechaPublicacion: { ...fecha, nullable: true } }),
       AntecedentesPreseleccion: antecedentesPreseleccion,
@@ -230,15 +230,36 @@ export default {
       salida: objeto({ token: texto, usuario: ref("Usuario") }), ejemplo: inicioEjemplo }) },
     "/auth/perfil": { get: operacion("Autenticación", "Consultar perfil", { salida: ref("Usuario"), errores: [404] }) },
     "/auth/registro": { post: operacion("Usuarios", "Crear usuario interno (admin)", { status: 201,
-      body: objeto({ ...credenciales.properties, nombre: texto, rol: { ...texto, enum: ["analista", "evaluador"] } }, ["nombre", "correo", "password"]),
+      body: objeto({ ...credenciales.properties, nombre: texto, rol: { ...texto, enum: ["analista", "evaluador", "jefatura"] } }, ["nombre", "correo", "password"]),
       salida: objeto({ mensaje: texto, usuario: ref("Usuario") }), errores: [400, 409],
       ejemplo: { ...inicioEjemplo, nombre: usuarioEjemplo.nombre, rol: usuarioEjemplo.rol } }) },
-    "/usuarios": { get: operacion("Usuarios", "Listar usuarios (admin/analista)", { parametros: [consulta("rol")], salida: lista(ref("Usuario")) }) },
+    "/usuarios": { get: operacion("Usuarios", "Listar usuarios (admin/analista/jefatura)", { parametros: [consulta("rol")], salida: lista(ref("Usuario")) }) },
     "/familias": { get: operacion("Ofertas", "Listar familias internas", { salida: lista(familia) }) },
-    "/dashboard": { get: operacion("Solicitudes", "Consultar indicadores del flujo según el rol", {
-      salida: objeto(Object.fromEntries(["totalCandidatos", "solicitudesPendientes", "solicitudesEnProceso", "solicitudesFinalizadas"]
-        .map((campo) => [campo, { type: "integer", minimum: 0 }]))),
-      ejemploSalida: { totalCandidatos: 3, solicitudesPendientes: 1, solicitudesEnProceso: 1, solicitudesFinalizadas: 1 },
+    "/dashboard": { get: operacion("Solicitudes", "Consultar indicadores de gestión según el rol", {
+      descripcion: "Analista, admin y jefatura (solo consulta) ven todas las solicitudes y pueden filtrar por evaluador; el evaluador ve solo las suyas. desde/hasta (AAAA-MM-DD, incluidos) filtran por fecha de registro. Una solicitud abierta se considera atrasada después de plazoDias.",
+      parametros: [consulta("evaluador", id), consulta("desde", { ...texto, format: "date" }), consulta("hasta", { ...texto, format: "date" })],
+      errores: [400],
+      salida: objeto({
+        ...Object.fromEntries(["totalCandidatos", "solicitudesPendientes", "solicitudesEnProceso", "solicitudesFinalizadas",
+          "postulaciones", "entrevistasAgendadas", "solicitudesAtrasadas", "plazoDias"].map((campo) => [campo, { type: "integer", minimum: 0 }])),
+        porEvaluador: lista(objeto({
+          evaluadorId: { ...id, nullable: true }, nombre: texto,
+          ...Object.fromEntries(["pendientes", "enProceso", "finalizadas", "atrasadas", "entrevistasAgendadas", "cargaActiva"]
+            .map((campo) => [campo, { type: "integer", minimum: 0 }])),
+        })),
+        casosAtrasados: lista(objeto({
+          _id: id, candidato: texto, cargo: texto, estado: estados, evaluador: { ...texto, nullable: true },
+          diasAbierta: { type: "integer", minimum: 0 },
+        })),
+      }),
+      ejemploSalida: {
+        totalCandidatos: 3, solicitudesPendientes: 1, solicitudesEnProceso: 1, solicitudesFinalizadas: 1,
+        postulaciones: 2, entrevistasAgendadas: 1, solicitudesAtrasadas: 1, plazoDias: 15,
+        porEvaluador: [{ evaluadorId: idEjemplo, nombre: "Cuenta ficticia", pendientes: 0, enProceso: 1, finalizadas: 1,
+          atrasadas: 0, entrevistasAgendadas: 1, cargaActiva: 1 }],
+        casosAtrasados: [{ _id: idEjemplo, candidato: "Postulante ficticio", cargo: "Operario de planta", estado: "Pendiente",
+          evaluador: null, diasAbierta: 20 }],
+      },
     }) },
     "/ofertas": {
       get: operacion("Ofertas", "Listar ofertas internas (admin/analista)", { parametros: filtrosOferta, salida: lista(ref("Oferta")), errores: [400] }),

@@ -19,6 +19,7 @@ export const USUARIOS = {
   analista: { id: "u-analista", nombre: "Ana Analista", correo: "ana@ejemplo.cl", rol: "analista" },
   evaluador: { id: "u-evaluador", nombre: "Eva Evaluadora", correo: "eva@ejemplo.cl", rol: "evaluador" },
   admin: { id: "u-admin", nombre: "Adela Admin", correo: "adela@ejemplo.cl", rol: "admin" },
+  jefatura: { id: "u-jefatura", nombre: "Julia Jefa", correo: "julia@ejemplo.cl", rol: "jefatura" },
 };
 
 // Renderiza un componente dentro de un router en memoria y del AuthProvider real.

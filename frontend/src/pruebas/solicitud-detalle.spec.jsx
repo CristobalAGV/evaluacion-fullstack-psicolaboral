@@ -104,6 +104,26 @@ describe("SolicitudDetalle", () => {
     }
   });
 
+  it("jefatura consulta el detalle sin documentos privados, informe ni acciones de gestión", async () => {
+    const fechaEvaluacion = "2027-07-10T14:00:00Z";
+    const get = await abrirDetalle(USUARIOS.jefatura, { solicitud: crearSolicitud({ fechaEvaluacion,
+      calendarioEntrevista: { fechaEvaluacion, duracion: 60, evento: { estado: "simulado", inicio: fechaEvaluacion } },
+    }) });
+    expect(screen.getByRole("note").textContent).toContain("Acceso de jefatura: solo consulta.");
+    expect(screen.getByRole("heading", { name: "Datos de la solicitud" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Consultar estado del calendario" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Expediente del postulante" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Informe psicolaboral" })).toBeNull();
+    expect(subirInformeVisible()).toBe(false);
+    for (const accion of ["Cambiar fecha", "Cancelar programación", "Editar", "Nueva evaluación"]) {
+      expect(screen.queryByRole("button", { name: accion })).toBeNull();
+    }
+    const rutasPedidas = get.mock.calls.map(([ruta]) => ruta);
+    for (const privada of ["/solicitudes/s1/carpeta", "/solicitudes/s1/informe", "/solicitudes/s1/informe/evaluacion"]) {
+      expect(rutasPedidas).not.toContain(privada);
+    }
+  });
+
   it("no muestra la agenda si la API deniega el detalle al evaluador ajeno", async () => {
     iniciarSesionSimulada(EVALUADOR_AJENO);
     simularGet({ "/solicitudes/s1": errorAxios(403, "Solicitud no asignada"), "/solicitudes/s1/evaluaciones": [] });

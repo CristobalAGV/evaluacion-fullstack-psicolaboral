@@ -15,4 +15,4 @@ export function enlacesPara(rol) {
 }
 
 // Nombre visible de cada rol en la interfaz.
-export const NOMBRES_ROL = { admin: "Administrador", analista: "Analista", evaluador: "Evaluador" };
+export const NOMBRES_ROL = { admin: "Administrador", analista: "Analista", evaluador: "Evaluador", jefatura: "Jefatura" };

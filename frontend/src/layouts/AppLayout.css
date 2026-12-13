@@ -65,6 +65,14 @@ progress {width:100%;height:8px;grid-column:1/-1;border:0;border-radius:8px;over
 progress::-webkit-progress-bar {background:var(--aq-neutro-fondo)}
 progress::-webkit-progress-value {background:var(--aq-marino);border-radius:8px}
 .quick-links a {display:flex;justify-content:space-between;text-decoration:none;padding:1.1rem 0;border-bottom:1px solid var(--line);font-weight:600}
+/* Dashboard de gestión: barra de una sola serie (marino) sobre pista neutra, con la cifra al lado. */
+.dashboard-filtros .form-label {color:var(--aq-texto-secundario)}
+.tabla-carga td:last-child,.tabla-carga th:last-child {min-width:10rem;padding-left:1.5rem}
+.barra-carga {display:flex;align-items:center;gap:.5rem}
+.barra-carga-pista {flex:1;height:8px;border-radius:4px;background:var(--aq-neutro-fondo);overflow:hidden}
+.barra-carga-valor {display:block;height:100%;border-radius:4px;background:var(--aq-marino)}
+.lista-dashboard li {padding:.75rem 0;border-top:1px solid var(--aq-borde)}
+.lista-dashboard .barra-carga {margin-bottom:.25rem}
 .job-card {border-top:3px solid var(--aq-agua)}
 .job-status,.offer-state {align-self:flex-start;background:var(--aq-finalizada-fondo);color:var(--aq-finalizada);border-radius:30px;padding:.18rem .65rem;font-size:.9375rem;margin-bottom:1rem}
 .job-status:before {content:"";display:inline-block;width:.46rem;height:.46rem;margin-right:.4rem;background:var(--aq-finalizada);border-radius:50%}

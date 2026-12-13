@@ -12,6 +12,7 @@ const USUARIOS = [
   { nombre: "Matías Rojas", correo: "matias.rojas@ejemplo.cl", rol: "evaluador" },
   { nombre: "Carolina Díaz", correo: "carolina.diaz@ejemplo.cl", rol: "evaluador" },
   { nombre: "Paula Vera", correo: "paula.vera@ejemplo.cl", rol: "admin" },
+  { nombre: "Rodrigo Fuentes", correo: "rodrigo.fuentes@ejemplo.cl", rol: "jefatura" },
 ];
 
 async function seed() {

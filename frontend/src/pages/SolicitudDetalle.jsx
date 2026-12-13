@@ -20,6 +20,7 @@ import Modal from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
 import { formatearFechaCalendario, formatearFechaHora, hoyLocal } from "../utils/fechas";
 import NavegacionContextual from "../components/NavegacionContextual";
+import AvisoSoloConsulta from "../components/AvisoSoloConsulta";
 import FormularioProtegido from "../components/FormularioProtegido";
 
 const ESTADOS_EVALUACION = ["Pendiente", "En proceso", "Finalizada"];
@@ -291,6 +292,8 @@ export default function SolicitudDetalle() {
   const puedeUsarIa = puedeGestionarEvaluaciones && !iaPendienteDeContinuidad;
   const creandoEvaluacion = puedeGestionarEvaluaciones && mostrarFormularioNueva;
   const puedeSubirInforme = puedeGestionarSolicitud || esResponsable;
+  // Jefatura no abre el contenido del informe psicolaboral (el backend responde 403).
+  const puedeVerInforme = IA_HABILITADA && usuario?.rol !== "jefatura";
   const cvArchivo = solicitud.cvPostulacion ?? (solicitud.oferta ? null : solicitud.candidato?.cvArchivoId);
   const informeArchivo = solicitud.oferta ? solicitud.informePostulacion : solicitud.candidato?.informeArchivoId;
 
@@ -300,7 +303,7 @@ export default function SolicitudDetalle() {
     ...(puedeSubirInforme ? [["documentos", "Documentos privados"]] : []),
     ["agenda", "Agenda de entrevista"],
     ...(IA_HABILITADA && puedeUsarIa ? [["preguntas-ia", "Preguntas IA"]] : []),
-    ...(IA_HABILITADA ? [["informe", "Informe y apoyo IA"]] : []),
+    ...(puedeVerInforme ? [["informe", "Informe y apoyo IA"]] : []),
     ["evaluaciones", "Evaluaciones humanas"],
   ];
 
@@ -325,6 +328,7 @@ export default function SolicitudDetalle() {
           {secciones.map(([ancla, titulo]) => <option key={ancla} value={ancla}>{titulo}</option>)}
         </select>
       </div>
+      <AvisoSoloConsulta className="mb-3" />
 
       <div className="case-layout">
         <nav className="case-index" aria-label="Secciones del expediente">
@@ -524,7 +528,7 @@ export default function SolicitudDetalle() {
             />
           )}
           {IA_HABILITADA && puedeUsarIa && <PreguntasEntrevista id={id} key={id} />}
-          {IA_HABILITADA && <section id="informe" className="card shadow-sm">
+          {puedeVerInforme && <section id="informe" className="card shadow-sm">
             <div className="card-header">
               <h2 className="h6 fw-semibold mb-0">Informe psicolaboral</h2>
             </div>

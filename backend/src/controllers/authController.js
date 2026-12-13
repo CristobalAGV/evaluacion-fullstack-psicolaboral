@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import Usuario from "../models/Usuario.js";
 
 // El registro interno solo crea analistas y evaluadores; un admin no se puede auto-registrar.
-const ROLES_REGISTRO = ["analista", "evaluador"];
+const ROLES_REGISTRO = ["analista", "evaluador", "jefatura"];
 
 function generarToken(usuario) {
   return jwt.sign(

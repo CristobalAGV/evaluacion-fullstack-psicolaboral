@@ -340,23 +340,34 @@ scripts externos ni de llamadas históricas a Gemini que este repositorio no rep
 ### Autenticación y roles
 
 - Inicio de sesión con JWT y registro interno exclusivo de admin; la contraseña se guarda hasheada con bcrypt.
-- Tres roles: **`analista`**, **`evaluador`** y **`admin`**.
+- Cuatro roles: **`analista`**, **`evaluador`**, **`admin`** y **`jefatura`** (solo consulta).
 - Solo un admin autenticado puede abrir `/registro` y crear usuarios mediante
-  `POST /api/auth/registro`. Solo permite elegir **analista** o **evaluador**; el
-  servidor rechaza cualquier otro valor (incluido `admin`).
+  `POST /api/auth/registro`. Solo permite elegir **analista**, **evaluador** o
+  **jefatura**; el servidor rechaza cualquier otro valor (incluido `admin`).
 - Las rutas privadas exigen token válido; `/login` y `/postular` siguen públicos.
 - Crear usuarios no cambia la sesión del admin. Un 403 conserva la sesión;
   un 401 privado mantiene el manejo de sesión expirada.
 - **Permisos por rol**, aplicados en el servidor (la interfaz además oculta lo
   que el rol no puede hacer):
 
-  | Acción | Analista | Evaluador | Admin |
-  | ------ | :------: | :-------: | :---: |
-  | Ver dashboard, Kanban y detalle de solicitudes | ✅ | Solo sus asignaciones | ✅ |
-  | Crear y editar solicitudes y candidatos, asignar evaluador, mover de estado | ✅ | — | ✅ |
-  | Crear y editar evaluaciones | — | Solo si es el responsable | ✅ |
-  | Subir el informe de entrevista | ✅ | Solo si es el responsable | ✅ |
-  | Eliminar solicitudes | — | — | ✅ |
+  | Acción | Analista | Evaluador | Admin | Jefatura |
+  | ------ | :------: | :-------: | :---: | :------: |
+  | Ver dashboard, Kanban y detalle de solicitudes | ✅ | Solo sus asignaciones | ✅ | ✅ (consulta) |
+  | Indicadores por evaluador, carga, atrasos y filtros | ✅ | Solo su carga | ✅ | ✅ |
+  | Abrir CV, expediente, pauta e informe psicolaboral | ✅ | Solo si es el responsable | ✅ | — |
+  | Crear y editar solicitudes y candidatos, asignar evaluador, mover de estado | ✅ | — | ✅ | — |
+  | Crear y editar evaluaciones | — | Solo si es el responsable | ✅ | — |
+  | Subir el informe de entrevista | ✅ | Solo si es el responsable | ✅ | — |
+  | Eliminar solicitudes | — | — | ✅ | — |
+
+- **Jefatura** hace seguimiento sin modificar: la API responde `403` a cualquier
+  escritura y a los documentos privados, y la interfaz muestra el aviso
+  "Acceso de jefatura: solo consulta".
+- **Dashboard de gestión** (`GET /api/dashboard`): postulaciones del portal,
+  solicitudes por estado, entrevistas agendadas, casos atrasados (solicitudes
+  abiertas con más de 15 días desde su registro), carga de trabajo por evaluador
+  y lista de los casos más antiguos. Filtros opcionales `evaluador`, `desde` y
+  `hasta` (AAAA-MM-DD); el evaluador siempre ve solo su propia carga.
 
 - Las solicitudes que llegan por `/postular` (sin analista) las ven todos los
   analistas.
@@ -752,8 +763,9 @@ dejó `npm run seed-usuarios`. Todas usan la contraseña que configures en `SEED
 | `matias.rojas@ejemplo.cl` | `evaluador` |
 | `carolina.diaz@ejemplo.cl` | `evaluador` |
 | `paula.vera@ejemplo.cl` | `admin` |
+| `rodrigo.fuentes@ejemplo.cl` | `jefatura` |
 
-Un admin autenticado puede crear usuarios analista o evaluador desde
+Un admin autenticado puede crear usuarios analista, evaluador o jefatura desde
 **Crear usuario** en el menú privado (`/registro`). Crear usuarios conserva su sesión. El registro no permite crear administradores: el admin de
 demostración lo crea `npm run seed-usuarios`.
 

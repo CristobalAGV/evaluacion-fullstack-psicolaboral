@@ -1,5 +1,7 @@
 import jwt from "jsonwebtoken";
 
+export const ROLES = ["admin", "analista", "evaluador", "jefatura"];
+
 export function verificarToken(req, res, next) {
   const header = req.headers.authorization;
 
@@ -11,7 +13,7 @@ export function verificarToken(req, res, next) {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
-    if (!payload?.id || !["admin", "analista", "evaluador"].includes(payload.rol)) {
+    if (!payload?.id || !ROLES.includes(payload.rol)) {
       return res.status(401).json({ mensaje: "Token inválido o expirado" });
     }
     req.usuario = payload;
@@ -27,8 +29,10 @@ export function esEvaluadorResponsable(usuario, solicitud) {
   return usuario?.rol === "evaluador" && Boolean(responsable) && String(responsable) === String(usuario.id);
 }
 
+// Jefatura consulta el avance de todas las solicitudes, pero no sus documentos privados
+// (ver puedeVerDocumentosPrivados) ni puede modificar nada.
 export function puedeConsultarSolicitud(usuario, solicitud) {
-  return ["analista", "admin"].includes(usuario.rol) || esEvaluadorResponsable(usuario, solicitud);
+  return ["analista", "admin", "jefatura"].includes(usuario.rol) || esEvaluadorResponsable(usuario, solicitud);
 }
 
 export function permitirRoles(...rolesPermitidos) {

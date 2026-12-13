@@ -23,7 +23,7 @@ const usuarioSchema = new mongoose.Schema(
     },
     rol: {
       type: String,
-      enum: ["analista", "evaluador", "admin"],
+      enum: ["analista", "evaluador", "admin", "jefatura"],
       required: true,
       default: "analista",
     },
