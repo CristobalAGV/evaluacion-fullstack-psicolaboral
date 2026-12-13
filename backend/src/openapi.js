@@ -55,7 +55,11 @@ const filtrosOferta = [
 ];
 const familia = { ...objeto({ _id: id, nombre: texto }), example: { _id: idEjemplo, nombre: "Operaciones" } };
 const adjuntoExpediente = { ...objeto({ _id: id, nombreOriginal: texto }), nullable: true };
-const estadosPublicacion = { ...texto, enum: ["borrador", "publicada", "archivada"] };
+const estadosPublicacion = { ...texto, enum: ["borrador", "publicada", "cerrada", "archivada"] };
+const fechaLimite = { ...texto, pattern: "^\\d{4}-\\d{2}-\\d{2}$", nullable: true,
+  description: "Último día para postular (hora de Chile). null o vacío: sin plazo. Las ofertas vencidas salen del portal." };
+const motivoCierre = { ...texto, enum: ["cupos_completos", "decision_administrativa"] };
+const cierreOferta = { ...objeto({ motivo: motivoCierre, detalle: texto, fecha, usuario: id }), nullable: true };
 const ofertaEjemplo = {
   cargo: "Analista ficticio de operaciones", familiaDeCargo: idEjemplo, ubicacion: "Puerto Montt",
   modalidad: "presencial", cupos: 1, descripcion: "Vacante académica", funciones: "Revisar inventario",
@@ -113,6 +117,7 @@ const mensajes = {
   400: "Datos inválidos", 401: "Token ausente o inválido, o credenciales incorrectas",
   403: "Rol insuficiente o evaluador sin asignación", 404: "Recurso no disponible", 409: "Conflicto con el estado de la solicitud o con un registro existente",
   413: "Solicitud JSON demasiado grande", 429: "Límite de intentos o cuota alcanzada", 500: "Error interno", 502: "Error del proveedor de IA",
+  410: "La oferta está cerrada o su plazo de postulación venció",
   426: "Actualiza la interfaz para generar o guardar con revisión y trazabilidad",
   503: "Servicio temporalmente no disponible", 504: "Tiempo de espera del proveedor agotado",
 };
@@ -170,8 +175,8 @@ export default {
     schemas: {
       Mensaje: objeto({ mensaje: texto }, ["mensaje"]),
       Usuario: { ...objeto({ id, _id: id, nombre: texto, correo: texto, rol: { ...texto, enum: ["analista", "evaluador", "admin", "jefatura"] } }), example: usuarioEjemplo },
-      DatosOferta: objeto({ ...datosOferta, ...ofertaProfesional, ...requisitosOferta }, Object.keys(datosOferta)),
-      Oferta: objeto({ ...datosOferta, ...ofertaProfesional, ...requisitosOferta, _id: id, familiaDeCargo: { oneOf: [id, familia] }, estado: estadosPublicacion, fechaPublicacion: { ...fecha, nullable: true } }),
+      DatosOferta: objeto({ ...datosOferta, ...ofertaProfesional, ...requisitosOferta, fechaLimitePostulacion: fechaLimite }, Object.keys(datosOferta)),
+      Oferta: objeto({ ...datosOferta, ...ofertaProfesional, ...requisitosOferta, _id: id, familiaDeCargo: { oneOf: [id, familia] }, estado: estadosPublicacion, fechaPublicacion: { ...fecha, nullable: true }, fechaLimitePostulacion: fechaLimite, cierre: cierreOferta }),
       AntecedentesPreseleccion: antecedentesPreseleccion,
       Preseleccion: preseleccion,
       Candidato: { ...objeto({ _id: id, nombre: texto, correo: texto, telefono: texto, origen: texto }), example: candidatoEjemplo },
@@ -290,11 +295,16 @@ export default {
     },
     "/ofertas/{id}": {
       get: operacion("Ofertas", "Ver oferta interna (admin/analista)", lecturaOferta),
-      put: operacion("Ofertas", "Editar oferta activa (admin/analista)", { ...editarOferta, ...porId, errores: [400, 404] }),
+      put: operacion("Ofertas", "Editar oferta activa (admin/analista). Una oferta cerrada o archivada responde 409", { ...editarOferta, ...porId, errores: [400, 404, 409] }),
       delete: operacion("Ofertas", "Archivar y conservar el historial (admin/analista)", { ...porId, status: 204 }),
     },
     "/ofertas/{id}/publicacion": { patch: operacion("Ofertas", "Publicar o despublicar (admin/analista)", {
-      ...lecturaOferta, body: objeto({ publicada: { type: "boolean" } }, ["publicada"]), errores: [400, 404], ejemplo: { publicada: true },
+      ...lecturaOferta, body: objeto({ publicada: { type: "boolean" } }, ["publicada"]), errores: [400, 404, 409], ejemplo: { publicada: true },
+    }) },
+    "/ofertas/{id}/cierre": { patch: operacion("Ofertas", "Cerrar la oferta por cupos completos o decisión administrativa (admin/analista)", {
+      ...lecturaOferta, body: objeto({ motivo: motivoCierre, detalle: { ...texto, maxLength: 500 } }, ["motivo"]), errores: [400, 404, 409],
+      descripcion: "Registra motivo, fecha y usuario; la oferta sale del portal y deja de recibir postulaciones. Las solicitudes recibidas siguen su proceso. La decisión administrativa exige detalle.",
+      ejemplo: { motivo: "cupos_completos", detalle: "Se completaron los 2 cupos" },
     }) },
     "/ofertas/publicas": { get: operacion("Ofertas", "Buscar ofertas publicadas", {
       publica: true, parametros: filtrosOferta, salida: lista(ref("Oferta")), errores: [400], ejemploSalida: [ofertaPublicadaEjemplo],
@@ -302,7 +312,7 @@ export default {
     "/ofertas/publicas/{id}": { get: operacion("Ofertas", "Ver una oferta publicada", { ...lecturaOferta, publica: true, ejemploSalida: ofertaPublicadaEjemplo }) },
     "/postulaciones/familias": { get: operacion("Postulaciones", "Listar familias públicas", { publica: true, salida: lista(familia), errores: [429] }) },
     "/postulaciones": { post: operacion("Postulaciones", "Postular con ofertaId, o con cargo y familiaDeCargo para el formulario general", {
-      publica: true, status: 201, body: postulacion, media: multipart, salida: ref("Mensaje"), errores: [400, 404, 409, 429, 503],
+      publica: true, status: 201, body: postulacion, media: multipart, salida: ref("Mensaje"), errores: [400, 404, 409, 410, 429, 503],
       descripcion: "Usa ofertaId o el par cargo y familiaDeCargo. El CV es obligatorio. Se admite PDF, DOC o DOCX de hasta 5 MB.",
       ejemplo: { nombre: "Persona ficticia", correo: "postulante@example.invalid", telefono: "+56 9 0000 0000", ofertaId: idEjemplo,
         antecedentes: '{"nivelEstudios":"tecnico","experienciaAnios":1}' },

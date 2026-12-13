@@ -5,6 +5,13 @@ export function formatearFechaCalendario(fechaIso) {
   return new Date(fechaIso).toLocaleDateString("es-CL", { timeZone: "UTC" });
 }
 
+// Fecha límite de postulación ("AAAA-MM-DD") como "DD-MM-AAAA". Sin fecha: "".
+export function formatearFechaLimite(fecha) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha ?? "")) return "";
+  const [anio, mes, dia] = fecha.split("-");
+  return `${dia}-${mes}-${anio}`;
+}
+
 // Fecha de hoy según el reloj local, en formato AAAA-MM-DD (el de <input type="date">).
 // toISOString() daría la fecha UTC, que en la noche de Chile ya es el día siguiente.
 export function hoyLocal() {

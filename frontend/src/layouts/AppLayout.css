@@ -76,7 +76,7 @@ progress::-webkit-progress-value {background:var(--aq-marino);border-radius:8px}
 .job-card {border-top:3px solid var(--aq-agua)}
 .job-status,.offer-state {align-self:flex-start;background:var(--aq-finalizada-fondo);color:var(--aq-finalizada);border-radius:30px;padding:.18rem .65rem;font-size:.9375rem;margin-bottom:1rem}
 .job-status:before {content:"";display:inline-block;width:.46rem;height:.46rem;margin-right:.4rem;background:var(--aq-finalizada);border-radius:50%}
-.offer-state {margin:0}.offer-state.borrador {background:var(--aq-pendiente-fondo);color:var(--aq-pendiente)}.offer-state.archivada {background:var(--aq-neutro-fondo);color:var(--aq-pendiente)}
+.offer-state {margin:0}.offer-state.borrador {background:var(--aq-pendiente-fondo);color:var(--aq-pendiente)}.offer-state.archivada {background:var(--aq-neutro-fondo);color:var(--aq-pendiente)}.offer-state.cerrada {background:var(--aq-peligro-fondo);color:var(--aq-error)}
 .offer-detail .ocean-hero {overflow:hidden}.offer-detail .ocean-hero p {color:#fff!important}
 .offer-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,28%);gap:2rem;padding:clamp(18px,3.5vw,52px);align-items:start}
 .offer-copy {grid-row:1;grid-column:1;max-width:77ch}

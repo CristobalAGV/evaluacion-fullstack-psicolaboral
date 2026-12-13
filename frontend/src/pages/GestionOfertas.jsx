@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { listarFamilias } from "../services/familiaService";
-import { listarOfertas, obtenerOferta, guardarOferta, cambiarPublicacion, archivarOferta } from "../services/ofertaService";
+import { listarOfertas, obtenerOferta, guardarOferta, cambiarPublicacion, archivarOferta, cerrarOferta } from "../services/ofertaService";
+import { formatearFechaLimite, hoyLocal } from "../utils/fechas";
 import { ofertasDemostracion } from "../config/ofertasDemostracion";
 import CamposPreseleccion from "../components/CamposPreseleccion";
 import { leerCamposPreseleccion } from "../config/camposPreseleccion";
@@ -18,7 +19,55 @@ const perfil = [
   ["estudios", "Estudios requeridos", 1000], ["conocimientos", "Conocimientos técnicos", 2000],
 ];
 const errorApi = (error) => error.response?.data?.mensaje || "No se pudo completar la operación.";
-const nombresEstado = { borrador: "Borrador", publicada: "Publicada", archivada: "Archivada" };
+const nombresEstado = { borrador: "Borrador", publicada: "Publicada", cerrada: "Cerrada", archivada: "Archivada" };
+const MOTIVOS_CIERRE = { cupos_completos: "Cupos completos", decision_administrativa: "Decisión administrativa" };
+const fechaHora = (fecha) => new Date(fecha).toLocaleDateString("es-CL", { timeZone: "America/Santiago" });
+
+// Texto del cierre: "Cerrada el 13-12-2026 · Cupos completos · detalle".
+function resumenCierre(cierre) {
+  if (!cierre) return "";
+  return [`Cerrada el ${fechaHora(cierre.fecha)}`, MOTIVOS_CIERRE[cierre.motivo], cierre.detalle].filter(Boolean).join(" · ");
+}
+
+function FormularioCierre({ oferta, ocupada, alConfirmar, alCancelar }) {
+  const [motivo, setMotivo] = useState("cupos_completos");
+  const [detalle, setDetalle] = useState("");
+  const [error, setError] = useState("");
+  const idBase = `cierre-${oferta._id}`;
+  function confirmar(e) {
+    e.preventDefault();
+    if (motivo === "decision_administrativa" && !detalle.trim()) {
+      setError("Explica brevemente la decisión administrativa.");
+      return;
+    }
+    alConfirmar(motivo, detalle.trim());
+  }
+  return (
+    <form className="w-100 border-top pt-3 mt-1" onSubmit={confirmar} aria-label={`Cerrar oferta ${oferta.cargo}`} noValidate>
+      <p className="mb-2">La oferta dejará de recibir postulaciones y saldrá del portal. Las solicitudes ya recibidas siguen su proceso.</p>
+      <fieldset className="mb-2">
+        <legend className="form-label fs-6 mb-1">Motivo del cierre</legend>
+        {Object.entries(MOTIVOS_CIERRE).map(([valor, texto]) => (
+          <div className="form-check form-check-inline" key={valor}>
+            <input className="form-check-input" type="radio" id={`${idBase}-${valor}`} name={`${idBase}-motivo`} value={valor}
+              checked={motivo === valor} onChange={() => { setMotivo(valor); setError(""); }} />
+            <label className="form-check-label" htmlFor={`${idBase}-${valor}`}>{texto}</label>
+          </div>
+        ))}
+      </fieldset>
+      <label className="form-label w-100" htmlFor={`${idBase}-detalle`}>
+        Detalle {motivo === "decision_administrativa" ? "(obligatorio)" : "(opcional)"}
+      </label>
+      <textarea id={`${idBase}-detalle`} className={`form-control${error ? " is-invalid" : ""}`} rows="2" maxLength={500} value={detalle}
+        aria-describedby={error ? `${idBase}-error` : undefined} onChange={(e) => { setDetalle(e.target.value); setError(""); }} />
+      {error && <div id={`${idBase}-error`} className="invalid-feedback">{error}</div>}
+      <div className="d-flex flex-wrap gap-2 mt-2">
+        <button type="submit" disabled={ocupada} className="btn btn-sm btn-danger">Confirmar cierre</button>
+        <button type="button" disabled={ocupada} className="btn btn-sm btn-secondary" onClick={alCancelar}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
 
 function CampoOferta({ campo: [nombre, etiqueta, maxLength, requerido = false], datos }) {
   const Control = maxLength > 160 ? "textarea" : "input";
@@ -34,6 +83,7 @@ export function GestionOfertas() {
   const [aviso, setAviso] = useState("");
   const [ocupada, setOcupada] = useState(false);
   const [confirmar, setConfirmar] = useState(null);
+  const [cerrando, setCerrando] = useState(null);
 
   async function cargar() {
     try {
@@ -90,9 +140,22 @@ export function GestionOfertas() {
                 {[oferta.area || oferta.familiaDeCargo?.nombre, oferta.ubicacion, oferta.region].filter(Boolean).join(" · ")}
               </span>
               <span className={`badge offer-state ms-2 ${oferta.estado}`}>{nombresEstado[oferta.estado]}</span>
+              {oferta.estado === "cerrada" && <p className="small text-body-secondary mb-0 mt-1">{resumenCierre(oferta.cierre)}</p>}
+              {oferta.fechaLimitePostulacion && !["cerrada", "archivada"].includes(oferta.estado) && (
+                <p className="small text-body-secondary mb-0 mt-1">
+                  {oferta.fechaLimitePostulacion < hoyLocal() ? "Plazo vencido el " : "Recibe postulaciones hasta el "}
+                  {formatearFechaLimite(oferta.fechaLimitePostulacion)}
+                </p>
+              )}
             </div>
-            {/* El backend no permite editar ni publicar una oferta archivada: sin acciones para ella. */}
-            {oferta.estado !== "archivada" && <div className="d-flex flex-wrap gap-2 mw-100">
+            {/* El backend no permite editar ni publicar una oferta cerrada o archivada. Una cerrada solo se archiva. */}
+            {oferta.estado === "cerrada" && <div className="d-flex flex-wrap gap-2 mw-100">
+              {confirmar === oferta._id ? <>
+                <button disabled={ocupada} className="btn btn-sm btn-danger" onClick={() => ejecutar(() => archivarOferta(oferta._id), "La oferta se movió al archivo.")}>Confirmar archivo</button>
+                <button disabled={ocupada} className="btn btn-sm btn-secondary" onClick={() => setConfirmar(null)}>Cancelar</button>
+              </> : <button disabled={ocupada} className="btn btn-sm btn-outline-danger" onClick={() => setConfirmar(oferta._id)}>Archivar</button>}
+            </div>}
+            {!["archivada", "cerrada"].includes(oferta.estado) && <div className="d-flex flex-wrap gap-2 mw-100">
               <Link className="btn btn-sm btn-outline-secondary" to={`/gestion/ofertas/${oferta._id}`}
                 aria-label={`Editar oferta ${oferta.cargo}`}>Editar</Link>
               <button disabled={ocupada} className="btn btn-sm btn-outline-primary" onClick={() =>
@@ -103,7 +166,11 @@ export function GestionOfertas() {
                 <button disabled={ocupada} className="btn btn-sm btn-danger" onClick={() => ejecutar(() => archivarOferta(oferta._id), "La oferta se movió al archivo.")}>Confirmar archivo</button>
                 <button disabled={ocupada} className="btn btn-sm btn-secondary" onClick={() => setConfirmar(null)}>Cancelar</button>
               </> : <button disabled={ocupada} className="btn btn-sm btn-outline-danger" onClick={() => setConfirmar(oferta._id)}>Archivar</button>}
+              {cerrando !== oferta._id && <button disabled={ocupada} className="btn btn-sm btn-outline-danger" onClick={() => { setCerrando(oferta._id); setConfirmar(null); }}>Cerrar oferta</button>}
             </div>}
+            {cerrando === oferta._id && <FormularioCierre oferta={oferta} ocupada={ocupada} alCancelar={() => setCerrando(null)}
+              alConfirmar={(motivo, detalle) => ejecutar(async () => { await cerrarOferta(oferta._id, motivo, detalle); setCerrando(null); },
+                "La oferta quedó cerrada y ya no recibe postulaciones.")} />}
           </div>
         </article>
       ))}
@@ -145,7 +212,8 @@ export function FormularioOferta() {
   }
 
   const { oferta, familias } = estado;
-  const archivada = oferta?.estado === "archivada";
+  // Una oferta archivada o cerrada se consulta, pero ya no se edita.
+  const archivada = ["archivada", "cerrada"].includes(oferta?.estado);
   const borrador = id ? oferta : ofertasDemostracion.find(({ cargo }) => cargo === ejemplo);
   const familiaInicial = oferta?.familiaDeCargo?._id ??
     familias?.find(({ nombre }) => nombre === borrador?.familia)?._id ?? "";
@@ -171,6 +239,7 @@ export function FormularioOferta() {
         <fieldset key={ejemplo} className="offer-fields card-body row g-3 m-0" disabled={guardando || archivada}>
           {id && <p className="mb-0">{nombresEstado[oferta.estado]}{oferta.fechaPublicacion &&
             ` · ${new Date(oferta.fechaPublicacion).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}`}</p>}
+          {oferta?.estado === "cerrada" && <p className="alert alert-secondary mb-0" role="note">{resumenCierre(oferta.cierre)}</p>}
           <h2 className="h5 col-12 mb-0">Datos de la vacante</h2>
           {[
             ["cargo", "Cargo", 100, true], ["area", "Área", 100], ["region", "Región", 100],
@@ -208,6 +277,12 @@ export function FormularioOferta() {
           <h2 className="h5 col-12 border-top pt-3 mb-0">Condiciones</h2>
           <CampoOferta campo={["beneficios", "Beneficios", 4000, true]} datos={borrador} />
           <CampoOferta campo={["sueldo", "Sueldo o rango salarial", 160, true]} datos={borrador} />
+          <div className="col-md-4">
+            <label className="form-label" htmlFor="oferta-fecha-limite">Fecha límite de postulación (opcional)</label>
+            <input id="oferta-fecha-limite" className="form-control" type="date" name="fechaLimitePostulacion" min={archivada ? undefined : hoyLocal()}
+              defaultValue={oferta?.fechaLimitePostulacion ?? ""} aria-describedby="ayuda-fecha-limite" />
+            <span id="ayuda-fecha-limite" className="form-text">Después de esta fecha la oferta sale del portal. Déjala vacía si no tiene plazo.</span>
+          </div>
           {!archivada && <div><button className="btn btn-primary">{guardando ? "Guardando…" : "Guardar oferta"}</button></div>}
         </fieldset>
         {error && <p className="alert alert-danger m-3" role="alert">{error}</p>}

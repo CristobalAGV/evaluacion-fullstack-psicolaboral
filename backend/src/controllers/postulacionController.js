@@ -98,6 +98,7 @@ export async function crearPostulacion(req, res) {
         201: "Postulación recibida",
         404: "Oferta no disponible",
         409: "Ya recibimos una postulación con este correo para esta oferta",
+        410: "Esta oferta ya no recibe postulaciones.",
       };
       return res.status(estado).json({ mensaje: mensajes[estado] });
     } catch (error) {

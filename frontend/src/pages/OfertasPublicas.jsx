@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { formatearFechaLimite } from "../utils/fechas";
 import { Link, useParams } from "react-router-dom";
 import { listarOfertas, obtenerOferta } from "../services/ofertaService";
 import { listarFamiliasPublicas } from "../services/postulacionService";
@@ -118,6 +119,7 @@ export function OfertasPublicas() {
                 <p className="small text-body-secondary">{ubicacionOferta(oferta)} · {etiquetasModalidad[oferta.modalidad]}
                   {oferta.fechaPublicacion && <> · <time dateTime={oferta.fechaPublicacion}>{fechaOferta.format(new Date(oferta.fechaPublicacion))}</time></>}
                 </p>
+                {oferta.fechaLimitePostulacion && <p className="small mb-2">Postula hasta el <strong>{formatearFechaLimite(oferta.fechaLimitePostulacion)}</strong></p>}
                 <p className="text-break">{oferta.descripcion.length > 180 ? oferta.descripcion.slice(0, 177).trimEnd() + "…" : oferta.descripcion}</p>
                 <div className="d-flex flex-wrap gap-2 mt-auto"><Link className="btn btn-outline-primary" aria-label={`Ver oferta: ${oferta.cargo}`}
                   to={`/ofertas/${oferta._id}`}>Ver oferta</Link>
@@ -167,6 +169,7 @@ export function DetalleOfertaPublica({ postular = false }) {
         <div className="offer-layout"><aside className="apply-panel">
           <p className="kicker">Postulación</p><h2 className="h5">{oferta.ubicacion}</h2>
           <p>{etiquetasModalidad[oferta.modalidad]} · {oferta.cupos} {oferta.cupos === 1 ? "cupo" : "cupos"}</p>
+          {oferta.fechaLimitePostulacion && <p>Postula hasta el <strong>{formatearFechaLimite(oferta.fechaLimitePostulacion)}</strong></p>}
           <Link className="btn btn-primary" to={`/ofertas/${id}/postular`}>Iniciar postulación</Link>
         </aside><div className="offer-copy">
           <p className="text-break">{oferta.descripcion}</p>

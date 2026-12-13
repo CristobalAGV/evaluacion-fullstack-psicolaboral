@@ -20,6 +20,10 @@ export function cambiarPublicacion(id, publicada) {
   return api.patch(`/ofertas/${id}/publicacion`, { publicada });
 }
 
+export function cerrarOferta(id, motivo, detalle) {
+  return api.patch(`/ofertas/${id}/cierre`, { motivo, detalle });
+}
+
 export function archivarOferta(id) {
   return api.delete(`/ofertas/${id}`);
 }

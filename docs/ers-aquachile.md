@@ -83,7 +83,7 @@ MongoDB Atlas (Mongoose 9): entidades y archivos privados
 
 1. Portal público de ofertas con búsqueda y filtros.
 2. Postulación con CV y creación automática de carpeta y solicitud.
-3. Gestión de ofertas (borrador, publicación, despublicación, archivo).
+3. Gestión de ofertas (borrador, publicación, despublicación, plazo, cierre con motivo y archivo).
 4. Preselección automática por requisitos, con continuidad autorizada por una persona.
 5. Flujo Kanban Pendiente → En proceso → Finalizada con trazabilidad.
 6. Agenda de entrevistas en Google Calendar con enlace de Meet e invitaciones.
@@ -148,10 +148,11 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 |---|---|---|---|
 | RF-10 | Analista y administrador podrán crear y editar ofertas con cargo, familia, área, región, ubicación, modalidad, cupos, descripción, funciones, requisitos, beneficios y sueldo o rango. | A | Implementado |
 | RF-11 | Cada oferta podrá definir requisitos estructurados (experiencia, formación, licencia, disponibilidad, etc.) marcando los obligatorios. | A | Implementado |
-| RF-12 | Una oferta podrá estar en borrador, publicada o archivada; podrá publicarse y despublicarse. | A | Implementado |
-| RF-13 | El personal podrá cerrar una oferta indicando el motivo (cupos completos o decisión administrativa) y la fecha de cierre. | A | Pendiente |
+| RF-12 | Una oferta podrá estar en borrador, publicada, cerrada o archivada; podrá publicarse y despublicarse. | A | Implementado |
+| RF-13 | El personal podrá cerrar una oferta indicando el motivo (cupos completos o decisión administrativa) y la fecha de cierre. | A | Implementado |
+| RF-16 | Una oferta podrá tener una fecha límite de postulación; vencida, sale del portal y rechaza postulaciones (410). | M | Implementado |
 | RF-14 | El portal público, sin sesión, permitirá buscar por palabra clave y filtrar por familia, área, región y modalidad. | A | Implementado |
-| RF-15 | El detalle público mostrará cargo, familia, ubicación, modalidad, fechas, cupos, requisitos, funciones, beneficios y remuneración. | A | Parcial (falta la fecha de cierre, ligada a RF-13) |
+| RF-15 | El detalle público mostrará cargo, familia, ubicación, modalidad, fechas (publicación y límite), cupos, requisitos, funciones, beneficios y remuneración. | A | Implementado |
 
 ### 3.3 Postulación y carpeta privada
 
@@ -254,7 +255,7 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 | Usuario | nombre, correo (único), password (hash), rol, activo | Responsable de solicitudes, autor de archivos e informes. |
 | Bitacora | solicitud, fecha, usuario, autor y rol (copia), acción, detalle | N registros por solicitud; solo se agregan. |
 | FamiliaDeCargo | nombre, pauta de entrevista | Agrupa ofertas. |
-| Oferta | cargo, familia, área, región, ubicación, modalidad, cupos, textos, requisitos estructurados, estado, fecha de publicación | 1 oferta → N solicitudes. |
+| Oferta | cargo, familia, área, región, ubicación, modalidad, cupos, textos, requisitos estructurados, estado, fecha de publicación, fecha límite, cierre (motivo, detalle, fecha, usuario) | 1 oferta → N solicitudes. |
 | Candidato | nombre, correo, teléfono | 1 candidato → N solicitudes. |
 | Solicitud | candidato, oferta, estado, responsable, analista, preselección, evento de calendario, resultado, historial | Núcleo del proceso. |
 | Archivo | solicitud, tipo (CV, informe de entrevista), nombre, contenido binario, subidoPor | Carpeta privada de la solicitud. |
@@ -274,7 +275,7 @@ Blob Storage privado) solo requiere cambiar el servicio de archivos.
 
 | Interfaz | Uso | Configuración |
 |---|---|---|
-| API REST | 63 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
+| API REST | 64 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
 | Resend | Envío de correos transaccionales. | `MAIL_MODE`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TEST_RECIPIENT` |
 | Google Calendar + Meet | Crear, actualizar, consultar y cancelar eventos con Meet. | `GOOGLE_CALENDAR_MODE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
 | IA (Groq / Gemini) | Borradores, evaluación orientativa y preguntas. | `IA_HABILITADA`, `IA_PROVEEDOR`, clave del proveedor |
@@ -332,7 +333,7 @@ aviso sin crear registros.
 |---|---|---|
 | RF-01 a RF-04 | `authController.js`, `middleware/auth.js`, `utils/dominioCorporativo.js`, `RutaProtegida` | `ea3.test.js`, `autenticacion.spec.jsx` |
 | RF-05 a RF-07 | `usuarioController.js`, `pages/Usuarios.jsx`, `pages/Registro.jsx` | `ea3.test.js` (administración de cuentas), `usuarios.spec.jsx` |
-| RF-10 a RF-15 | `ofertaRoutes.js`, `GestionOfertas.jsx`, `OfertasPublicas.jsx` | `ea3.test.js`, `ea3.spec.jsx` |
+| RF-10 a RF-16 | `ofertaRoutes.js`, `models/Oferta.js`, `GestionOfertas.jsx`, `OfertasPublicas.jsx` | `ea3.test.js` (incluye cierre y plazo), `ea3.spec.jsx`, `cierre-oferta.spec.jsx` |
 | RF-20 a RF-26 | `postulacionOferta.js`, `archivoController.js`, `Postular.jsx` | `ea3.test.js`, `postular.spec.jsx`, `archivo-descargable.spec.jsx` |
 | RF-30 a RF-31 | `preseleccionController.js` | `preseleccion.test.js`, `postular-preseleccion.spec.jsx` |
 | RF-32 a RF-37 | `solicitudController.js`, `evaluacionController.js`, `Panel.jsx` | `ep2.test.js`, `solicitud-campos.test.js`, `panel.spec.jsx` |
@@ -359,7 +360,6 @@ A la fecha quedan por completar:
 | Requisito | Qué falta |
 |---|---|
 | RF-08 | Simulación funcional del acceso con Microsoft Entra ID y documento de migración. |
-| RF-13 / RF-15 | Cierre de oferta con motivo y fecha de cierre visible en el portal. |
 | RF-24 | Archivo de anotaciones o transcripción de la entrevista en la carpeta privada. |
 | RF-80 | Tutorial guiado para perfiles internos. |
 

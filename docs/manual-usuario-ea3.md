@@ -46,18 +46,19 @@ El portal es público. Abre **Ofertas laborales** desde la barra superior.
 
 1. Escribe un cargo o palabra clave y combina los filtros de familia de cargo, área, región y
    modalidad. Pulsa **Buscar**; **Limpiar filtros** vuelve a mostrar todas las vacantes.
-2. En la tarjeta de una vacante, pulsa **Ver oferta** para leer ubicación, modalidad, funciones y
+2. Si la oferta tiene plazo, la tarjeta indica **Postula hasta el** día límite.
+3. En la tarjeta de una vacante, pulsa **Ver oferta** para leer ubicación, modalidad, funciones y
    requisitos, o **Postular** para ir directo al formulario.
 
 ![Portal de empleos con filtros y vacantes publicadas](capturas/manual/01-portal-ofertas.png)
 
 ![Detalle de una oferta publicada](capturas/manual/02-detalle-oferta.png)
 
-3. Completa tus datos de contacto y responde las preguntas sobre los requisitos del cargo
+4. Completa tus datos de contacto y responde las preguntas sobre los requisitos del cargo
    (experiencia, formación, licencias, disponibilidad). Estas respuestas alimentan la
    preselección automática.
-4. Adjunta tu CV en PDF, DOC o DOCX de hasta 5 MB y pulsa **Enviar postulación**.
-5. La pantalla confirma la recepción y llega un correo de confirmación. Si postulas de nuevo con
+5. Adjunta tu CV en PDF, DOC o DOCX de hasta 5 MB y pulsa **Enviar postulación**.
+6. La pantalla confirma la recepción y llega un correo de confirmación. Si postulas de nuevo con
    el mismo correo a la misma oferta, el sistema lo avisa en vez de duplicar la postulación.
 
 ![Formulario de postulación con preguntas de requisitos y CV](capturas/manual/03-formulario-postulacion.png)
@@ -118,11 +119,18 @@ Disponible para analista y administrador en **Gestionar ofertas**.
 2. En **Requisitos para preselección** define lo que se usará en la preselección: años de
    experiencia, formación, licencia de conducir, disponibilidad, etc. Marca cuáles son
    obligatorios.
-3. Pulsa **Guardar oferta**. Queda como borrador hasta que la publiques.
-4. En el listado usa **Publicar**, **Despublicar** o **Archivar**. Solo las ofertas publicadas
-   aparecen en el portal.
+3. Opcional: indica una **Fecha límite de postulación**. Después de ese día la oferta sale del
+   portal sola y no recibe más postulaciones.
+4. Pulsa **Guardar oferta**. Queda como borrador hasta que la publiques.
+5. En el listado usa **Publicar**, **Despublicar** o **Archivar**. Solo las ofertas publicadas y
+   con plazo vigente aparecen en el portal.
+6. **Cerrar oferta** termina la vacante. Elige el motivo, **Cupos completos** o **Decisión
+   administrativa** (esta última exige una explicación), y pulsa **Confirmar cierre**. El sistema
+   registra el motivo, la fecha y quién la cerró, y la oferta sale del portal. Las postulaciones ya
+   recibidas siguen su proceso normal. Una oferta cerrada no se edita ni se vuelve a publicar;
+   solo se puede archivar.
 
-![Listado de ofertas con sus acciones](capturas/manual/07-gestion-ofertas.png)
+![Listado de ofertas con sus acciones, una con plazo y otra cerrada por cupos completos](capturas/manual/07-gestion-ofertas.png)
 
 ![Formulario de nueva oferta con requisitos estructurados](capturas/manual/08-nueva-oferta.png)
 
@@ -266,7 +274,8 @@ Solo para el administrador, en **Usuarios**.
 
 | Situación | Qué hacer |
 |---|---|
-| No aparece una oferta | Limpia los filtros y comprueba con el analista que siga publicada. |
+| No aparece una oferta | Limpia los filtros. Puede haber vencido su plazo o haberse cerrado. |
+| "Esta oferta ya no recibe postulaciones" | La oferta se cerró o venció su plazo mientras postulabas. |
 | El CV se rechaza | Verifica que sea PDF, DOC o DOCX, de menos de 5 MB y que se pueda abrir. |
 | "Usa tu correo corporativo @aquachile.cl" | Ingresa con tu correo corporativo o pide al administrador que autorice tu cuenta de prueba. |
 | "La cuenta fue desactivada" | Contacta al administrador. |

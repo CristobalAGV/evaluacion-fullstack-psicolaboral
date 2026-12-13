@@ -231,8 +231,8 @@ test("crear, validar, editar, buscar, publicar, despublicar y archivar ofertas",
   await pedir(publica, { estado: 404 });
   await pedir(interna, { metodo: "DELETE", rol: "analista", estado: 204 });
   assert.equal((await pedir(interna, { rol: "admin" })).resultado.estado, "archivada");
-  await pedir(interna, { metodo: "PUT", rol: "analista", datos, estado: 404 });
-  await pedir(`${interna}/publicacion`, { metodo: "PATCH", rol: "analista", datos: { publicada: true }, estado: 404 });
+  await pedir(interna, { metodo: "PUT", rol: "analista", datos, estado: 409 });
+  await pedir(`${interna}/publicacion`, { metodo: "PATCH", rol: "analista", datos: { publicada: true }, estado: 409 });
 });
 
 test("jefatura consulta el avance de todas las solicitudes, pero no modifica ni abre documentos privados", async () => {
@@ -1547,4 +1547,79 @@ test("bitácora: registra postulación, asignación, estado, agenda, archivos, e
   // Al eliminar la solicitud se elimina su bitácora.
   await pedir(base, { metodo: "DELETE", rol: "admin" });
   assert.equal(await Bitacora.countDocuments({ solicitud: solicitud._id }), 0);
+});
+
+test("cierre de oferta con motivo y fecha, y fecha límite de postulación", async () => {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
+  const crear = async (cargo, extra = {}, estado = 201) =>
+    (await pedir("/ofertas", { metodo: "POST", rol: "analista", datos: { ...datosOferta(cargo), ...extra }, estado })).resultado;
+  const publicar = (oferta) => pedir(`/ofertas/${oferta._id}/publicacion`, { metodo: "PATCH", rol: "analista", datos: { publicada: true } });
+  const cerrar = (oferta, datos, estado = 200, rol = "analista") =>
+    pedir(`/ofertas/${oferta._id}/cierre`, { metodo: "PATCH", rol, datos, estado });
+  const enPortal = async (oferta) => (await pedir("/ofertas/publicas")).resultado.some((o) => o._id === oferta._id);
+
+  // Fecha límite: formato, no anterior a hoy, editable y visible en el portal.
+  await crear("Plazo inválido", { fechaLimitePostulacion: "31-12-2030" }, 400);
+  await crear("Plazo inválido", { fechaLimitePostulacion: "2030-02-30" }, 400);
+  await crear("Plazo vencido", { fechaLimitePostulacion: "2020-01-01" }, 400);
+  const conPlazo = await crear("Operario con plazo", { fechaLimitePostulacion: hoy });
+  assert.equal(conPlazo.fechaLimitePostulacion, hoy);
+  await publicar(conPlazo);
+  assert.equal(await enPortal(conPlazo), true);
+  assert.equal((await pedir(`/ofertas/publicas/${conPlazo._id}`)).resultado.fechaLimitePostulacion, hoy);
+  const sinPlazo = (await pedir(`/ofertas/${conPlazo._id}`, {
+    metodo: "PUT", rol: "analista", datos: { ...datosOferta("Operario con plazo"), fechaLimitePostulacion: "" },
+  })).resultado;
+  assert.equal(sinPlazo.fechaLimitePostulacion, null);
+
+  // Un plazo vencido saca la oferta del portal y la postulación responde 410.
+  await Oferta.updateOne({ _id: conPlazo._id }, { fechaLimitePostulacion: "2020-01-01" });
+  assert.equal(await enPortal(conPlazo), false);
+  await pedir(`/ofertas/publicas/${conPlazo._id}`, { estado: 404 });
+  const vencida = await pedir("/postulaciones", {
+    metodo: "POST", estado: 410, datos: postular(conPlazo._id, undefined, { correo: "plazo@example.invalid" }),
+  });
+  assert.equal(vencida.resultado.mensaje, "Esta oferta ya no recibe postulaciones.");
+  assert.ok((await pedir("/ofertas?q=plazo", { rol: "analista" })).resultado.some((o) => o._id === conPlazo._id));
+
+  // Cierre: validaciones, permisos y registro de motivo, detalle, fecha y usuario.
+  const oferta = await crear("Técnico con cierre");
+  await publicar(oferta);
+  await pedir("/postulaciones", { metodo: "POST", estado: 201, datos: postular(oferta._id, undefined, { correo: "antes-cierre@example.invalid" }) });
+  await cerrar(oferta, {}, 400);
+  await cerrar(oferta, { motivo: "otro" }, 400);
+  await cerrar(oferta, { motivo: "decision_administrativa" }, 400);
+  await cerrar(oferta, { motivo: "cupos_completos", detalle: "x".repeat(501) }, 400);
+  await cerrar(oferta, { motivo: "cupos_completos" }, 403, "evaluador");
+  await cerrar(oferta, { motivo: "cupos_completos" }, 403, "jefatura");
+  await pedir(`/ofertas/${oferta._id}/cierre`, { metodo: "PATCH", datos: { motivo: "cupos_completos" }, estado: 401 });
+  await cerrar({ _id: "000000000000000000000001" }, { motivo: "cupos_completos" }, 404);
+  const antes = Date.now();
+  const { resultado: cerrada } = await cerrar(oferta, { motivo: "cupos_completos", detalle: "  Se completaron los 2 cupos  " });
+  assert.equal(cerrada.estado, "cerrada");
+  assert.equal(cerrada.cierre.motivo, "cupos_completos");
+  assert.equal(cerrada.cierre.detalle, "Se completaron los 2 cupos");
+  assert.equal(cerrada.cierre.usuario, analista.id);
+  assert.ok(Date.parse(cerrada.cierre.fecha) >= antes - 1000);
+
+  // Una oferta cerrada sale del portal, no recibe postulaciones y no se edita, publica ni vuelve a cerrar.
+  assert.equal(await enPortal(oferta), false);
+  await pedir("/postulaciones", { metodo: "POST", estado: 410, datos: postular(oferta._id, undefined, { correo: "tarde@example.invalid" }) });
+  const conflicto = await pedir(`/ofertas/${oferta._id}`, { metodo: "PUT", rol: "analista", datos: datosOferta("Técnico con cierre"), estado: 409 });
+  assert.equal(conflicto.resultado.mensaje, "La oferta está cerrada y ya no se puede modificar.");
+  await pedir(`/ofertas/${oferta._id}/publicacion`, { metodo: "PATCH", rol: "analista", datos: { publicada: true }, estado: 409 });
+  await cerrar(oferta, { motivo: "cupos_completos" }, 409);
+  await pedir(`/ofertas/000000000000000000000001/publicacion`, { metodo: "PATCH", rol: "analista", datos: { publicada: true }, estado: 404 });
+
+  // La solicitud recibida antes del cierre sigue su proceso (no hay descarte automático).
+  const previa = await Solicitud.findOne({ correoPostulacion: "antes-cierre@example.invalid" });
+  assert.equal(previa.estado, "Pendiente");
+
+  // Un borrador también se cierra por decisión administrativa, con su explicación; después se archiva.
+  const borrador = await crear("Cargo pausado");
+  const { resultado: pausada } = await cerrar(borrador, { motivo: "decision_administrativa", detalle: "Reestructuración del área" });
+  assert.equal(pausada.cierre.motivo, "decision_administrativa");
+  await pedir(`/ofertas/${borrador._id}`, { metodo: "DELETE", rol: "analista", estado: 204 });
+  assert.equal((await Oferta.findById(borrador._id)).estado, "archivada");
+  await cerrar(borrador, { motivo: "cupos_completos" }, 409);
 });

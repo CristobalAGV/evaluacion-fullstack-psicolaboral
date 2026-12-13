@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Oferta from "../models/Oferta.js";
+import Oferta, { filtroOfertaAbierta } from "../models/Oferta.js";
 import Candidato from "../models/Candidato.js";
 import Solicitud from "../models/Solicitud.js";
 import Archivo from "../models/Archivo.js";
@@ -14,8 +14,12 @@ export async function registrarPostulacionOferta({ ofertaId, nombre, correo, tel
   for (let intento = 0; intento < 2; intento += 1) {
     try {
       const resultado = await mongoose.connection.transaction(async (session) => {
-        const oferta = await Oferta.findOne({ _id: ofertaId, estado: "publicada" }).session(session);
-        if (!oferta) return 404;
+        const oferta = await Oferta.findOne({ _id: ofertaId, ...filtroOfertaAbierta() }).session(session);
+        if (!oferta) {
+          // Distingue una oferta cerrada o con plazo vencido de una que no existe.
+          const cerrada = await Oferta.exists({ _id: ofertaId, estado: { $in: ["publicada", "cerrada"] } }).session(session);
+          return cerrada ? 410 : 404;
+        }
         if (await Solicitud.exists({ oferta: ofertaId, correoPostulacion: correo }).session(session)) return 409;
 
         let candidato = await Candidato.findOne({ $or: [{ correo }, { identidadPostulacion: correo }] })

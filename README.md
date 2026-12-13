@@ -126,6 +126,15 @@ invita a `CALENDAR_INVITADOS_PERMITIDOS`.
 > sesión con el inquilino de AquaChile y grupos para los roles), reemplazando usuario y contraseña
 > propios. El resto de la aplicación (JWT de sesión, roles y permisos por ruta) se mantiene.
 
+### Cierre de ofertas y fecha límite
+
+Una oferta puede tener una **fecha límite de postulación** opcional (`fechaLimitePostulacion`,
+`AAAA-MM-DD`, hora de Chile): al vencer sale del portal y la postulación responde **410**. Además,
+analista y administrador pueden **cerrar** una oferta con `PATCH /api/ofertas/:id/cierre`
+(`motivo`: `cupos_completos` o `decision_administrativa`, esta última con `detalle` obligatorio).
+Se registran motivo, detalle, fecha y usuario; la oferta queda en estado `cerrada`, sale del portal
+y ya no se edita ni se publica (409), solo se archiva. Las solicitudes recibidas siguen su proceso.
+
 ### Bitácora del proceso
 
 Cada solicitud guarda una bitácora (colección `bitacoras`) con fecha, autor, rol, acción y detalle
