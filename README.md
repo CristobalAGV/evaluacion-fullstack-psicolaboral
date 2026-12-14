@@ -34,7 +34,7 @@ Las ofertas pueden incluir criterios excluyentes y deseables, además de los req
 - [Informe de pruebas y cobertura](docs/cobertura-testing.md)
 - [Inventario de evidencias académicas](docs/evidencias-pendientes-ea3.md)
 - [Matriz de cumplimiento de la rúbrica](docs/matriz-cumplimiento-rubrica-ea3.md)
-- [Guion de la presentación EFT (10 minutos)](docs/guion-presentacion-eft.md)
+- [Guion del video de presentación EFT (15 minutos)](docs/guion-presentacion-eft.md)
 - [Plan de presentación EA3 (referencia histórica)](docs/plan-presentacion-ea3.md)
 - [Swagger UI local](http://localhost:4000/api/docs)
 - [Reglas de cierre y correcciones administrativas](docs/guia-ea3.md#solicitudes-finalizadas)

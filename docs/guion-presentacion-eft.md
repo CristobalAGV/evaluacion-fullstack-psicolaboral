@@ -1,14 +1,19 @@
-# Guion de la presentación EFT (10 minutos)
+# Guion del video de presentación EFT (máximo 15 minutos)
 
 **Proyecto:** Sistema de evaluación psicolaboral AquaChile (MVP académico, DSY1104)  
-**Instancia:** 30 minutos: hasta 10 de exposición y el resto para preguntas, demostraciones y validaciones  
-**Ante:** contraparte de AquaChile y docente. Lenguaje funcional y técnico.
+**Formato:** video de hasta 15 minutos, entregado en AVA junto con el repositorio  
+**Fecha límite:** miércoles 16 de diciembre de 2026, 23:59  
+**Debe mostrar:** demostración funcional, cumplimiento de la rúbrica, mejoras desde EA3,
+explicación técnica y aportes individuales.
+
+Como no hay preguntas en vivo, el video incluye las explicaciones técnicas que antes iban a quedar
+para la defensa: arquitectura, seguridad, IA y sus sesgos, pruebas, mantenimiento y Entra ID.
+
+**Duración objetivo: 14 minutos**, para dejar margen bajo el máximo de 15.
 
 ---
 
-## 1. Lámina introductoria: el flujo completo
-
-La pauta pide abrir con una lámina que resuma el flujo. Contenido sugerido:
+## 1. Lámina inicial: el flujo completo
 
 ```
  Candidato                Analista                       Evaluador                    Jefatura
@@ -23,79 +28,187 @@ La pauta pide abrir con una lámina que resuma el flujo. Contenido sugerido:
           React (Vercel) ── API REST + JWT (Render) ── MongoDB Atlas · Resend · Google Calendar · IA
 ```
 
-Debajo: "Aplicación web para el proceso de evaluación psicolaboral de AquaChile".
+Título de la lámina: "Aplicación web para centralizar las evaluaciones psicolaborales de
+AquaChile".
 
-## 2. Guion minuto a minuto
+## 2. Guion por bloques
 
-| Tiempo | Bloque | Qué se muestra | Qué se dice (idea central) |
-|---|---|---|---|
-| 0:00–0:45 | Presentación y problema | Lámina del flujo | "Soy Cristóbal. AquaChile necesita **centralizar sus solicitudes y evaluaciones psicolaborales**, con trazabilidad y con los CV protegidos. Construí una **aplicación web** que lleva el proceso completo, desde la postulación hasta el informe, con cuatro perfiles internos. El portal de ofertas es solo la puerta de entrada: el centro es la evaluación." |
-| 0:45–1:30 | Estrategia y correcciones | Lámina del flujo | "Prioricé el flujo principal: postular, evaluar y decidir. Después agregué las integraciones reales (correo y agenda) y el control de jefatura. Desde EA3 corregí lo que me observaron: el logo y la paleta de AquaChile, menos colores en el Panel y las pruebas que fallaban, que hoy pasan todas." |
-| 1:30–2:45 | Portal público | Ofertas laborales → filtro → detalle → **Postular** con CV ficticio | "Sin iniciar sesión, el candidato busca, filtra y postula. El sistema valida el CV, crea su carpeta privada y calcula una preselección con los criterios de la oferta. Le llega un correo real de confirmación, enviado con Resend a la casilla de prueba." Mostrar la bandeja de prueba con el correo. |
-| 2:45–4:15 | Analista | Panel Kanban → detalle → preselección → expediente → asignar evaluador → **Agendar** | "El analista ve las postulaciones por estado. La preselección explica qué requisitos se cumplen; no decide sola. Descarga el CV, que solo ven usuarios autorizados. Asigna al evaluador, que recibe un correo, y agenda la entrevista: se crea el evento real en Google Calendar con su enlace de Meet." Mostrar el evento en Calendar. |
-| 4:15–5:30 | Evaluador | Detalle como evaluador → informe con IA → editar → guardar; transcripción con autorización; bitácora | "La IA redacta un borrador a partir de los apuntes del evaluador y la pauta de la familia de cargo. El evaluador lo corrige y lo aprueba: la decisión siempre es humana. La transcripción de la entrevista solo se guarda si el candidato la autorizó. Cada paso queda en la bitácora." |
-| 5:30–6:15 | Jefatura | Dashboard de jefatura → detalle de solo consulta | "La jefatura ve indicadores, casos atrasados y la carga de cada evaluador, pero no puede editar ni descargar documentos privados." |
-| 6:15–7:30 | Arquitectura y seguridad | Swagger (`/api/docs`) y la lámina | "React en Vercel, API REST en Express sobre Render y MongoDB Atlas. Son 69 operaciones documentadas en Swagger. La sesión usa JWT y cada ruta revisa el rol. Los CV se guardan en la base y se entregan solo con permiso. El acceso corporativo con Microsoft Entra ID está **simulado**, con el mismo protocolo que la integración real (OpenID Connect con PKCE); la migración está documentada." Mostrar el botón **Ingresar con Microsoft Entra ID** y aclarar que es una simulación. |
-| 7:30–8:45 | Pruebas y mantenimiento | Reportes de cobertura y `docs/` | "Hay 290 pruebas de backend y 528 de frontend, todas en verde, con 95 % y 98 % de cobertura de líneas (la pauta pide 85 % por capa). Tengo ERS, manual, plan de mantenimiento con parches de seguridad y respaldos, y el registro de correcciones." |
-| 8:45–10:00 | Conclusiones y límites | Lámina del flujo | "El sistema resuelve la trazabilidad, la privacidad de los CV y la coordinación entre roles. Sus límites: es un prototipo con datos ficticios; Entra ID está simulado; los correos y las invitaciones solo llegan a cuentas de prueba autorizadas; y el plan gratuito de Render tarda en despertar. Quedo atento a sus preguntas." |
+Cada bloque indica qué se muestra en pantalla y qué se dice. El texto es una guía: conviene
+decirlo con palabras propias y no leerlo.
 
-**Regla de tiempo:** si en el minuto 5:30 aún no se llega a jefatura, se omite la transcripción y se
-muestra solo en las preguntas.
+### Bloque 1 · Presentación y problema (0:00–1:00)
 
-## 3. Demostraciones de respaldo (en los 20 minutos de preguntas)
+**Pantalla:** cámara encendida (presentación personal, vestimenta semiformal) y luego la lámina.
 
-| Si piden… | Mostrar |
-|---|---|
-| Reprogramar la entrevista | **Reprogramar** en la agenda: el mismo evento cambia de hora en Calendar y se envía un correo. |
-| Cambio de estado en Kanban | Mover una solicitud a **En proceso** o **Finalizada** y mostrar la bitácora. |
-| Errores de la API | Swagger: un `GET /api/solicitudes` sin token devuelve 401; una ruta de otro rol devuelve 403. |
-| Cerrar una oferta | **Gestionar ofertas** → **Cerrar** con motivo; el portal deja de recibir postulaciones. |
-| Ejecutar las pruebas | `npm run test:cobertura` en `backend` y en `frontend` (cada una tarda unos minutos). |
-| Aportes en Git | `git log --oneline` y `git show --stat <commit>`, cruzados con `docs/registro-correcciones.md`. |
-| Tutorial | Botón **Tutorial** de la barra superior. |
-| Usuarios | Pantalla **Usuarios** como administrador: crear, cambiar rol, desactivar. |
+> "Hola, soy Cristóbal y desarrollé este proyecto de forma individual para el caso AquaChile.
+> AquaChile necesita centralizar sus solicitudes y evaluaciones psicolaborales, con trazabilidad y
+> con los CV protegidos. Construí una **aplicación web** que lleva el proceso completo: el candidato
+> postula en un portal público, el analista revisa y asigna, el evaluador entrevista y redacta el
+> informe, y la jefatura supervisa. El portal es solo la puerta de entrada: el centro del sistema
+> es la evaluación."
 
-## 4. Preguntas probables y respuestas
+### Bloque 2 · Mejoras desde EA3 (1:00–2:15)
 
-| Pregunta | Respuesta |
-|---|---|
-| ¿Por qué MongoDB? | Las solicitudes, ofertas e informes tienen estructuras que cambian por familia de cargo. Mongoose agrega validación de esquemas y las transacciones mantienen la consistencia entre candidato, solicitud y CV. |
-| ¿Cómo se protege un CV? | Se guarda dentro de la base, no en una URL pública. La descarga exige JWT y revisa el rol y la asignación: un evaluador solo descarga los CV de sus solicitudes y la jefatura no descarga documentos. |
-| ¿Qué pasa si Resend o Google fallan? | El correo y el evento se envían después de guardar los datos, así que el proceso no se detiene. El error queda registrado y se puede reintentar o coordinar a mano. |
-| ¿Qué criterios usa la IA y qué sesgos puede tener? | Redacta a partir de los apuntes del evaluador y las secciones de la pauta de la familia. Puede reproducir sesgos del lenguaje o inventar datos, por eso es solo un borrador: el evaluador revisa, edita y aprueba, y queda la trazabilidad. La preselección no usa IA: compara criterios objetivos configurados en la oferta. |
-| ¿Cómo se integraría Entra ID real? | Se registra la aplicación en el inquilino de AquaChile, los roles salen del claim `roles` y el backend valida el `id_token` con las claves públicas de Microsoft. El resto (JWT de sesión y permisos) no cambia. Ver `docs/migracion-entra-id.md`. |
-| ¿Cómo se respalda la información? | `mongodump` semanal, que incluye los CV porque están en la base. Se guarda fuera del repositorio y la restauración se prueba cada mes. Ver `docs/plan-mantenimiento.md`. |
-| ¿Cómo se mantienen las dependencias seguras? | `npm audit` semanal y parches con plazos según la severidad. El 13-12 se aplicó la primera ronda: el frontend quedó sin vulnerabilidades y las que quedan en el backend están justificadas. |
-| ¿Por qué el token va en `localStorage`? | Es lo más simple para una SPA con una API en otro dominio. El riesgo es un ataque XSS: React escapa el contenido y la sesión dura un día. Como mejora está prevista una cookie `HttpOnly`. |
-| ¿Qué datos ven los correos? | Solo lo necesario: nombre, cargo y el evento. Ningún correo lleva el CV ni datos de la evaluación. |
-| ¿Por qué el backend tarda al inicio? | El plan gratuito de Render suspende el servicio tras un rato sin uso. La primera visita lo despierta (cerca de 1 minuto). En producción se usaría un plan sin suspensión. |
-| ¿Qué falta para producción? | Entra ID real, integración continua, respaldo automático, cookie `HttpOnly` y una infraestructura privada aprobada por TI de AquaChile. |
+**Pantalla:** `docs/registro-correcciones.md` en GitHub y, de pasada, el logo y el Panel.
 
-## 5. Lista de preparación
+> "En EA3 recibí ocho observaciones. Agregué el logo de AquaChile y unifiqué la paleta de colores;
+> en el Panel reduje las insignias a dos por tarjeta. Corregí las tres pruebas que fallaban: el
+> resultado dependía del archivo .env local y algunas pruebas eran lentas. Hoy pasan todas. También
+> completé lo que pedía la EFT: jefatura, correos reales con Resend, agenda con Google Calendar y
+> Meet, bitácora, transcripción con autorización, Entra ID simulado y un tutorial guiado. Todo está
+> en el registro de correcciones, con el commit que respalda cada cambio."
 
-**El día anterior**
+### Bloque 3 · Portal público y postulación (2:15–3:45)
 
-- [ ] Renovar el token de Google Calendar (`npm run calendar:token`) y actualizar `GOOGLE_REFRESH_TOKEN` en Render. **Vence cerca del 20-12-2026.**
-- [ ] Crear una postulación de prueba completa en producción y confirmar que llegan el correo y el evento.
-- [ ] Tener a mano un CV ficticio en PDF y una oferta publicada.
-- [ ] Ensayar con cronómetro: 10 minutos como máximo.
-- [ ] Preparar la vestimenta: **semiformal o formal** (observación de EA3).
+**Pantalla:** sesión cerrada → **Ofertas laborales** → filtro por región → detalle → **Postular**
+con datos y CV ficticios → confirmación → bandeja de prueba con el correo recibido.
 
-**30 minutos antes**
+> "Sin iniciar sesión, el candidato busca y filtra las ofertas, ve el detalle y la fecha límite, y
+> postula con su CV. El sistema valida el formato y el contenido del archivo, crea la carpeta
+> privada del candidato y calcula una preselección con los criterios de la oferta. Aquí llega el
+> correo real de confirmación, enviado con Resend. Por seguridad, en este proyecto los correos solo
+> se entregan a una casilla de prueba autorizada."
 
-- [ ] Abrir `https://evaluacion-fullstack-psicolaboral.onrender.com/api/health` para despertar el backend.
-- [ ] Iniciar sesión en perfiles de navegador separados: público (sin sesión), analista, evaluador y jefatura.
-- [ ] Dejar abiertas estas pestañas: la bandeja de prueba de Resend, Google Calendar de la cuenta de prueba, Swagger, los reportes de cobertura, el repositorio en GitHub y la carpeta `docs/`.
-- [ ] Revisar el audio, el video y la pantalla compartida.
+### Bloque 4 · Analista: revisión, asignación y agenda (3:45–5:45)
 
-**Plan B si algo falla**
+**Pantalla:** perfil analista → **Panel** → la nueva solicitud → detalle → preselección →
+expediente (descargar CV) → asignar evaluador → **Agendar** entrevista → Google Calendar con el
+evento y el enlace de Meet.
 
-- Si Render no responde: iniciar la demo aislada (`node demo-aislada/iniciar-demo.mjs`) y **decir que es el entorno local con integraciones simuladas**.
-- Si no llega un correo o no se crea el evento: explicar el estado real y la causa (por ejemplo, el token vencido), y mostrar el registro de la notificación y el commit `54e8d0b` o `be53f23` como evidencia técnica. La pauta prohíbe presentar una simulación como integración real.
-- Si falla la IA: el evaluador redacta el informe sin IA; mostrar la captura del informe del manual.
-- Las capturas del manual (`docs/capturas/manual/`) sirven de respaldo para cualquier pantalla.
+> "El analista ve las solicitudes en un tablero por estado. La preselección explica qué requisitos
+> se cumplen y cuáles faltan, pero no decide: si hay requisitos pendientes, el analista autoriza la
+> continuidad con un motivo. Descarga el CV, que solo ven los usuarios autorizados. Asigna al
+> evaluador, que recibe un correo, y agenda la entrevista: se crea un evento real en Google
+> Calendar con su enlace de Meet. Si se reprograma, se actualiza el mismo evento."
 
-**Recordar durante la defensa**
+### Bloque 5 · Evaluador: entrevista, informe con IA y cierre (5:45–7:45)
 
-- Decir **aplicación web**, no "página web".
-- No mostrar contraseñas, tokens ni datos personales reales.
+**Pantalla:** perfil evaluador → la solicitud → pauta de entrevista → subir transcripción
+(medio de autorización y casilla de confirmación) → informe: generar borrador con IA → editar →
+guardar → registrar la evaluación y finalizar → bitácora.
+
+> "El evaluador descarga la pauta de su familia de cargo. La transcripción de la entrevista solo
+> se guarda si el candidato la autorizó, y queda registrado cómo, cuándo y quién lo registró. La IA
+> redacta un borrador a partir de los apuntes del evaluador y la pauta. Puede reproducir sesgos
+> del lenguaje o inventar datos, por eso es solo un borrador: el evaluador lo corrige y lo aprueba,
+> y queda la trazabilidad de su revisión. La decisión final siempre es humana. Al finalizar, el
+> postulante recibe un correo y todo queda en la bitácora, con fecha, autor y rol."
+
+### Bloque 6 · Jefatura, administración y tutorial (7:45–8:45)
+
+**Pantalla:** perfil jefatura → dashboard (indicadores, carga por evaluador, casos atrasados) →
+detalle de solo consulta → botón **Tutorial** (dos pasos) → perfil admin → **Usuarios**.
+
+> "La jefatura ve los indicadores, la carga de cada evaluador y los casos atrasados, pero no puede
+> editar ni descargar documentos privados. Cada perfil interno tiene un tutorial guiado que se abre
+> la primera vez y se puede repetir. El administrador crea cuentas, cambia roles y desactiva
+> usuarios, siempre con correos del dominio corporativo."
+
+### Bloque 7 · Arquitectura y seguridad (8:45–10:45)
+
+**Pantalla:** lámina del flujo → Swagger (`/api/docs`): un `GET /api/solicitudes` sin token
+devuelve 401 → login con **Ingresar con Microsoft Entra ID** (indicar que es simulado) →
+`docs/migracion-entra-id.md`.
+
+> "La arquitectura tiene tres capas: React en Vercel, una API REST en Express sobre Render y
+> MongoDB Atlas. La API tiene 69 operaciones documentadas en Swagger; una prueba automática falla
+> si alguna ruta no está documentada. La sesión usa JWT y cada ruta revisa el rol: sin token, la
+> API responde 401, y con otro rol, 403. Los CV se guardan dentro de la base, no en una URL pública,
+> y se entregan solo a quien tiene permiso. El acceso corporativo con Microsoft Entra ID está
+> **simulado**: usa el mismo protocolo que la integración real, OpenID Connect con PKCE, pero no se
+> conecta a Microsoft. El documento de migración explica cómo pasar al Entra ID real de AquaChile.
+> Todos los datos son ficticios y ningún secreto está en el repositorio."
+
+### Bloque 8 · Pruebas y mantenimiento (10:45–12:15)
+
+**Pantalla:** terminal con el resultado final de `npm run test:cobertura` en backend y frontend
+(grabado antes; las suites tardan varios minutos) → `docs/plan-mantenimiento.md`.
+
+> "El backend tiene 290 pruebas y el frontend 528, todas en verde, con 95 % y 98 % de cobertura
+> de líneas; la pauta pide 85 % por capa. Las pruebas usan una base de datos en memoria y
+> proveedores simulados, así que no envían correos reales. El plan de mantenimiento define
+> auditorías de seguridad semanales, plazos para aplicar parches según la severidad, respaldos con
+> mongodump y qué hacer ante cada falla. Ya apliqué la primera ronda de parches: el frontend quedó
+> sin vulnerabilidades y las que quedan en el backend están justificadas."
+
+### Bloque 9 · Aportes individuales y entregables (12:15–13:15)
+
+**Pantalla:** GitHub → historial de commits → `git show --stat` de un commit → carpeta `docs/`.
+
+> "Desarrollé el proyecto completo de forma individual: frontend, backend, integraciones, pruebas
+> y documentación. El historial de commits lo respalda, con mensajes descriptivos que explican cada
+> cambio. En la carpeta docs están la especificación de requisitos, el manual de usuario con
+> capturas, el informe técnico, el informe de pruebas, el plan de mantenimiento, la migración a
+> Entra ID y el registro de correcciones."
+
+### Bloque 10 · Conclusiones y límites (13:15–14:00)
+
+**Pantalla:** cámara o lámina del flujo.
+
+> "La aplicación resuelve la trazabilidad del proceso, la privacidad de los CV y la coordinación
+> entre los roles. Sus límites: es un prototipo con datos ficticios; Entra ID está simulado; los
+> correos y las invitaciones solo llegan a cuentas de prueba autorizadas; y el plan gratuito de
+> Render tarda cerca de un minuto en despertar. Para producción faltaría el Entra ID real,
+> integración continua, respaldos automáticos y la infraestructura aprobada por TI de AquaChile.
+> Gracias."
+
+**Si el video se alarga:** acortar el bloque 6 (sin admin) y el bloque 9 (sin `git show`). No
+recortar la demostración de Resend y Calendar ni la explicación de la IA.
+
+## 3. Antes de grabar
+
+**Preparación de datos (en producción)**
+
+- [ ] Verificar que hay una oferta publicada para postular y otra solicitud avanzada para mostrar
+      al evaluador y la jefatura sin esperar.
+- [ ] Tener un CV ficticio en PDF y un archivo `.txt` con una transcripción ficticia.
+- [ ] Hacer una postulación de prueba completa y confirmar que llegan el correo y el evento.
+- [ ] Opcional: renovar el token de Google (`npm run calendar:token` y actualizar
+      `GOOGLE_REFRESH_TOKEN` en Render). Vence cerca del 20-12, después de la fecha límite.
+
+**Pantalla y navegador**
+
+- [ ] Abrir `/api/health` del backend unos minutos antes, para despertar Render.
+- [ ] Usar perfiles de navegador separados (público, analista, evaluador, jefatura y admin) con la
+      sesión ya iniciada, y marcar el tutorial como visto donde no se va a mostrar.
+- [ ] Zoom del navegador al 110–125 %, barra de marcadores oculta y notificaciones de Windows
+      desactivadas (Asistente de concentración).
+- [ ] Dejar abiertas las pestañas: bandeja de prueba de Resend, Google Calendar, Swagger, GitHub
+      (registro de correcciones y commits) y la captura del resultado de las pruebas.
+
+**Privacidad en el video**
+
+- [ ] No mostrar las variables de entorno de Render o Vercel, tokens, contraseñas ni el `.env`.
+- [ ] La bandeja de prueba muestra tu correo personal: abrir directamente el correo recibido o
+      recortar esa parte en la edición.
+- [ ] Usar solo candidatos y CV ficticios.
+
+**Grabación**
+
+- [ ] Herramienta: Clipchamp (viene en Windows 11), OBS Studio o la Barra de juegos (Win + G).
+- [ ] Resolución 1080p y micrófono probado. Cámara encendida al menos en el bloque 1.
+- [ ] Grabar por bloques y unirlos en la edición: si algo falla, se repite solo ese bloque.
+- [ ] Vestimenta semiformal o formal (observación de EA3).
+- [ ] Decir **aplicación web**, no "página web".
+
+## 4. Entrega en AVA
+
+- [ ] Subir el video a YouTube como **no listado** o a Google Drive con acceso **"Cualquier
+      persona con el enlace"**.
+- [ ] Abrir el enlace en una ventana de incógnito para comprobar que se ve sin iniciar sesión.
+- [ ] Confirmar que dura 15 minutos o menos.
+- [ ] Entregar en AVA el enlace del video y el del repositorio (público):
+      `https://github.com/CristobalAGV/evaluacion-fullstack-psicolaboral`.
+- [ ] Confirmar que el último commit está subido y que el despliegue responde.
+- [ ] Entregar antes del **miércoles 16 de diciembre, 23:59**.
+
+## 5. Plan B si algo falla al grabar
+
+- **Render no responde:** esperar un minuto y recargar. Si sigue sin responder, grabar ese bloque
+  con la demo aislada (`node demo-aislada/iniciar-demo.mjs`) y **decir en el video que es el
+  entorno local con integraciones simuladas**.
+- **No llega el correo o no se crea el evento:** revisar el token y la API key, y volver a grabar
+  el bloque. Si no se resuelve a tiempo, explicar en el video el estado real y la causa, y mostrar
+  la evidencia técnica (commits `be53f23` y `54e8d0b`). La pauta prohíbe presentar una simulación
+  como integración real.
+- **Falla la IA:** el evaluador puede redactar sin IA; explicar el flujo con la captura del manual.
