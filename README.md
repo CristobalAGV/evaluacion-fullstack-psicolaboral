@@ -122,9 +122,23 @@ Los correos ficticios `@aquachile.cl` nunca reciben correos ni invitaciones real
 entrega a `MAIL_TEST_RECIPIENT` (el resto se redirige a la bandeja de prueba) y Calendar solo
 invita a `CALENDAR_INVITADOS_PERMITIDOS`.
 
-> En una implementación corporativa, esta validación la haría **Microsoft Entra ID** (inicio de
-> sesión con el inquilino de AquaChile y grupos para los roles), reemplazando usuario y contraseña
-> propios. El resto de la aplicación (JWT de sesión, roles y permisos por ruta) se mantiene.
+### Acceso con Microsoft Entra ID (simulado)
+
+Con `ENTRA_MODO=simulado`, el acceso interno muestra **Ingresar con Microsoft Entra ID**. El flujo
+es OpenID Connect con código de autorización y PKCE (S256), y el propio backend hace de proveedor
+de identidad, sin conectarse a Microsoft:
+
+1. El navegador genera `code_verifier` y `state`, y abre `/entra/simulado` (pantalla con un aviso
+   de simulación).
+2. `POST /api/auth/entra/simulado/autorizar` valida las credenciales con las reglas del login y
+   entrega un código de un solo uso, válido 2 minutos y atado al desafío PKCE.
+3. `/auth/entra/callback` comprueba el `state` y llama a `POST /api/auth/entra/token` con el
+   verificador. Recibe el JWT de sesión y los claims que entregaría Entra ID (`oid`, `tid`,
+   `preferred_username`, `name`, `roles`).
+
+`GET /api/auth/entra` indica si está habilitado. Sin la variable, el botón no aparece y las rutas
+responden 404. La migración al Entra ID real de AquaChile está en
+[`docs/migracion-entra-id.md`](docs/migracion-entra-id.md).
 
 ### Transcripción o anotaciones de la entrevista
 
@@ -751,6 +765,9 @@ Authorization: Bearer <token>
 | `POST` | `/api/auth/registro` | Crea un usuario (`nombre`, `correo`, `password`, `rol`). Exige JWT y rol admin. Devuelve 201 con usuario y mensaje, sin token. |
 | `POST` | `/api/auth/login` | Público. Inicia sesión (`correo`, `password`) y devuelve usuario y token. |
 | `GET` | `/api/auth/perfil` | Datos del usuario autenticado. |
+| `GET` | `/api/auth/entra` | Público. Indica si el acceso con Entra ID simulado está habilitado. |
+| `POST` | `/api/auth/entra/simulado/autorizar` | Público. Proveedor simulado: credenciales + PKCE → código de un solo uso. |
+| `POST` | `/api/auth/entra/token` | Público. Canjea código + verificador PKCE por la sesión. |
 
 ### Usuarios — `/api/usuarios`
 

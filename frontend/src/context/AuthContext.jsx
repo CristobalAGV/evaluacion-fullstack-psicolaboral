@@ -25,13 +25,17 @@ export function AuthProvider({ children }) {
     });
   }, [navigate]);
 
-  async function iniciarSesion(correo, password) {
-    const data = await authService.login(correo, password);
+  // Guarda la sesión entregada por el login local o por el canje del código de Entra ID.
+  function establecerSesion(data) {
     localStorage.setItem("token", data.token);
     localStorage.setItem("usuario", JSON.stringify(data.usuario));
     setUsuario(data.usuario);
     setMensajeSesion("");
     return data.usuario;
+  }
+
+  async function iniciarSesion(correo, password) {
+    return establecerSesion(await authService.login(correo, password));
   }
 
   async function registrarUsuario(nombre, correo, password, rol) {
@@ -46,7 +50,7 @@ export function AuthProvider({ children }) {
     setMensajeSesion("");
   }
 
-  const value = { usuario, mensajeSesion, iniciarSesion, registrarUsuario, cerrarSesion };
+  const value = { usuario, mensajeSesion, iniciarSesion, establecerSesion, registrarUsuario, cerrarSesion };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

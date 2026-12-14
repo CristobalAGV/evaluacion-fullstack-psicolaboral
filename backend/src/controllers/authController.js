@@ -43,38 +43,40 @@ export async function registrar(req, res) {
   }
 }
 
+// Valida correo y contraseña con las mismas reglas para el login local y el proveedor simulado de
+// Entra ID. Devuelve { usuario, acceso } o { estado, mensaje }.
+export async function autenticarCredenciales(correo, password) {
+  if (![correo, password].every((valor) => typeof valor === "string" && valor.trim())) {
+    return { estado: 400, mensaje: "Correo y contraseña son obligatorios" };
+  }
+  // Se valida el correo escrito, antes de buscar la cuenta, para no revelar si existe.
+  const dominio = configuracionDominio();
+  const acceso = tipoAccesoInterno(correo, dominio);
+  if (!acceso) return { estado: 403, mensaje: mensajeDominio(dominio) };
+
+  const usuario = await Usuario.findOne({ correo }).select("+password");
+  if (!usuario || !(await usuario.compararPassword(password))) {
+    return { estado: 401, mensaje: "Credenciales inválidas" };
+  }
+  if (usuario.activo === false) {
+    return { estado: 403, mensaje: "La cuenta fue desactivada. Contacta al administrador." };
+  }
+  return { usuario, acceso };
+}
+
+export function respuestaSesion(usuario, acceso, extra = {}) {
+  return {
+    usuario: { id: usuario._id, nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol, acceso, ...extra },
+    token: generarToken(usuario),
+  };
+}
+
 export async function login(req, res) {
   try {
     const { correo, password } = req.body;
-
-    if (![correo, password].every((valor) => typeof valor === "string" && valor.trim())) {
-      return res.status(400).json({ mensaje: "Correo y contraseña son obligatorios" });
-    }
-
-    // Se valida el correo escrito, antes de buscar la cuenta, para no revelar si existe.
-    const dominio = configuracionDominio();
-    const acceso = tipoAccesoInterno(correo, dominio);
-    if (!acceso) return res.status(403).json({ mensaje: mensajeDominio(dominio) });
-
-    const usuario = await Usuario.findOne({ correo }).select("+password");
-    if (!usuario) {
-      return res.status(401).json({ mensaje: "Credenciales inválidas" });
-    }
-
-    const passwordValida = await usuario.compararPassword(password);
-    if (!passwordValida) {
-      return res.status(401).json({ mensaje: "Credenciales inválidas" });
-    }
-    if (usuario.activo === false) {
-      return res.status(403).json({ mensaje: "La cuenta fue desactivada. Contacta al administrador." });
-    }
-
-    const token = generarToken(usuario);
-
-    return res.json({
-      usuario: { id: usuario._id, nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol, acceso },
-      token,
-    });
+    const resultado = await autenticarCredenciales(correo, password);
+    if (resultado.estado) return res.status(resultado.estado).json({ mensaje: resultado.mensaje });
+    return res.json(respuestaSesion(resultado.usuario, resultado.acceso));
   } catch (error) {
     return res.status(500).json({ mensaje: "Error al iniciar sesión" });
   }

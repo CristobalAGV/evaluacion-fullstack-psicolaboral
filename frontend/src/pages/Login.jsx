@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import CampoPassword from "../components/CampoPassword";
 import AyudaDominio from "../components/AyudaDominio";
 import useDominioCorporativo from "../hooks/useDominioCorporativo";
+import AccesoEntra from "../components/AccesoEntra";
 
 export default function Login() {
   const politicaDominio = useDominioCorporativo();
@@ -77,6 +78,7 @@ export default function Login() {
                 {enviando ? "Ingresando…" : "Ingresar"}
               </button>
             </form>
+            <div className="mt-3"><AccesoEntra /></div>
             <p className="mt-4 mb-0 small text-body-secondary">
               ¿Quieres postular a un cargo? <Link to="/postular">Postula aquí</Link>
             </p>

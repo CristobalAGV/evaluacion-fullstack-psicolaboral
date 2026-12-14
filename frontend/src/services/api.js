@@ -3,7 +3,7 @@ import axios from "axios";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
 // En estas rutas un 401 significa "credenciales incorrectas", no "sesión expirada".
-const RUTAS_PUBLICAS = ["/auth/login", "/postulaciones", "/ofertas/publicas"];
+const RUTAS_PUBLICAS = ["/auth/login", "/auth/entra", "/postulaciones", "/ofertas/publicas"];
 const esPublica = (url = "") => {
   const ruta = url.split("?")[0];
   return RUTAS_PUBLICAS.some((prefijo) => ruta === prefijo || ruta.startsWith(`${prefijo}/`));

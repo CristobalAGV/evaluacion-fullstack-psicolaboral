@@ -50,6 +50,7 @@ Object.assign(process.env, {
   GOOGLE_CALENDAR_OAUTH_LOCAL: "false",
   // Acceso interno con dominio corporativo; las cuentas ficticias de la demo son cuentas de prueba.
   DOMINIO_CORPORATIVO: "aquachile.cl",
+  ENTRA_MODO: "simulado",
   CUENTAS_PRUEBA_INTERNAS: ["admin", "analista", "evaluador", "evaluador2", "jefatura"]
     .map((cuenta) => `${cuenta}@example.invalid`).join(","),
   CORS_ORIGIN: origen,

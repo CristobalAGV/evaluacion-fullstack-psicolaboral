@@ -198,7 +198,9 @@ describe("Dominio corporativo en el acceso interno", () => {
     unmount();
     get.mockRejectedValue(errorAxios(500, "caído"));
     renderizar(<Login />, { ruta: "/login", rutaDelElemento: "/login" });
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    // Dos consultas por montaje: el dominio y la configuración de Entra ID.
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(4));
     expect(screen.queryByText(/correo corporativo/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Entra ID/ })).toBeNull();
   });
 });

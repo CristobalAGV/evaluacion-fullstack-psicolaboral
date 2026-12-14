@@ -20,3 +20,19 @@ export async function obtenerPoliticaDominio() {
   const { data } = await api.get("/auth/dominio");
   return data;
 }
+
+// Acceso corporativo con Microsoft Entra ID (simulado en este MVP; ver docs/migracion-entra-id.md).
+export async function obtenerConfiguracionEntra() {
+  const { data } = await api.get("/auth/entra");
+  return data;
+}
+
+export async function autorizarEntraSimulado(datos) {
+  const { data } = await api.post("/auth/entra/simulado/autorizar", datos);
+  return data;
+}
+
+export async function canjearCodigoEntra(code, codeVerifier) {
+  const { data } = await api.post("/auth/entra/token", { code, codeVerifier });
+  return data;
+}

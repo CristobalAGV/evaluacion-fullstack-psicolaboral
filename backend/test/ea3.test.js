@@ -1708,3 +1708,66 @@ test("transcripción de la entrevista: exige autorización, valida formato, rest
   await pedir(base, { metodo: "DELETE", rol: "admin" });
   assert.equal(await Archivo.countDocuments({ solicitudId: solicitud._id }), 0);
 });
+
+test("Entra ID simulado: flujo OIDC con PKCE, código de un solo uso y mismas reglas que el login", async () => {
+  const { createHash, randomBytes } = await import("node:crypto");
+  const b64 = (buffer) => buffer.toString("base64url");
+  const verificador = b64(randomBytes(32));
+  const desafio = b64(createHash("sha256").update(verificador).digest());
+  const state = b64(randomBytes(32));
+  const autorizar = (datos, estado = 200) => pedir("/auth/entra/simulado/autorizar", { metodo: "POST", estado,
+    datos: { correo: evaluador.correo, password, codeChallenge: desafio, codeChallengeMethod: "S256", state, ...datos } });
+  const canjear = (datos, estado = 200) => pedir("/auth/entra/token", { metodo: "POST", estado, datos });
+  const anterior = process.env.ENTRA_MODO;
+  try {
+    // Deshabilitado por defecto.
+    delete process.env.ENTRA_MODO;
+    assert.deepEqual((await pedir("/auth/entra")).resultado, { modo: null });
+    await autorizar({}, 404);
+    await canjear({ code: "x", codeVerifier: verificador }, 404);
+
+    process.env.ENTRA_MODO = "simulado";
+    assert.equal((await pedir("/auth/entra")).resultado.modo, "simulado");
+    // PKCE S256 y state obligatorios; credenciales con las reglas del login.
+    await autorizar({ codeChallengeMethod: "plain" }, 400);
+    await autorizar({ codeChallenge: "corto" }, 400);
+    await autorizar({ state: undefined }, 400);
+    await autorizar({ password: "incorrecta" }, 401);
+    await autorizar({ correo: "nadie@example.invalid" }, 401);
+
+    const { resultado: { code, state: devuelto } } = await autorizar({});
+    assert.equal(devuelto, state);
+    await canjear({ code }, 400);
+    await canjear({ code: "no-es-un-codigo", codeVerifier: verificador }, 401);
+    // Un token de sesión normal no sirve como código (otra audiencia).
+    await canjear({ code: tokens.evaluador, codeVerifier: verificador }, 401);
+    assert.match((await canjear({ code, codeVerifier: b64(randomBytes(32)) }, 401)).resultado.mensaje, /PKCE/);
+
+    const { resultado } = await canjear({ code, codeVerifier: verificador });
+    assert.equal(resultado.usuario.correo, evaluador.correo);
+    assert.equal(resultado.usuario.metodo, "entra_simulado");
+    assert.equal(resultado.claims.oid, evaluador.id);
+    assert.deepEqual(resultado.claims.roles, ["evaluador"]);
+    assert.equal(resultado.claims.preferred_username, evaluador.correo);
+    // El JWT entregado sirve para la API como cualquier sesión.
+    const perfil = await realFetch(`${url}/auth/perfil`, { headers: { Authorization: `Bearer ${resultado.token}` } });
+    assert.equal((await perfil.json()).rol, "evaluador");
+    // El código es de un solo uso.
+    assert.match((await canjear({ code, codeVerifier: verificador }, 401)).resultado.mensaje, /ya fue usado/);
+
+    // Código expirado.
+    const viejo = jwt.sign({ sub: evaluador.id, challenge: desafio }, process.env.JWT_SECRET,
+      { audience: "aquachile-entra-simulado:codigo", expiresIn: -10, jwtid: "viejo" });
+    await canjear({ code: viejo, codeVerifier: verificador }, 401);
+
+    // Cuenta desactivada entre la autorización y el canje.
+    const { resultado: { code: otro } } = await autorizar({});
+    await Usuario.updateOne({ _id: evaluador._id }, { activo: false });
+    await canjear({ code: otro, codeVerifier: verificador }, 403);
+    await autorizar({}, 403);
+  } finally {
+    await Usuario.updateOne({ _id: evaluador._id }, { activo: true });
+    if (anterior === undefined) delete process.env.ENTRA_MODO;
+    else process.env.ENTRA_MODO = anterior;
+  }
+});

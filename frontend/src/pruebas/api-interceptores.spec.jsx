@@ -87,6 +87,9 @@ describe("Interceptores de api.js", () => {
       registrarManejadorNoAutorizado(manejador);
 
       await expect(api.post("/auth/login", {}, { adapter: adapterConError(401) })).rejects.toBeDefined();
+      // Igual en el acceso con Entra ID: contraseña incorrecta o código ya usado.
+      await expect(api.post("/auth/entra/simulado/autorizar", {}, { adapter: adapterConError(401) })).rejects.toBeDefined();
+      await expect(api.post("/auth/entra/token", {}, { adapter: adapterConError(401) })).rejects.toBeDefined();
 
       expect(manejador).not.toHaveBeenCalled();
     });

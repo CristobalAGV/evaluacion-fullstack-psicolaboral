@@ -140,7 +140,7 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 | RF-05 | El administrador podrá crear cuentas internas con rol analista, evaluador, jefatura o administrador. | A | Implementado |
 | RF-06 | El administrador podrá desactivar y reactivar cuentas. Una cuenta desactivada no podrá iniciar sesión y su token dejará de servir de inmediato. | M | Implementado |
 | RF-07 | El administrador podrá eliminar solo cuentas sin historial. No podrá desactivarse a sí mismo, dejar el sistema sin administrador activo ni desactivar a un evaluador con solicitudes abiertas. | M | Implementado |
-| RF-08 | El sistema ofrecerá una simulación funcional del acceso con Microsoft Entra ID y documentará la migración real. | M | Pendiente |
+| RF-08 | El sistema ofrecerá una simulación funcional del acceso con Microsoft Entra ID (OpenID Connect con código de autorización y PKCE, código de un solo uso) y documentará la migración real (`docs/migracion-entra-id.md`). | M | Implementado |
 
 ### 3.2 Ofertas y portal público
 
@@ -275,12 +275,12 @@ Blob Storage privado) solo requiere cambiar el servicio de archivos.
 
 | Interfaz | Uso | Configuración |
 |---|---|---|
-| API REST | 66 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
+| API REST | 69 operaciones bajo `/api`, documentadas en Swagger (`/api/docs`). | — |
 | Resend | Envío de correos transaccionales. | `MAIL_MODE`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TEST_RECIPIENT` |
 | Google Calendar + Meet | Crear, actualizar, consultar y cancelar eventos con Meet. | `GOOGLE_CALENDAR_MODE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
 | IA (Groq / Gemini) | Borradores, evaluación orientativa y preguntas. | `IA_HABILITADA`, `IA_PROVEEDOR`, clave del proveedor |
 | MongoDB Atlas | Persistencia. | `MONGO_URI` |
-| Microsoft Entra ID | Acceso corporativo futuro (simulado en el MVP). | Pendiente (RF-08) |
+| Microsoft Entra ID | Acceso corporativo. En el MVP se simula con OIDC y PKCE (`ENTRA_MODO=simulado`); la migración real está en `docs/migracion-entra-id.md`. | Simulado (RF-08) |
 
 ---
 
@@ -332,6 +332,7 @@ aviso sin crear registros.
 | Requisito | Implementación | Pruebas |
 |---|---|---|
 | RF-01 a RF-04 | `authController.js`, `middleware/auth.js`, `utils/dominioCorporativo.js`, `RutaProtegida` | `ea3.test.js`, `autenticacion.spec.jsx` |
+| RF-08 | `entraSimuladoController.js`, `AccesoEntra.jsx`, `EntraSimulado.jsx`, `EntraCallback.jsx`, `utils/pkce.js` | `ea3.test.js` (Entra ID simulado), `entra.spec.jsx` |
 | RF-05 a RF-07 | `usuarioController.js`, `pages/Usuarios.jsx`, `pages/Registro.jsx` | `ea3.test.js` (administración de cuentas), `usuarios.spec.jsx` |
 | RF-10 a RF-16 | `ofertaRoutes.js`, `models/Oferta.js`, `GestionOfertas.jsx`, `OfertasPublicas.jsx` | `ea3.test.js` (incluye cierre y plazo), `ea3.spec.jsx`, `cierre-oferta.spec.jsx` |
 | RF-20 a RF-26 | `postulacionOferta.js`, `archivoController.js`, `Postular.jsx`, `TranscripcionEntrevista.jsx` | `ea3.test.js` (incluye transcripción), `postular.spec.jsx`, `archivo-descargable.spec.jsx`, `transcripcion.spec.jsx` |
@@ -359,7 +360,6 @@ A la fecha quedan por completar:
 
 | Requisito | Qué falta |
 |---|---|
-| RF-08 | Simulación funcional del acceso con Microsoft Entra ID y documento de migración. |
 | RF-80 | Tutorial guiado para perfiles internos. |
 
 Este documento se actualizará al completarlos.

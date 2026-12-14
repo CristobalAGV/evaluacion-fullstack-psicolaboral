@@ -76,6 +76,23 @@ contraseña, y pulsa **Ingresar**. El botón **Ver** muestra la contraseña mien
 
 ![Inicio de sesión con la indicación del dominio corporativo](capturas/manual/04-inicio-sesion.png)
 
+### Ingresar con Microsoft Entra ID (simulado)
+
+Bajo el formulario está el botón **Ingresar con Microsoft Entra ID**, que reproduce el inicio de
+sesión único corporativo. En esta demostración es una **simulación**: no se conecta a Microsoft.
+
+1. Pulsa **Ingresar con Microsoft Entra ID**. Se abre la pantalla del proveedor de identidad
+   simulado, con un aviso amarillo que lo indica.
+2. Ingresa tu correo corporativo y tu contraseña, y pulsa **Iniciar sesión**. Se aplican las
+   mismas reglas que en el acceso normal (dominio, contraseña y cuenta activa).
+3. La aplicación completa el inicio de sesión y te lleva a tu dashboard. **Cancelar y volver**
+   regresa al acceso interno.
+
+Si aparece "La respuesta del proveedor no corresponde a este inicio de sesión", vuelve a
+**Iniciar sesión** y repite el proceso: cada intento sirve una sola vez.
+
+![Proveedor de identidad simulado](capturas/manual/24-proveedor-entra.png)
+
 ## 4. Dashboard
 
 **Inicio** muestra el estado general del proceso:

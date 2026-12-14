@@ -14,6 +14,8 @@ import Postular from './pages/Postular'
 import { OfertasPublicas, DetalleOfertaPublica } from './pages/OfertasPublicas'
 import { GestionOfertas, FormularioOferta } from './pages/GestionOfertas'
 import NotFoundPage from './pages/NotFoundPage'
+import EntraSimulado from './pages/EntraSimulado'
+import EntraCallback from './pages/EntraCallback'
 
 function App() {
   const { usuario } = useAuth()
@@ -22,6 +24,8 @@ function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/login" element={<Login />} />
+        <Route path="/entra/simulado" element={<EntraSimulado />} />
+        <Route path="/auth/entra/callback" element={<EntraCallback />} />
         <Route path="/postular" element={<Postular />} />
         <Route path="/ofertas" element={<OfertasPublicas />} />
         <Route path="/ofertas/:id" element={<DetalleOfertaPublica />} />
