@@ -178,3 +178,10 @@ progress::-webkit-progress-value {background:var(--aq-marino);border-radius:8px}
  .case-jump {display:block;font-size:.9rem;min-height:42px}
  .case-sections [id],.ai-evaluation {scroll-margin-top:9.5rem}
 }
+/* Tutorial guiado */
+.tutorial-capa {position:fixed;inset:0;z-index:1085;pointer-events:none}
+.tutorial-fondo {position:fixed;inset:0;background:rgba(31,41,51,.55);pointer-events:auto}
+.tutorial-foco {position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(31,41,51,.55),0 0 0 3px #fff;pointer-events:auto;transition:all .2s ease}
+.tutorial-tarjeta {position:fixed;pointer-events:auto;border:0}
+.tutorial-tarjeta:focus {outline:3px solid var(--aq-marino);outline-offset:2px}
+@media (prefers-reduced-motion:reduce) {.tutorial-foco {transition:none}}

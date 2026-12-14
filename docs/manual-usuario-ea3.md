@@ -93,6 +93,24 @@ Si aparece "La respuesta del proveedor no corresponde a este inicio de sesión",
 
 ![Proveedor de identidad simulado](capturas/manual/24-proveedor-entra.png)
 
+### Tutorial guiado
+
+La primera vez que entras con tu cuenta se abre un **tutorial guiado**. En cada paso destaca una
+parte de la pantalla y explica para qué sirve. El recorrido se adapta a tu rol:
+
+- **Todos:** menú lateral, Inicio (dashboard) y Panel.
+- **Analista y administrador:** además, Gestionar ofertas y Nueva solicitud.
+- **Administrador:** además, Usuarios.
+- **Evaluador y jefatura:** un paso final que explica qué puede hacer cada uno en el detalle de
+  una solicitud.
+
+Usa **Siguiente** y **Anterior** para avanzar o retroceder. **Omitir tutorial** o la tecla Esc lo
+cierran. No vuelve a abrirse solo, pero puedes repetirlo cuando quieras con el botón **Tutorial**
+de la barra superior. En celular, los pasos del menú se muestran centrados, porque el menú está
+dentro del botón de la barra.
+
+![Tutorial guiado en el paso Gestionar ofertas](capturas/manual/25-tutorial.png)
+
 ## 4. Dashboard
 
 **Inicio** muestra el estado general del proceso:

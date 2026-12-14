@@ -149,6 +149,14 @@ DOC o DOCX de hasta 5 MB). Solo se acepta con `autorizacionCandidato=true` y el
 autorización. `DELETE` la elimina si el candidato retira su permiso. Suben y descargan el analista,
 el admin y el evaluador asignado; la jefatura no accede. Cada cambio queda en la bitácora.
 
+### Tutorial guiado
+
+La zona privada abre un tutorial la primera vez que cada usuario entra en el navegador. Se marca
+como visto en `localStorage` (`tutorial-visto:<id>`). El recorrido destaca el menú lateral y cada
+sección disponible para el rol, y explica el detalle de una solicitud. Se puede repetir desde el
+botón **Tutorial** de la barra superior y se cierra con **Omitir** o Esc. Los pasos están en
+`frontend/src/config/tutorial.js`.
+
 ### Cierre de ofertas y fecha límite
 
 Una oferta puede tener una **fecha límite de postulación** opcional (`fechaLimitePostulacion`,

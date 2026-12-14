@@ -221,7 +221,7 @@ Estado: **Implementado**, **Parcial** o **Pendiente** a la fecha de este documen
 
 | ID | Requisito | Prioridad | Estado |
 |---|---|---|---|
-| RF-80 | El sistema incluirá un tutorial guiado para los perfiles internos que explique navegación, funciones y acciones básicas. | A | Pendiente |
+| RF-80 | El sistema incluirá un tutorial guiado para los perfiles internos que explique navegación, funciones y acciones básicas. Se abre la primera vez que cada usuario entra, sus pasos dependen del rol y se puede repetir desde la barra superior. | A | Implementado |
 | RF-81 | Se entregará un manual de usuario con capturas y procedimientos para cada rol. | A | Implementado |
 
 ---
@@ -343,6 +343,7 @@ aviso sin crear registros.
 | RF-50 a RF-52 | `notificacionesEmail.js`, `transporteResend.js` | `ea3.test.js`, `prueba-correo-resend.test.js` |
 | RF-60 a RF-64 | `servicioIa.js`, `revisionIa.js`, `limiteGeneracionIa.js` | `servicioIa.test.js`, `revisionIa.test.js`, `revision-humana-ia.spec.jsx` |
 | RF-70 a RF-73 | `dashboardController.js`, `Dashboard.jsx` | `ea3.test.js`, `registro-dashboard.spec.jsx` |
+| RF-80 | `TutorialGuiado.jsx`, `config/tutorial.js`, `AppLayout.jsx` | `tutorial.spec.jsx` |
 | RF-81 | `docs/manual-usuario-ea3.md` | — |
 
 ## 9. Criterios de aceptación generales
@@ -356,10 +357,6 @@ aviso sin crear registros.
 
 ## 10. Requisitos pendientes
 
-A la fecha quedan por completar:
-
-| Requisito | Qué falta |
-|---|---|
-| RF-80 | Tutorial guiado para perfiles internos. |
-
-Este documento se actualizará al completarlos.
+No quedan requisitos pendientes: todos los requisitos de las secciones 3 y 4 están implementados.
+Las mejoras futuras (por ejemplo, la integración con el Entra ID real de AquaChile) se describen
+en `docs/migracion-entra-id.md`.

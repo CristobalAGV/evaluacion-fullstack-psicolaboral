@@ -17,12 +17,12 @@ export default function Sidebar() {
   const enlaces = usuario ? enlacesPara(usuario.rol) : [];
 
   return (
-    <aside className="sidebar bg-white border-end p-3" aria-label="Menú lateral">
+    <aside className="sidebar bg-white border-end p-3" aria-label="Menú lateral" data-tutorial="menu">
       <p className="rail-label">Espacio de trabajo</p>
       <ul className="nav nav-pills flex-column gap-1">
         {enlaces.map((enlace) => (
           <li key={enlace.a} className="nav-item">
-            <NavLink to={enlace.a} end className="nav-link">
+            <NavLink to={enlace.a} end className="nav-link" data-tutorial={`enlace-${enlace.a}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconos[enlace.a]} /></svg>
               {enlace.texto}
             </NavLink>

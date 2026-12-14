@@ -6,7 +6,7 @@ import { enlacesPara, NOMBRES_ROL } from "../layouts/enlaces";
 
 // Barra superior de la zona privada (AppLayout). Las páginas públicas usan NavbarPublico.
 
-export default function Navbar() {
+export default function Navbar({ onAbrirTutorial }) {
   const { usuario, cerrarSesion } = useAuth();
   const navigate = useNavigate();
   // El menú desplegable (móvil) se abre y cierra con estado de React, sin el JS de Bootstrap.
@@ -53,6 +53,12 @@ export default function Navbar() {
               <span className="text-secondary"> · </span>
               <span className="text-secondary">{NOMBRES_ROL[usuario.rol] ?? usuario.rol}</span>
             </span>
+            {onAbrirTutorial && (
+              <button type="button" data-tutorial="boton-tutorial" className="btn btn-outline-secondary btn-sm"
+                onClick={() => { setAbierto(false); onAbrirTutorial(); }}>
+                Tutorial
+              </button>
+            )}
             <button type="button" onClick={handleLogout} className="btn btn-dark btn-sm">
               Cerrar sesión
             </button>
