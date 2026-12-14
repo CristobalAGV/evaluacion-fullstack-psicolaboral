@@ -28,6 +28,7 @@ Las ofertas pueden incluir criterios excluyentes y deseables, además de los req
 - [Manual de usuario EA3](docs/manual-usuario-ea3.md)
 - [Especificación de requisitos (ERS)](docs/ers-aquachile.md)
 - [Plan de mantenimiento y actualización de seguridad](docs/plan-mantenimiento.md)
+- [Registro de correcciones (observaciones EA3 y mejoras para la EFT)](docs/registro-correcciones.md)
 - [Migración del acceso a Microsoft Entra ID](docs/migracion-entra-id.md)
 - [Documento técnico EA3](docs/documento-tecnico-ea3.md)
 - [Informe de pruebas y cobertura](docs/cobertura-testing.md)
