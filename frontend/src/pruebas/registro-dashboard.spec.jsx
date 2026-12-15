@@ -1,5 +1,5 @@
 // Registro y Dashboard. El backend se reemplaza con spies sobre la instancia de axios.
-import { screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within, waitFor } from "@testing-library/react";
 import api from "../services/api";
 import Registro from "../pages/Registro";
 import Dashboard from "../pages/Dashboard";
@@ -290,7 +290,9 @@ describe("Dashboard de gestión (jefatura)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Limpiar" }));
     expect(screen.getByLabelText("Evaluador").value).toBe("");
-    await vi.waitFor(() => expect(get.mock.calls.filter(([ruta, opciones]) => ruta === "/dashboard" && !opciones).length).toBe(2));
+    // waitFor de Testing Library (no el de Vitest) envuelve la recarga en act().
+    await waitFor(() => expect(get.mock.calls.filter(([ruta, opciones]) => ruta === "/dashboard" && !opciones).length).toBe(2));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Aplicar" }).disabled).toBe(false));
   });
 
   it("no consulta si «Desde» es posterior a «Hasta» y lo explica junto al campo", async () => {

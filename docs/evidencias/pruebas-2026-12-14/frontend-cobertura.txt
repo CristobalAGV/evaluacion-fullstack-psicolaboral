@@ -1,0 +1,78 @@
+
+> frontend@0.0.0 test:cobertura
+> vitest run --coverage --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=html
+
+
+ RUN  v5.0.5 <repo>/frontend
+      Running tests with seed "1797288930594"
+      Coverage enabled with v8
+
+
+ Test Files  36 passed (36)
+      Tests  528 passed (528)
+   Start at  19:55:30
+   Duration  45.69s (environment 47%, tests 35%, import 16%, worker 2%)
+
+Environment  jsdom was created 36 times · 130.42s total, 47% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   96.79 |    91.47 |   97.53 |   98.11 |                   
+ src/components    |   96.63 |    92.36 |   97.48 |   98.55 |                   
+  ...ntrevista.jsx |   93.65 |       85 |   83.33 |   94.73 | 135-139,167       
+  ...scargable.jsx |     100 |    96.15 |     100 |     100 | 24                
+  ...Solicitud.jsx |     100 |    89.65 |     100 |     100 | 24,45-48          
+  CampoArchivo.jsx |     100 |     92.3 |     100 |     100 | 28                
+  ...seleccion.jsx |     100 |    96.55 |     100 |     100 | 35,42             
+  EvaluacionIa.jsx |   98.46 |    97.24 |   95.45 |   98.33 | 301               
+  ...ostulante.jsx |   94.73 |    81.81 |     100 |     100 | 18-22,41,79       
+  ...Protegido.jsx |     100 |    98.27 |     100 |     100 | 56                
+  ...colaboral.jsx |   95.28 |    94.02 |     100 |     100 | ...07,120,132-134 
+  ...Resultado.jsx |     100 |       75 |     100 |     100 | 7                 
+  Modal.jsx        |   93.93 |    85.18 |     100 |     100 | 24-26,37          
+  Navbar.jsx       |     100 |       90 |     100 |     100 | 54                
+  ...onDetalle.jsx |   84.44 |    84.84 |   83.33 |   90.24 | 33-34,87,128      
+  ReemplazarCv.jsx |    93.1 |    86.36 |     100 |     100 | 16,28-41          
+  RevisionIa.jsx   |     100 |    96.15 |     100 |     100 | 8                 
+  SelectorCv.jsx   |     100 |     87.5 |     100 |     100 | 58                
+  ...ormulario.jsx |   97.14 |    94.11 |     100 |   97.05 | 113-114           
+  ...ntrevista.jsx |    98.3 |    89.79 |     100 |     100 | 42-73,83-84       
+  ...ialGuiado.jsx |   97.91 |     92.3 |     100 |     100 | 10,58             
+ src/components/ui |      80 |    85.71 |     100 |     100 |                   
+  Icono.jsx        |      80 |    85.71 |     100 |     100 | 56                
+ src/config        |     100 |    92.42 |     100 |     100 |                   
+  ...eseleccion.js |     100 |       95 |     100 |     100 | 28                
+  preseleccion.js  |     100 |    96.66 |     100 |     100 | 38                
+  tutorial.js      |     100 |    78.57 |     100 |     100 | 21,38-44          
+ src/context       |   96.87 |       75 |     100 |   96.87 |                   
+  AuthContext.jsx  |   96.87 |       75 |     100 |   96.87 | 61                
+ src/hooks         |    92.1 |    89.28 |     100 |   92.85 |                   
+  ...Formulario.js |   89.65 |     87.5 |     100 |   90.47 | 8-9               
+ src/pages         |   96.18 |    89.64 |    96.4 |   97.38 |                   
+  Dashboard.jsx    |     100 |    91.54 |     100 |     100 | 51,182,252-277    
+  ...aCallback.jsx |     100 |    84.61 |     100 |     100 | 28                
+  ...aSimulado.jsx |     100 |     90.9 |     100 |     100 | 29                
+  ...onOfertas.jsx |   93.22 |    91.22 |   95.83 |   94.94 | 92,99,193,209-210 
+  Login.jsx        |      95 |    83.33 |     100 |     100 | 20-27             
+  ...sPublicas.jsx |   97.22 |    86.88 |   96.55 |      98 | 64                
+  Panel.jsx        |    98.7 |    88.13 |   96.42 |   98.61 | 213               
+  Postular.jsx     |   93.18 |     93.4 |      95 |   93.97 | 98-99,105-106,520 
+  Registro.jsx     |   96.42 |    83.33 |     100 |     100 | 24,69             
+  ...udDetalle.jsx |   94.73 |    89.28 |   92.45 |   96.99 | 345,541-542,612   
+  Usuarios.jsx     |     100 |    87.27 |     100 |     100 | 8,75,93,102,120   
+ src/services      |    98.8 |    89.55 |     100 |   98.75 |                   
+  api.js           |     100 |    92.85 |     100 |     100 | 3                 
+  ...ivoService.js |   92.59 |    66.66 |     100 |      92 | 49-52             
+  ...ionService.js |     100 |       90 |     100 |     100 | 15                
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 96.79% ( 1840/1901 )
+Branches     : 91.47% ( 1781/1947 )
+Functions    : 97.53% ( 593/608 )
+Lines        : 98.11% ( 1617/1648 )
+================================================================================

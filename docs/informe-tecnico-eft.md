@@ -290,10 +290,10 @@ límite de intentos propio.
 | Capa | Herramientas | Resultado | Cobertura de líneas |
 |---|---|---|---|
 | Backend | node:test, Express real, MongoDB en memoria (replica set), proveedores simulados | 290/290 | 95,2 % |
-| Frontend | Vitest, React Testing Library, user-event, jsdom | 528/528 | 97,8 % |
+| Frontend | Vitest, React Testing Library, user-event, jsdom | 528/528 | 98,1 % |
 
 Comandos: `npm run test:cobertura` en `backend` y en `frontend` (falla si la cobertura baja del
-85 %). El detalle está en el informe de pruebas (`docs/cobertura-testing.md`).
+85 %). El detalle está en el informe de pruebas (`docs/informe-pruebas-eft.md`).
 
 ## 16. Mejoras desde EA3
 

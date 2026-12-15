@@ -1,0 +1,420 @@
+
+> backend@1.0.0 test:cobertura
+> node --import ./scripts/entorno-pruebas.mjs --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-lines=85 --test
+
+✔ configuración: sin GOOGLE_CALENDAR_MODE=google la agenda sigue en simulación (5102.877ms)
+✔ programa, reprograma, consulta y cancela un evento real con Meet e invitaciones (342.3999ms)
+✔ solo invita correos autorizados e informa a quién omitió (44.7039ms)
+✔ si Google falla, la programación se conserva con error y se puede reintentar sin duplicar (110.8292ms)
+✔ modo google sin credenciales completas deja el evento en error sin llamar a Google (60.6749ms)
+✔ el preload bloquea fetch, HTTPS, sockets normalizados y DNS antes de despachar (333.912ms)
+✔ fallo síncrono RED_EXTERNA_BLOQUEADA: conserva causa depurada antes de requestCreado y no repite (12.5302ms)
+✔ fallo síncrono ERR_INVALID_CHAR: conserva causa depurada antes de requestCreado y no repite (0.6948ms)
+✔ fallo síncrono ERR_HTTP_INVALID_HEADER_VALUE: conserva causa depurada antes de requestCreado y no repite (0.5321ms)
+✔ fallo síncrono ERR_ACCESS_DENIED: conserva causa depurada antes de requestCreado y no repite (0.4502ms)
+✔ fallo síncrono EPERM: conserva causa depurada antes de requestCreado y no repite (0.6557ms)
+✔ fallo síncrono EACCES: conserva causa depurada antes de requestCreado y no repite (0.8916ms)
+✔ la validación nativa de una cabecera ficticia reproduce ERR_INVALID_CHAR sin red (0.9167ms)
+✔ un wrapper que retorna un objeto inválido se distingue de un fallo del constructor (11.3063ms)
+✔ un fallo síncrono de end queda después de requestCreado y destruye el doble (17.4898ms)
+✔ fallo asíncrono simulado ENOTFOUND: distingue el request ya creado (1.0682ms)
+✔ fallo asíncrono simulado ECONNRESET: distingue el request ya creado (0.5492ms)
+✔ fallo asíncrono simulado ETIMEDOUT: distingue el request ya creado (0.3352ms)
+✔ fallo asíncrono simulado ERR_TLS_CERT_ALTNAME_INVALID: distingue el request ya creado (0.2703ms)
+✔ fallo asíncrono simulado SELF_SIGNED_CERT_IN_CHAIN: distingue el request ya creado (0.4108ms)
+✔ fallo asíncrono simulado UNABLE_TO_GET_ISSUER_CERT_LOCALLY: distingue el request ya creado (0.6322ms)
+✔ la limpieza de instrumentación que arroja otra excepción no oculta la causa original (1.9779ms)
+✔ causas anidadas y AggregateError conservan sólo códigos permitidos (1.8188ms)
+✔ causas cíclicas, nombres y códigos arbitrarios no filtran valores ni bloquean (0.3456ms)
+✔ AbortError y TimeoutError mantienen clasificación sin publicar sus mensajes (7.2915ms)
+✔ timeout de 40 segundos mantiene un solo uso y destruye el request falso (2.6675ms)
+✔ cancelación explícita mantiene un solo uso sin iniciar CLI ni fallback (11.4646ms)
+✔ transporte inmediato fallido se normaliza a 502 local sin respaldo ni respuesta HTTP (5.2689ms)
+✔ CORS habilita solo orígenes configurados, sin cookies, y permite preflight Bearer (3660.7012ms)
+✔ Swagger sirve UI y contrato | login emite JWT verificable y las rutas exigen rol y sesión (935.5137ms)
+✔ crear, validar, editar, buscar, publicar, despublicar y archivar ofertas (436.5476ms)
+✔ jefatura consulta el avance de todas las solicitudes, pero no modifica ni abre documentos privados (433.0831ms)
+✔ dashboard de gestión: indicadores, carga por evaluador, atrasos y filtros (763.4044ms)
+✔ flujo integrado de dos ofertas reutiliza candidato y mantiene separados los CV privados (2604.7359ms)
+✔ Groq integrado conserva JWT, asignación, continuidad, borradores y decisión exclusivamente humana (1027.1562ms)
+✔ regresión EP2: postulación general, solicitud manual, carpeta local y archivos antiguos (457.2814ms)
+✔ un fallo al persistir el CV revierte el alta y permite reintentar (91.7457ms)
+✔ descarga las pautas maestras por familia con JWT y asignación (340.8605ms)
+✔ reemplaza únicamente el CV de la solicitud y valida PDF, permisos y archivos previos (442.0104ms)
+✔ preselección de una postulación es privada, trazable y bloquea IA hasta continuidad explícita (487.8922ms)
+✔ un fallo interno de MongoDB devuelve un error público sin detalles del controlador (6.3034ms)
+✔ tres postulaciones ficticias conservan 100 %, 80 % y 80 % con resultados distintos (214.9498ms)
+✔ preguntas de entrevista verifican experiencia pendiente, conservan la clasificación y minimizan el contexto de Gemini (157.8082ms)
+✔ simulación registra postulación y cambios de responsable sin duplicados ni datos privados en la API (383.7399ms)
+✔ fallo del registro no revierte la postulación y fallo de proveedor simulado se sanitiza (105.0052ms)
+✔ agenda simulada persiste con la solicitud, tolera concurrencia y conserva el expediente (718.676ms)
+✔ Resend real: confirmación, aviso al analista, asignación, avance, rechazo y entrevista con registro de resultados (309.8772ms)
+✔ dominio corporativo: solo @aquachile.cl o cuentas de prueba autorizadas acceden y se registran (622.1378ms)
+✔ administración de cuentas: desactivar, reactivar y eliminar solo sin historial, con protecciones (1064.2599ms)
+✔ bitácora: registra postulación, asignación, estado, agenda, archivos, evaluaciones y resultado con autor y fecha (551.9482ms)
+✔ cierre de oferta con motivo y fecha, y fecha límite de postulación (576.5487ms)
+✔ transcripción de la entrevista: exige autorización, valida formato, restringe acceso y queda en la bitácora (465.8154ms)
+✔ Entra ID simulado: flujo OIDC con PKCE, código de un solo uso y mismas reglas que el login (720.3688ms)
+✔ registro requiere JWT válido y admin; rechaza crear admin (228.1689ms)
+✔ registro responde 201 con usuario y mensaje sin token (1.1961ms)
+✔ solo true registra las rutas IA actuales/anteriores y conserva entrevista/evaluaciones (1840.9337ms)
+✔ Santiago aplica offsets de verano e invierno y rechaza horas omitidas, inexistentes y ambiguas (5.1545ms)
+✔ adaptador REST usa el mismo ID, eventos privados y ninguna invitación ni Meet (65.5933ms)
+✔ un fallo incierto solo se concilia por GET, sin reintentar una escritura (3.4342ms)
+✔ Groq seleccionado adapta system/user, JSON Schema estricto y respuesta existente (13.1394ms)
+✔ Gemini seleccionado conserva su transporte y nunca utiliza Groq (3.743ms)
+✔ sin selector conserva Gemini; selector inválido falla sin red ni fallback (3.3613ms)
+✔ clave ausente o placeholder (ausente): 503 sin transporte (1.6706ms)
+✔ clave ausente o placeholder (""): 503 sin transporte (0.9691ms)
+✔ clave ausente o placeholder ("   "): 503 sin transporte (4.5449ms)
+✔ clave ausente o placeholder ("tu_clave_de_groq_aqui"): 503 sin transporte (2.4247ms)
+✔ clave ausente o placeholder ("pega_aqui"): 503 sin transporte (1.7711ms)
+✔ clave ausente o placeholder ("clave_ficticia_no_utilizar"): 503 sin transporte (18.018ms)
+✔ preguntas Groq se filtran y normalizan con las reglas de negocio compartidas (4.8752ms)
+✔ análisis de apoyo Groq conserva normalización, límites y falta de evidencia (5.782ms)
+✔ JSON HTTP incorrecto: error controlado, sin reintento ni resultado ficticio (1.5034ms)
+✔ JSON generado incorrecto: error controlado, sin reintento ni resultado ficticio (5.3478ms)
+✔ respuesta vacía: error controlado, sin reintento ni resultado ficticio (1.3033ms)
+✔ sin choices: error controlado, sin reintento ni resultado ficticio (1.2189ms)
+✔ respuesta truncada: error controlado, sin reintento ni resultado ficticio (2.7412ms)
+✔ rechazo de seguridad: error controlado, sin reintento ni resultado ficticio (0.9604ms)
+✔ sección con tipo incorrecto: error controlado, sin reintento ni resultado ficticio (0.9637ms)
+✔ objeto incompleto: error controlado, sin reintento ni resultado ficticio (1.147ms)
+✔ campo de decisión no solicitado: error controlado, sin reintento ni resultado ficticio (1.4025ms)
+✔ título no solicitado: error controlado, sin reintento ni resultado ficticio (2.3549ms)
+✔ HTTP 400: estado público 502, sin reintento ni cruce a Gemini (2.1662ms)
+✔ HTTP 401: estado público 502, sin reintento ni cruce a Gemini (1.2027ms)
+✔ HTTP 403: estado público 502, sin reintento ni cruce a Gemini (1.1271ms)
+✔ HTTP 404: estado público 502, sin reintento ni cruce a Gemini (1.0272ms)
+✔ HTTP 429: estado público 429, sin reintento ni cruce a Gemini (1.0448ms)
+✔ HTTP 501: estado público 502, sin reintento ni cruce a Gemini (0.9655ms)
+✔ 429 con Retry-After no dispara una petición adicional (1.1663ms)
+✔ HTTP 408 transitorio permite un reintento y responde normalizado (22.4334ms)
+✔ HTTP 500 transitorio permite un reintento y responde normalizado (9.1476ms)
+✔ HTTP 502 transitorio permite un reintento y responde normalizado (5.2565ms)
+✔ HTTP 503 transitorio permite un reintento y responde normalizado (1.96ms)
+✔ HTTP 504 transitorio permite un reintento y responde normalizado (11.6027ms)
+✔ 503 persistente termina después de tres intentos como máximo (32.5011ms)
+✔ variable de reintentos vacía garantiza un solo intento, incluso con Gemini configurado (1.4625ms)
+✔ ENOTFOUND: error seguro, sin reintento de acceso/certificado (1.0606ms)
+✔ CERT_HAS_EXPIRED: error seguro, sin reintento de acceso/certificado (0.7483ms)
+✔ UNABLE_TO_VERIFY_LEAF_SIGNATURE: error seguro, sin reintento de acceso/certificado (0.7351ms)
+✔ ECONNREFUSED: error seguro, sin reintento de acceso/certificado (0.7392ms)
+✔ ECONNRESET transitorio se reintenta de forma limitada (3.775ms)
+✔ timeout local cubre lectura del cuerpo y aborta a 45 s sin reintentos configurados (2.9449ms)
+✔ cancelación previa no despacha (0.9456ms)
+✔ cancelación durante fetch propaga abort y no reintenta (1.2531ms)
+✔ cancelación durante espera detiene el reintento (22.2428ms)
+✔ configuración de modelo incompatible y tokens inválidos falla antes de red (1.2959ms)
+✔ modelo alternativo Groq compatible y tokens configurados permanecen en Groq (2.0227ms)
+✔ modelo remoto ajeno a catálogo no entra en diagnósticos ni contratos (1.4032ms)
+✔ esquema estricto no muta el original y soporta enum vacío normalizado (0.6927ms)
+✔ esperas y presupuesto de tokens tienen valores acotados y desactivación explícita (0.8934ms)
+✔ interfaz común informa proveedor y modelo internamente sin exponer respuesta cruda (1.2575ms)
+✔ groq: rechaza sólo conclusión (reproduce campos vacíos), sin éxito parcial ni nuevo intento (90.4404ms)
+✔ groq: rechaza dos secciones vacías (reproduce campos vacíos), sin éxito parcial ni nuevo intento (1.9878ms)
+✔ groq: rechaza una sección con espacios y saltos, sin éxito parcial ni nuevo intento (1.58ms)
+✔ groq: rechaza lista de secciones vacía, sin éxito parcial ni nuevo intento (1.4398ms)
+✔ groq: rechaza sección adicional no solicitada, sin éxito parcial ni nuevo intento (1.7348ms)
+✔ groq: rechaza título sustituido, sin éxito parcial ni nuevo intento (1.4196ms)
+✔ groq: rechaza contenido como array, sin éxito parcial ni nuevo intento (2.6554ms)
+✔ groq: rechaza nombres de propiedades de evaluación en lugar de informe, sin éxito parcial ni nuevo intento (2.0385ms)
+✔ groq: rechaza títulos duplicados, sin éxito parcial ni nuevo intento (2.2137ms)
+✔ groq: conserva las tres secciones completas, su orden y la limitación de evidencia sin inventar contenido (7.0532ms)
+✔ groq: respeta secciones dinámicas de otras plantillas sin exigir tres títulos fijos (1.4673ms)
+✔ gemini: rechaza sólo conclusión (reproduce campos vacíos), sin éxito parcial ni nuevo intento (3.3062ms)
+✔ gemini: rechaza dos secciones vacías (reproduce campos vacíos), sin éxito parcial ni nuevo intento (3.3797ms)
+✔ gemini: rechaza una sección con espacios y saltos, sin éxito parcial ni nuevo intento (1.2947ms)
+✔ gemini: rechaza lista de secciones vacía, sin éxito parcial ni nuevo intento (1.2963ms)
+✔ gemini: rechaza sección adicional no solicitada, sin éxito parcial ni nuevo intento (1.1343ms)
+✔ gemini: rechaza título sustituido, sin éxito parcial ni nuevo intento (1.1589ms)
+✔ gemini: rechaza contenido como array, sin éxito parcial ni nuevo intento (1.1419ms)
+✔ gemini: rechaza nombres de propiedades de evaluación en lugar de informe, sin éxito parcial ni nuevo intento (1.137ms)
+✔ gemini: rechaza títulos duplicados, sin éxito parcial ni nuevo intento (1.1921ms)
+✔ gemini: conserva las tres secciones completas, su orden y la limitación de evidencia sin inventar contenido (1.2664ms)
+✔ gemini: respeta secciones dinámicas de otras plantillas sin exigir tres títulos fijos (1.1448ms)
+✔ la ruta corta la generación a 140 s y devuelve un 504 local (5.4092ms)
+✔ desconexión cancela y elimina listeners; terminar normalmente no cancela (1.353ms)
+✔ un fallo tardío de preparación no intenta otra respuesta después del timeout de ruta (4.6942ms)
+✔ state vinculado a navegador, de un solo uso y con caducidad; PKCE se verifica en el intercambio (15.8093ms)
+✔ renueva en backend, conserva el refresh token y lo elimina al desconectar (2.2834ms)
+✔ bloquea calendario principal, producción, OAuth rechazado y respuestas con alcance adicional (2.7572ms)
+✔ Express exige JWT de administrador, protege el callback y redirige sin código ni tokens (231.3314ms)
+✔ OpenAPI cubre las rutas explícitas de Express y documenta parámetros, seguridad y respuestas (41.3618ms)
+✔ cubre cada excluyente pertinente y distingue datos ausentes de incumplimientos (8.5854ms)
+✔ conserva verificaciones para herramientas distintas que usan puntuación (0.4817ms)
+✔ cumple los excluyentes, normaliza texto y puntúa deseables por separado (5.2342ms)
+✔ un incumplimiento de estudios o experiencia tiene prioridad sobre información incompleta (0.6554ms)
+✔ la experiencia mínima usa singular solo para 1 año (0.3765ms)
+✔ nivel de estudios y modalidades se muestran con su etiqueta legible, no con el código (0.5058ms)
+✔ la comparación sigue usando los códigos aunque el texto muestre la etiqueta (0.362ms)
+✔ la ausencia de un dato excluyente pide revisión y un deseable ausente no descarta (0.3227ms)
+✔ solo acepta antecedentes laborales, conserva respuestas negativas y rechaza tipos inválidos (1.6933ms)
+✔ verificación y simulación no usan red, enmascaran el destinatario y muestran la plantilla (66.3499ms)
+✔ el envío explícito exige configuración completa y coincidencia exacta del destinatario (0.6518ms)
+✔ dos ejecuciones concurrentes solo realizan una petición y registran aceptación sin secretos (42.0581ms)
+✔ Resend 401, 403, 429 y 500 se sanitizan y un timeout impide otra petición (37.4728ms)
+✔ el adaptador propaga la señal de timeout y rechaza una aceptación malformada (22.6047ms)
+✔ simulación sin red usa Santiago, rechaza transiciones inválidas y enmascara el destino (6.2734ms)
+✔ verificación de solo lectura informa desconexión y rechaza otro calendario (65.3355ms)
+✔ confirmación y bandera bloquean por defecto; la consola no invoca creación sin confirmación (7.6989ms)
+✔ la reserva concurrente permite un POST y luego solo GET, sin invitados ni secretos persistidos (31.5471ms)
+✔ rechazos, conflictos y timeout quedan reservados y se concilian sin repetir POST (97.2314ms)
+✔ original acreditado, usuario/fecha de revisión y contenido corregido distintos sin llamar a IA (10.0624ms)
+✔ Gemini por compatibilidad también conserva procedencia (0.9029ms)
+✔ rechaza comprobante manipulado: contenido (1.6103ms)
+✔ rechaza comprobante manipulado: firma (0.8463ms)
+✔ rechaza comprobante manipulado: tipo (1.4175ms)
+✔ rechaza comprobante manipulado: usuario (0.6154ms)
+✔ rechaza comprobante manipulado: solicitud (2.0663ms)
+✔ rechaza comprobante manipulado: enorme (0.8888ms)
+✔ rechaza comprobante manipulado: incompleto (0.6777ms)
+✔ fallo controlado si no está disponible el secreto del servidor (0.7353ms)
+✔ modelo y secciones originales no pueden sustituirse (1.0379ms)
+✔ registros anteriores conservan contenido sin inventar un original acreditado (3.0378ms)
+✔ justificación sin evidencia puede revisarse manteniendo puntaje null y valores originales (0.5219ms)
+✔ validación de revisión rechaza: global (0.432ms)
+✔ validación de revisión rechaza: competencia (0.5713ms)
+✔ validación de revisión rechaza: nombre (0.4871ms)
+✔ validación de revisión rechaza: lista (0.2435ms)
+✔ validación de revisión rechaza: justificacion (0.2954ms)
+✔ validación de revisión rechaza: resumen (0.2606ms)
+✔ validación de revisión rechaza: muchos (0.3813ms)
+✔ validación de revisión rechaza: largo (0.513ms)
+✔ validación de informe rechaza tipos/vacíos y conserva textos revisados válidos (0.8462ms)
+▶ servicioIa: reintentos ante 503 y modelo de respaldo
+  ✔ 503 y luego éxito: reintenta y responde con el modelo principal (23.5493ms)
+  ✔ 503 tres veces y luego el modelo de respaldo (11.2905ms)
+  ✔ 503 en todo (también el respaldo): mensaje amable de alta demanda (5.9799ms)
+  ✔ un 429 pasa directamente al respaldo (2.4022ms)
+  ✔ sin respaldo el 429 conserva el error de cuota (1.2581ms)
+  ✔ si el último reintento se agota después de dos 503, usa el respaldo (9.1262ms)
+  ✔ el timeout cubre el cuerpo de Gemini y deja tiempo para el respaldo (3.5389ms)
+  ✔ un 504 seguido de un respaldo agotado devuelve un error controlado (1.6745ms)
+  ✔ un timeout de conexión de Node también habilita el respaldo (2.0436ms)
+  ✔ un 400 NO se reintenta ni usa el respaldo (1.1261ms)
+  ✔ un 401 NO se reintenta ni usa el respaldo (0.8207ms)
+  ✔ un 403 NO se reintenta ni usa el respaldo (1.1095ms)
+  ✔ sin respaldo definido: 3 intentos al principal y mensaje de alta demanda (18.7338ms)
+  ✔ si el respaldo falla con 404 conserva la causa, sin presentarla como alta demanda (38.0648ms)
+  ✔ un respaldo igual al principal no genera una llamada extra (27.8843ms)
+  ✔ con GEMINI_ESPERAS_REINTENTO_MS vacía no hay reintentos (pero sí respaldo si está definido) (2.217ms)
+  ✔ sin reintentos ni respaldo: un solo intento (5.6261ms)
+  ✔ respeta las esperas configuradas entre reintentos (126.0661ms)
+  ✔ sin clave configurada responde 503 sin llamar a Gemini ni reintentar (1.1011ms)
+  ✔ sin GEMINI_MODEL usa gemini-3.8-flash por defecto (1.4716ms)
+  ✔ la clave va solo en el header x-goog-api-key, nunca en la URL (1.8428ms)
+  ✔ 404 usa sólo el respaldo configurado, sin reintentar el modelo inexistente (1.5614ms)
+  ✔ 404 sin respaldo conserva el error del modelo (1.2596ms)
+  ✔ 429 con Retry-After detiene llamadas, incluso al respaldo (1.5173ms)
+  ✔ 500 transitorio permite un reintento controlado (7.6307ms)
+  ✔ respuesta vacía: error controlado sin reintentos (1.3375ms)
+  ✔ JSON generado inválido: error controlado sin reintentos (0.9213ms)
+  ✔ JSON HTTP inválido: error controlado sin reintentos (0.758ms)
+  ✔ filtro de seguridad: error controlado sin reintentos (0.914ms)
+  ✔ respuesta truncada: error controlado sin reintentos (0.792ms)
+  ✔ sección con objeto como contenido: error controlado sin reintentos (0.7632ms)
+  ✔ secciones duplicadas: error controlado sin reintentos (0.7486ms)
+  ✔ omite partes thought y une las partes de texto (0.9453ms)
+  ✔ ENOTFOUND: diagnóstico sin detalles ni reintentos de credenciales/red (0.91ms)
+  ✔ EAI_AGAIN: diagnóstico sin detalles ni reintentos de credenciales/red (0.6033ms)
+  ✔ ECONNRESET: diagnóstico sin detalles ni reintentos de credenciales/red (0.6274ms)
+  ✔ CERT_HAS_EXPIRED: diagnóstico sin detalles ni reintentos de credenciales/red (0.6589ms)
+  ✔ UNABLE_TO_VERIFY_LEAF_SIGNATURE: diagnóstico sin detalles ni reintentos de credenciales/red (0.6252ms)
+  ✔ cancelación previa no despacha ni usa respaldo (0.5584ms)
+  ✔ cancelación durante fetch aborta el transporte y nunca reintenta (1.1891ms)
+  ✔ cancelación durante backoff limpia la espera y detiene reintentos (1.1833ms)
+  ✔ timeout local sin respaldo termina a 90 s y cancela la lectura (1.2159ms)
+  ✔ identificador de modelo inválido no despacha ni se registra (0.6047ms)
+  ✔ modelos 3.8 y 3.6 omiten temperature; minimal se ajusta sólo para 3.8 (1.4804ms)
+  ✔ respaldo Gemini 2 no recibe thinkingLevel de Gemini 3 (1.9349ms)
+✔ servicioIa: reintentos ante 503 y modelo de respaldo (325.1076ms)
+▶ esperasDeReintento
+  ✔ por defecto: 2 s y luego 5 s (1.0678ms)
+  ✔ se pueden acortar o desactivar (0.6768ms)
+  ✔ ignora valores no válidos (0.3531ms)
+✔ esperasDeReintento (2.5605ms)
+▶ servicioIa: nivel de razonamiento (thinkingConfig)
+  ✔ definido: viaja en generationConfig.thinkingConfig.thinkingLevel (2.2249ms)
+  ✔ sin definir: se envía "low" (el más bajo que acepta gemini-3.8-flash) (0.843ms)
+  ✔ vacía: no se envía thinkingConfig (1.8639ms)
+  ✔ también viaja en los reintentos y en el modelo de respaldo (34.1818ms)
+  ✔ valor no válido: no se envía y queda un aviso en el log (1.3271ms)
+  ✔ nivelDeRazonamiento normaliza mayúsculas y espacios (0.4464ms)
+✔ servicioIa: nivel de razonamiento (thinkingConfig) (41.4858ms)
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+No se pudo registrar la bitácora: Bitacora validation failed: solicitud: Path `solicitud` is required.
+▶ interpretarFechaEvaluacion
+  ✔ frontend conserva hora local en Santiago en verano/invierno y rechaza el salto DST (112.622ms)
+  ✔ rechaza días inexistentes sin normalizarlos a otro mes (2.2185ms)
+  ✔ acepta fecha con hora en ISO, con o sin zona horaria, y solo fecha (0.7287ms)
+  ✔ sin el campo no se toca (omitida); vacío o null la quitan (0.3134ms)
+  ✔ rechaza textos que no son fecha, fechas imposibles, años fuera de rango y tipos raros (0.5406ms)
+✔ interpretarFechaEvaluacion (118.9894ms)
+▶ limpiarMensajeAdicional
+  ✔ conserva los saltos de línea y limita las líneas en blanco seguidas (0.5661ms)
+  ✔ quita etiquetas HTML y caracteres de control (0.224ms)
+  ✔ lo que no es texto queda vacío (0.2196ms)
+  ✔ no recorta: devuelve el texto completo para que el controlador lo rechace si es muy largo (0.2719ms)
+✔ limpiarMensajeAdicional (1.7072ms)
+▶ esquema de Solicitud
+  ✔ una solicitud antigua, sin los campos nuevos, queda con valores neutros y es válida (11.7648ms)
+  ✔ resultado solo admite Aprobada, Rechazada o null (5.1987ms)
+  ✔ el mensaje adicional admite 800 caracteres y rechaza 801 (2.1768ms)
+  ✔ la fecha de evaluación guarda un instante y una fecha inválida no es válida (13.2938ms)
+✔ esquema de Solicitud (32.9688ms)
+▶ actualizarEstadoSolicitud: resultado final
+  ✔ al finalizar con resultado lo guarda (7.5993ms)
+  ✔ finalizar sin resultado lo deja pendiente (null) (0.9197ms)
+  ✔ ya finalizada, marcar de nuevo solo el estado conserva el resultado; null lo quita; otro valor lo cambia (1.8347ms)
+  ✔ un resultado fuera de la lista se rechaza con 400 y no guarda (0.3762ms)
+  ✔ el resultado no se puede registrar mientras la solicitud no esté finalizada (0.2881ms)
+  ✔ al salir de Finalizada el resultado se borra (1.7668ms)
+  ✔ una solicitud antigua (sin el campo resultado) se mueve de estado sin problema (0.8725ms)
+  ✔ sin evaluador no se puede finalizar, con o sin resultado (0.3604ms)
+✔ actualizarEstadoSolicitud: resultado final (14.5952ms)
+▶ fecha de evaluación en crear y actualizar solicitud
+  ✔ PUT conserva la fecha omitida o idéntica y bloquea cambios de agenda en una solicitud cerrada (4.7408ms)
+  ✔ crear con fecha responde 409 antes de acceder a la base (0.4344ms)
+  ✔ crear con una fecha inválida responde 400 antes de tocar la base de datos (0.1551ms)
+  ✔ actualizar con una fecha inválida responde 400 y no guarda (0.2991ms)
+✔ fecha de evaluación en crear y actualizar solicitud (6.1321ms)
+▶ mensaje adicional en la postulación pública
+  ✔ un mensaje de más de 800 caracteres se rechaza con 400 y un mensaje claro (0.7748ms)
+  ✔ la validación del mensaje ocurre sobre el texto limpio (las etiquetas no cuentan) (0.417ms)
+  ✔ sin mensaje la postulación sigue pasando esta validación (el CV es lo siguiente que se revisa) (0.1551ms)
+✔ mensaje adicional en la postulación pública (1.5411ms)
+▶ permisos de las rutas de solicitudes
+  ✔ el evaluador no puede marcar el resultado ni cambiar la fecha; sin sesión tampoco (187.6997ms)
+No se pudo registrar la bitácora: Cast to ObjectId failed for value "u-analista" (type string) at path "_id" for model "Usuario"
+No se pudo registrar la bitácora: Cast to ObjectId failed for value "u-analista" (type string) at path "_id" for model "Usuario"
+  ✔ el analista y el admin sí pasan el control de permisos para marcar el resultado (39.7833ms)
+✔ permisos de las rutas de solicitudes (228.0625ms)
+✔ el transporte simulado acredita fases y limita a un POST y 900 tokens (16.2423ms)
+✔ bloquea otros hosts, modelos, métodos y señales abortadas antes de reservar (1.0301ms)
+✔ reserva consumida impide despachar; respuesta malformada queda para validación del servicio (4.1517ms)
+✔ respuesta excesiva se corta sin reintentar (2.4303ms)
+✔ timeout absoluto de la futura prueba destruye el transporte a 75 s (3.4942ms)
+✔ cancelación explícita destruye el transporte de prueba y no permite otro intento (2.1659ms)
+✔ preparación y autorización Gemini se comprueban sin ejecutar su CLI (0.4633ms)
+✔ guardia Groq simulado: un POST, modelo exacto, tokens configurados y metadatos sin secretos (16.9588ms)
+✔ el guardia de Groq rechaza Gemini, listados, otros modelos y métodos sin reservar (0.5309ms)
+✔ timeout futuro de Groq destruye el transporte a 40 segundos sin repetir (1.9824ms)
+✔ configuración inválida del transportador se rechaza antes de crear solicitudes (0.6299ms)
+✔ dry-run Groq no usa claves ni red; autorización Gemini no autoriza Groq (275.7145ms)
+✔ solicitud completa: POST único, Authorization ficticia, Content-Type y JSON UTF-8 correctos (93.2477ms)
+✔ gzip: JSON decodificado y tamaños de cable/contenido distintos (15.49ms)
+✔ gzip: un cuerpo descomprimido mayor de 256 KiB se rechaza sin reintentar (19.5643ms)
+✔ deflate: JSON decodificado y tamaños de cable/contenido distintos (8.1138ms)
+✔ deflate: un cuerpo descomprimido mayor de 256 KiB se rechaza sin reintentar (12.2972ms)
+✔ br: JSON decodificado y tamaños de cable/contenido distintos (11.9737ms)
+✔ br: un cuerpo descomprimido mayor de 256 KiB se rechaza sin reintentar (67.1988ms)
+✔ gzip corrupto y codificación no admitida producen error controlado de lectura (14.0665ms)
+✔ límite de 256 KiB de cable y respuestas sin cuerpo se gestionan sin excepciones sueltas (11.4094ms)
+✔ validación de cabecera ficticia falla antes de reservar o crear una solicitud (1.3822ms)
+✔ Groq no admite plazos superiores a 40 segundos (0.4339ms)
+✔ 421: fetch nativo repite el POST en este Node; el transporte conserva un solo envío (51.2196ms)
+✔ cancelación después de cabeceras cancela cuerpo incompleto del servidor loopback (11.9223ms)
+✔ la solicitud en loopback usa el mismo adaptador y negocio de AquaChile (12.6744ms)
+ℹ tests 290
+ℹ suites 10
+ℹ pass 290
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23963.9357
+ℹ start of coverage report
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ file                          | line % | branch % | funcs % | uncovered lines
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ src                           |        |          |         | 
+ℹ  app.js                       |  88.52 |    80.00 |   75.00 | 52-58
+ℹ  controllers                  |        |          |         | 
+ℹ   archivoController.js        |  93.10 |    66.67 |  100.00 | 21-22 56-57
+ℹ   authController.js           |  93.81 |    92.50 |  100.00 | 42-43 81-82 88-89
+ℹ   calendarioController.js     |  98.03 |    92.59 |  100.00 | 109-110 125-126
+ℹ   dashboardController.js      |  98.50 |    90.20 |  100.00 | 131-132
+ℹ   entraSimuladoController.js  |  95.92 |    85.37 |  100.00 | 54-55 96-97
+ℹ   evaluacionController.js     |  86.57 |    68.09 |  100.00 | 35-36 44-45 65-66 80-81 90-91 95-96 108-109 123-124 132-133
+ℹ   familiaController.js        |  80.00 |    66.67 |  100.00 | 8-9
+ℹ   informeController.js        |  86.65 |    71.32 |   92.31 | 63-64 73-74 88-89 103-104 106-109 113-114 147-148 157-158 162-163 166-167 203-204 218-219 225-226 236-237 239-240 244-245 261-264 287 296-299 308-309 311-312 365-366
+ℹ   postulacionController.js    |  94.97 |    94.23 |  100.00 | 37-38 153-158
+ℹ   preseleccionController.js   |  95.12 |    72.34 |  100.00 | 23-24 77-78
+ℹ   solicitudController.js      |  90.37 |    82.98 |  100.00 | 51-52 105-106 130-131 142-143 147-148 189-192 216-217 232-233 250-251 279-283 287-288 296-297 301-302 313-314 323-324 337-338 375-377 419-420 429-430 465-466 475-476 489-490 528-529 536-537 549-550 577-578 642-643 654-655 668-669 673-674 698-700 714-715 754-755 777-778
+ℹ   usuarioController.js        |  93.28 |    80.39 |  100.00 | 18-19 61-62 100-101 117-118
+ℹ  middleware                   |        |          |         | 
+ℹ   auth.js                     |  96.49 |    90.91 |  100.00 | 32-33
+ℹ   limiteGeneracionIa.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   upload.js                   |  88.00 |    66.67 |  100.00 | 20-22
+ℹ  models                       |        |          |         | 
+ℹ   Archivo.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   Bitacora.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ   Candidato.js                | 100.00 |   100.00 |  100.00 | 
+ℹ   Entrevista.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   Evaluacion.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   EventoCalendario.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   FamiliaDeCargo.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   Informe.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   NotificacionEmail.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   Oferta.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ   RevisionIa.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   Solicitud.js                | 100.00 |   100.00 |  100.00 | 
+ℹ   Usuario.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ  openapi.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ  routes                       |        |          |         | 
+ℹ   archivoRoutes.js            | 100.00 |   100.00 |  100.00 | 
+ℹ   authRoutes.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   dashboardRoutes.js          | 100.00 |   100.00 |  100.00 | 
+ℹ   docsRoutes.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   evaluacionRoutes.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   familiaRoutes.js            | 100.00 |   100.00 |  100.00 | 
+ℹ   oauthCalendarioRoutes.js    |  96.05 |    90.63 |   92.86 | 29-31
+ℹ   ofertaRoutes.js             |  95.91 |    93.33 |  100.00 | 18-22 71-72
+ℹ   postulacionRoutes.js        |  98.33 |    85.71 |  100.00 | 53
+ℹ   solicitudRoutes.js          | 100.00 |   100.00 |  100.00 | 
+ℹ   usuarioRoutes.js            | 100.00 |    66.67 |  100.00 | 
+ℹ  services                     |        |          |         | 
+ℹ   agendaGoogle.js             |  97.16 |    81.97 |  100.00 | 137-140
+ℹ   bitacora.js                 | 100.00 |    68.18 |  100.00 | 
+ℹ   escrituraEvaluacion.js      | 100.00 |    80.00 |  100.00 | 
+ℹ   googleCalendar.js           | 100.00 |    83.05 |   96.00 | 
+ℹ   notificacionesEmail.js      |  98.72 |    97.06 |   96.00 | 231-233
+ℹ   oauthCalendario.js          | 100.00 |    89.74 |  100.00 | 
+ℹ   postulacionOferta.js        | 100.00 |    76.74 |   80.00 | 
+ℹ   proveedores                 |        |          |         | 
+ℹ    diagnosticoTransporte.js   | 100.00 |   100.00 |  100.00 | 
+ℹ    errorIa.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ    gemini.js                  | 100.00 |    93.67 |   93.10 | 
+ℹ    groq.js                    |  99.44 |    96.27 |   95.65 | 58
+ℹ    index.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ   pruebaGoogleCalendar.js     |  96.64 |    73.42 |  100.00 | 59-62
+ℹ   revisionIa.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   servicioIa.js               |  97.94 |    85.54 |  100.00 | 330-331 337-338 343-344 387-388
+ℹ   tokenGoogle.js              |  91.30 |    83.33 |   66.67 | 18-19
+ℹ   transporteResend.js         | 100.00 |    88.24 |  100.00 | 
+ℹ  utils                        |        |          |         | 
+ℹ   carpetas.js                 |  88.96 |    55.88 |  100.00 | 23-25 34-36 44-45 98-100 116-117 126-127 140-141
+ℹ   competenciasFamilia.js      | 100.00 |    60.00 |  100.00 | 
+ℹ   datosSolicitud.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   dominioCorporativo.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   estructuraInforme.js        |  95.92 |    45.45 |  100.00 | 47-48
+ℹ   extraerTextoArchivo.js      |  70.93 |    36.36 |   50.00 | 15-18 21-25 32-35 54-55 60-61 67-70 74-77
+ℹ   fechaEntrevista.js          | 100.00 |   100.00 |  100.00 | 
+ℹ   preguntasVerificacion.js    | 100.00 |    96.30 |  100.00 | 
+ℹ   preseleccion.js             | 100.00 |    97.70 |  100.00 | 
+ℹ   pruebaGoogleCalendar.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   registro.js                 | 100.00 |    75.00 |  100.00 | 
+ℹ   validarArchivo.js           |  98.32 |    84.38 |  100.00 | 50-51
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ all files                     |  95.17 |    86.86 |   95.50 | 
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
