@@ -12,13 +12,13 @@ Cuando un proceso así se gestiona de forma manual y con la información
 repartida en distintos lugares, cuesta saber en qué estado está cada
 candidato. Este MVP propone centralizar esa información en un solo lugar.
 
-## EA3 · Ofertas, postulaciones y evaluación
+## EFT · Ofertas, postulaciones y evaluación
 
-EA3 tiene una versión publicada y cambios locales posteriores pendientes de release. La arquitectura usa Vercel, Express en Render y MongoDB Atlas. La publicación de la integración IA actual aún no está acreditada. Consulta los [enlaces de acceso](#despliegue).
+La versión de la Evaluación Final Transversal (EFT) está en `main` y se publica desde esa rama: frontend en Vercel, API Express en Render y base de datos en MongoDB Atlas. Consulta los [enlaces de acceso](#despliegue), el [informe técnico](docs/informe-tecnico-eft.md) y el [informe de pruebas](docs/informe-pruebas-eft.md).
 
 El portal **/ofertas** permite buscar vacantes publicadas y postular con un CV ficticio. En **Gestionar ofertas**, un administrador o analista puede crear, editar, publicar, despublicar y archivar vacantes. Cada postulación genera una solicitud pendiente en el Panel y guarda su CV privado en MongoDB. El evaluador asignado puede registrar la evaluación y solicitar preguntas orientativas al proveedor IA seleccionado en backend.
 
-**Evidencia IA actual — 30 de noviembre de 2026:** [Groq 20B generó un borrador auténtico](docs/evidencia-groq-real-ea3.md), HTTP 200, un despacho, 572 ms y TLS verificado, usando sólo apuntes ficticios. La revisión humana permanece pendiente. Gemini se conserva como alternativa sin generación exitosa EA3 acreditada. La demo sin red es simulada; las suites utilizan mocks. [Configuración Render/Vercel y plan de publicación/rollback](docs/release-final-ia-ea3.md). No se han publicado estos cambios.
+**Apoyo de IA:** el backend usa Groq o Gemini, según `IA_PROVEEDOR`, para proponer un borrador del informe, preguntas de entrevista y una evaluación orientativa. El evaluador revisa y edita el borrador antes de guardarlo, y la IA no cambia el estado ni el resultado. Las pruebas automáticas y la demo aislada usan proveedores simulados. La [generación real con Groq del 30 de noviembre de 2026](docs/evidencia-groq-real-ea3.md) quedó documentada con apuntes ficticios.
 
 La ficha profesional presenta objetivo, funciones y perfil requerido. El portal filtra por área, familia, región y modalidad. Para preparar la presentación, en **Nueva oferta → Cargar ejemplo ficticio** hay cuatro vacantes editables que puedes guardar y publicar.
 
@@ -264,14 +264,14 @@ demostración.
 
 ## Estado histórico del avance · EP2
 
-Estado local revisado al 2 de noviembre de 2026, organizado por hitos de entrega.
-El despliegue final no se realizó durante este cierre.
+Esta sección conserva el avance por hitos registrado para EP2 (2 de noviembre de 2026). Las
+funciones agregadas después están en el [registro de correcciones](docs/registro-correcciones.md).
 
 | Hito | Estado |
 | ---- | ------ |
 | Hito 1 — Frontend funcional | ✅ Completo |
 | Hito 2 — Integración Full Stack | Validado para EP2 con pruebas automatizadas; alcance y límites en Pruebas. |
-| Hito 3 — MVP final desplegado | 🟡 En curso (hay una versión desplegada, aún no es la final) |
+| Hito 3 — MVP final desplegado | ✅ Completo: la versión EFT está desplegada |
 
 ### Hito 1 — Frontend funcional
 
@@ -311,14 +311,14 @@ El despliegue final no se realizó durante este cierre.
 - **Archivos en MongoDB:** los CV y los informes se guardan en la base de
   datos (modelo `Archivo`) y solo se descargan con sesión iniciada.
 
-**Pendiente:**
+**Límites registrados en EP2:**
 
-- **Crear administradores.** Como el registro ya no permite `admin`, un
-  administrador nuevo se crea directamente en la base de datos.
-- Ampliar la cobertura del backend sobre operaciones con MongoDB: las pruebas
-  reproducibles actuales usan Gemini y persistencia simulados (ver Pruebas).
-- Los modelos `Entrevista` e `Informe` siguen sin exponerse en la API (ver
-  la nota de alcance en *Modelo de datos*).
+- El registro no permite crear administradores; el admin de demostración lo crea
+  `npm run seed-usuarios`.
+- Las pruebas del backend usaban persistencia simulada. Desde EA3 se ejecutan con MongoDB en
+  memoria.
+- Los modelos `Entrevista` e `Informe` no se exponían en la API (ver la nota de alcance en
+  *Modelo de datos*).
 
 ### Hito 3 — MVP final desplegado
 
@@ -326,12 +326,11 @@ El despliegue final no se realizó durante este cierre.
 
 - Frontend desplegado en Vercel y backend en Render, conectados a MongoDB
   Atlas (URLs en la sección *Despliegue*).
-- Etiqueta `v1.0-mvp` (17 de septiembre de 2026) que congela la versión
-  desplegada actual.
+- Etiqueta `v1.0-mvp` (17 de septiembre de 2026), que conserva la primera versión
+  desplegada.
 
-**Pendiente:**
+**Limitaciones conocidas:**
 
-- Desplegar la versión final una vez cerrados los pendientes del Hito 2.
 - El backend usa el plan gratuito de Render: la primera carga tras un rato
   sin uso puede tardar hasta ~50 segundos.
 - Los CV e informes subidos **antes** del cambio a MongoDB se guardaban en el
@@ -340,17 +339,17 @@ El despliegue final no se realizó durante este cierre.
 
 ## Integración con IA
 
-Para EA3, configura `VITE_IA_HABILITADA=true` en frontend y `IA_HABILITADA=true` en backend. Selecciona explícitamente `IA_PROVEEDOR=groq`, `GROQ_MODEL=openai/gpt-oss-20b` y una `GROQ_API_KEY` segura **sólo en backend**. `IA_PROVEEDOR=gemini` conserva la alternativa con sus variables propias; sin selector se usa Gemini por compatibilidad. No existe fallback entre proveedores. [Arquitectura multiproveedor](docs/integracion-groq-ea3.md).
+Configura `VITE_IA_HABILITADA=true` en frontend y `IA_HABILITADA=true` en backend. Selecciona explícitamente `IA_PROVEEDOR=groq`, `GROQ_MODEL=openai/gpt-oss-20b` y una `GROQ_API_KEY` segura **sólo en backend**. `IA_PROVEEDOR=gemini` conserva la alternativa con sus variables propias; sin selector se usa Gemini por compatibilidad. No existe fallback entre proveedores. [Arquitectura multiproveedor](docs/integracion-groq-ea3.md).
 
 En el detalle, **Sugerir preguntas** usa el cargo ficticio y su familia para obtener preguntas generales del proveedor seleccionado. Cuando hay excluyentes por verificar, el backend envía sus tipos y un indicador de continuidad autorizada; no envía el motivo privado de continuidad. El backend prepara las preguntas específicas desde la preselección guardada y puede mostrarlas aunque el proveedor falle. Esas verificaciones locales no son una generación IA. Las preguntas son temporales y se revisan durante la entrevista. [Flujo de entrevista y privacidad](docs/guia-ea3.md#ia-en-la-demostración).
 
-La generación remota acreditada corresponde únicamente al **borrador** mediante el servicio aislado. Preguntas y evaluación de apoyo están probadas con mocks; producción y revisión profesional siguen pendientes. Los detalles Gemini que siguen describen su alternativa conservada; Groq usa chat completions y JSON Schema estricto con los mismos contratos de aplicación.
+La evidencia de generación real guardada en el repositorio corresponde al **borrador**. Las preguntas y la evaluación de apoyo se comprueban en las pruebas automáticas con proveedores simulados. Los detalles Gemini que siguen describen su alternativa conservada; Groq usa chat completions y JSON Schema estricto con los mismos contratos de aplicación.
 El frontend centraliza la lectura en `src/config/funcionalidades.js` y no monta
 la sección Informe psicolaboral ni consulta sus datos cuando está apagada.
 El backend registra sus siete rutas IA sólo con la flag encendida; apagada responden
 con el 404 normal para solicitudes autenticadas. El informe de entrevista y las
 evaluaciones manuales siguen disponibles. Los componentes, servicios y pruebas
-de IA se conservan para EP3. Lo siguiente describe su uso al habilitarla.
+de IA se conservan. Lo siguiente describe su uso al habilitarla.
 
 **Borrador del informe**
 
@@ -969,7 +968,14 @@ Kanban del analista con la etiqueta "Postulación pública".
 
 ## Pruebas
 
-Para EA3, sigue los [comandos reproducibles de PowerShell](docs/cobertura-testing.md#reproducir-ea3-en-windows-powershell). Las suites ejecutan el backend con MongoDB efímero y proveedores simulados. El informe HTML del frontend queda en `frontend/coverage/index.html` y el backend muestra su informe nativo en consola.
+Resultados de la versión EFT, detallados en el [informe de pruebas](docs/informe-pruebas-eft.md):
+
+| Capa | Pruebas aprobadas | Cobertura de líneas |
+| ---- | ----------------- | ------------------- |
+| Backend | 291 de 291 | 95,17 % |
+| Frontend | 528 de 528 | 98,11 % |
+
+Para reproducirlos, sigue los [comandos reproducibles de PowerShell](docs/cobertura-testing.md#reproducir-ea3-en-windows-powershell). Las suites ejecutan el backend con MongoDB efímero y proveedores simulados. El informe HTML del frontend queda en `frontend/coverage/index.html` y el backend muestra su informe nativo en consola.
 
 En el backend, la primera ejecución de `npm test` descarga el motor de MongoDB en memoria (~78 MB), requiere internet y tarda alrededor de un minuto y medio; las siguientes usan el caché.
 
@@ -1071,11 +1077,8 @@ Además existe el tag `v1.0-mvp`, que marca el MVP terminado para poder volver a
 Para ver, cambiar y subir ramas, o volver al tag, consulta la [guía rápida de git](docs/guia-git.md).
 
 
-## Interfaz AquaChile Talent y validacion de cierre
+## Interfaz AquaChile Talent
 
-La version local integrada usa la identidad AquaChile Talent, navegacion contextual del expediente y accesos administrativos condicionados por rol. Se conservan API REST, Axios, JWT y reglas de negocio.
+La aplicación usa la identidad AquaChile Talent, con navegación contextual del expediente y accesos administrativos según el rol.
 
-Validación aislada del HEAD `d4764cb`: frontend 373/373 pruebas y 96,68 % de cobertura estándar de líneas; backend 102/102 y 93,54 %, incluida la suite con MongoDB efímero. Se usó un binario local verificado, sin Atlas ni credenciales productivas. Gemini real no está acreditado; Calendar y Resend se verificaron mediante simulación. La versión desplegada no fue confirmada. Consulta [cierre v3.1](docs/cierre-local-ea3-v3_1.md), [cobertura](docs/cobertura-testing.md) y el [complemento de validación backend limpia](docs/validacion-backend-instalacion-limpia-ea3.md).
-
-
-Paquete academico local v3.1 Talent: consulta docs/cierre-local-ea3-v3_1.md para resultados vigentes, integridad y limites de entrega.
+Documentos históricos de EA3: [cierre v3.1](docs/cierre-local-ea3-v3_1.md), [cobertura](docs/cobertura-testing.md) y [validación del backend en instalación limpia](docs/validacion-backend-instalacion-limpia-ea3.md).
