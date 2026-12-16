@@ -80,7 +80,7 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
     </div>
     {estado && <div>
       <span className="badge text-bg-secondary">{estados[estado]}</span>
-      {estado === "simulado" && <p className="small text-secondary mb-0">El evento se registró en AquaChile EA3, pero todavía no fue creado en Google Calendar.</p>}
+      {estado === "simulado" && <p className="small text-secondary mb-0">El evento se registró en AquaChile Talent, pero todavía no fue creado en Google Calendar.</p>}
       {estado === "pendiente" && <p className="small text-secondary mb-0">El evento está pendiente de actualización.{puedeGestionar && " Usa Actualizar evento para reflejar la programación vigente."}</p>}
       {estado === "error" && <p className="small mb-0">
         {erroresGoogle[agenda.evento.ultimoError] ?? "No se pudo sincronizar con Google Calendar."} La fecha quedó guardada

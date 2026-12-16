@@ -11,7 +11,7 @@ export class ErrorCalendario extends Error {
 
 export const textoEntrevista = (cargo) => ({
   titulo: `Entrevista psicolaboral — ${cargo}`,
-  descripcion: `Entrevista programada mediante AquaChile EA3.\n\nCargo: ${cargo}\n\nEl detalle del expediente está disponible exclusivamente para usuarios autorizados dentro del sistema.\n\nProyecto académico de demostración. No representa una convocatoria oficial de AquaChile.`,
+  descripcion: `Entrevista programada mediante AquaChile Talent.\n\nCargo: ${cargo}\n\nEl detalle del expediente está disponible exclusivamente para usuarios autorizados dentro del sistema.\n\nProyecto académico de demostración. No representa una convocatoria oficial de AquaChile.`,
 });
 
 // Se comparte entre el ensayo controlado y la futura agenda sincronizada.

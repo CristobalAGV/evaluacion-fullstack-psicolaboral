@@ -7,9 +7,9 @@ import { crearTransporteResend, ErrorResend } from "../src/services/transporteRe
 const registroLocal = new URL("./.prueba-correo-resend.log", import.meta.url);
 const direccionValida = (valor) => typeof valor === "string" && valor.length <= 254
   && /^[a-z0-9_+%'-]+(?:\.[a-z0-9_+%'-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/i.test(valor);
-const subject = "Prueba de notificaciones — AquaChile EA3";
+const subject = "Prueba de notificaciones — AquaChile Talent";
 const parrafos = [
-  "Esta es una prueba técnica del sistema académico AquaChile EA3.",
+  "Esta es una prueba técnica del sistema académico AquaChile Talent.",
   "La integración de correo se está validando en un entorno controlado.",
   "No corresponde a una postulación ni a una comunicación oficial de AquaChile.",
 ];

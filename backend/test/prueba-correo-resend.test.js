@@ -64,7 +64,7 @@ test("dos ejecuciones concurrentes solo realizan una petición y registran acept
   const cuerpo = JSON.parse(config.body);
   assert.deepEqual(cuerpo.to, [destino]);
   assert.equal(cuerpo.from, entorno.MAIL_FROM);
-  assert.equal(cuerpo.subject, "Prueba de notificaciones — AquaChile EA3");
+  assert.equal(cuerpo.subject, "Prueba de notificaciones — AquaChile Talent");
   assert.match(cuerpo.html, /entorno controlado/);
   assert.match(cuerpo.text, /entorno controlado/);
   const registro = JSON.parse(await readFile(rutaRegistro, "utf8"));

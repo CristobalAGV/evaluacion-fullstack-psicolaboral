@@ -52,12 +52,12 @@ export function construirCorreo({ tipo, nombre, cargo, ubicacion, postulante, es
       parrafos: [
         "Se recibió una nueva postulación desde el portal de empleos.",
         `Postulante: ${postulante}\nCargo: ${cargo}`,
-        "Ingresa a AquaChile EA3 para revisar los antecedentes y asignar un evaluador. El CV no se adjunta: solo puede consultarse dentro de la aplicación.",
+        "Ingresa a AquaChile Talent para revisar los antecedentes y asignar un evaluador. El CV no se adjunta: solo puede consultarse dentro de la aplicación.",
       ],
     } : correosPostulante[tipo](cargo);
     return plantilla({
       subject: subject.replace(/[\r\n]+/g, " "), nombre, parrafos,
-      firma: tipo === "nueva_postulacion" ? "Sistema de Evaluación Psicolaboral — AquaChile EA3" : "Equipo de Reclutamiento AquaChile EA3",
+      firma: tipo === "nueva_postulacion" ? "Sistema de Evaluación Psicolaboral — AquaChile Talent" : "Equipo de Reclutamiento AquaChile Talent",
       pie: "Este es un correo generado por una demostración académica y no constituye una comunicación oficial de AquaChile.",
     });
   }
@@ -67,7 +67,7 @@ export function construirCorreo({ tipo, nombre, cargo, ubicacion, postulante, es
   const parrafos = tituloEntrevista ? [
     `Cargo: ${cargo}`,
     `Horario ${tipo === "entrevista_cancelada" ? "cancelado" : "confirmado"}: ${fechaEntrevista} (America/Santiago), ${duracion} minutos.`,
-    "Consulta la agenda en AquaChile EA3 con tu sesión de evaluador.",
+    "Consulta la agenda en AquaChile Talent con tu sesión de evaluador.",
   ] : postulacion ? [
     `Hemos recibido correctamente tu postulación para el cargo ${cargo}, ubicado en ${ubicacion}.`,
     "Tu currículum y antecedentes quedaron registrados en el sistema.",
@@ -76,10 +76,10 @@ export function construirCorreo({ tipo, nombre, cargo, ubicacion, postulante, es
   ] : [
     "Se te ha asignado una nueva solicitud de evaluación psicolaboral.",
     `Postulante: ${postulante}\nCargo: ${cargo}\nEstado: ${estadoSolicitud}`,
-    "Ingresa al sistema AquaChile EA3 para revisar los antecedentes disponibles y gestionar la evaluación.",
+    "Ingresa al sistema AquaChile Talent para revisar los antecedentes disponibles y gestionar la evaluación.",
     "Por seguridad, los documentos e informes solo pueden consultarse dentro de la aplicación mediante inicio de sesión.",
   ];
-  const firma = postulacion ? "Sistema de Reclutamiento AquaChile EA3" : "Sistema de Evaluación Psicolaboral — AquaChile EA3";
+  const firma = postulacion ? "Sistema de Reclutamiento AquaChile Talent" : "Sistema de Evaluación Psicolaboral — AquaChile Talent";
   const pie = postulacion
     ? "Este es un correo generado por una demostración académica y no constituye una comunicación oficial de AquaChile."
     : "Notificación automática de un proyecto académico.";
@@ -91,7 +91,7 @@ function plantilla({ subject, nombre, parrafos, firma, pie }) {
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
     <body style="margin:0;background:#eef2f5;color:#172b3a;font:16px/1.55 Arial,sans-serif">
     <main style="max-width:600px;margin:0 auto;background:#fff;overflow-wrap:anywhere">
-    <header style="padding:20px;background:#12384f;color:#fff"><strong>AquaChile EA3</strong></header>
+    <header style="padding:20px;background:#12384f;color:#fff"><strong>AquaChile Talent</strong></header>
     <div style="padding:20px"><h1 style="font-size:22px">${escapar(subject)}</h1>
     ${cuerpo.map((p) => `<p>${escapar(p).replace(/\n/g, "<br>")}</p>`).join("")}
     <p style="font-size:14px;color:#465966">${escapar(pie)}</p></div></main></body></html>`;
