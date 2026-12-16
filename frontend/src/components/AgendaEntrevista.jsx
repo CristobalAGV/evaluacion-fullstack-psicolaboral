@@ -156,7 +156,9 @@ export default function AgendaEntrevista({ id, cargo, usuario, agenda, puedeGest
           : "Se guardará el horario y se creará o actualizará el evento en Google Calendar con enlace de Meet; Google enviará la invitación a los invitados autorizados.")
         : (confirmar === "cancelar"
           ? "Se quitará la fecha y se conservará el evento cancelado."
-          : "Se guardará el horario y se registrará o actualizará el evento simulado.")} Se registrará una notificación simulada para el evaluador cuando corresponda.</p>
+          : "Se guardará el horario y se registrará o actualizará el evento simulado.")}{google
+        ? " Se enviará un correo al evaluador cuando corresponda."
+        : " Se registrará una notificación simulada para el evaluador cuando corresponda."}</p>
       <div className="d-flex flex-wrap gap-2">
         <button type="button" className={`btn btn-${confirmar === "cancelar" ? "danger" : "primary"} btn-sm`} disabled={ocupado}
           onClick={() => ejecutar(() => confirmar === "cancelar"

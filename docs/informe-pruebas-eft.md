@@ -3,7 +3,7 @@
 **Proyecto:** Sistema de evaluación psicolaboral AquaChile (MVP académico, DSY1104)  
 **Versión:** 1.0 · 14 de diciembre de 2026  
 **Autor:** Cristóbal (desarrollo individual)  
-**Ejecución medida:** 14-12-2026, Windows 11, Node 24, rama `main`
+**Ejecución medida:** 14-12-2026 (backend repetido el 15-12-2026, tras la corrección de la agenda), Windows 11, Node 24, rama `main`
 
 Este informe reemplaza las cifras de EA3. El informe anterior (`docs/cobertura-testing.md`) se
 conserva como referencia histórica de EP2 y EA3.
@@ -14,7 +14,7 @@ conserva como referencia histórica de EP2 y EA3.
 
 | Capa | Herramientas | Pruebas | Líneas | Ramas | Funciones | Sentencias |
 |---|---|---|---|---|---|---|
-| Backend | node:test, Express real, MongoDB en memoria (replica set), proveedores simulados | **290/290** en 21 archivos | **95,17 %** | 86,86 % | 95,50 % | — |
+| Backend | node:test, Express real, MongoDB en memoria (replica set), proveedores simulados | **291/291** en 21 archivos | **95,17 %** | 86,79 % | 95,34 % | — |
 | Frontend | Vitest 5, React Testing Library, user-event, jsdom | **528/528** en 36 archivos | **98,11 %** (1617/1648) | 91,47 % | 97,53 % | 96,79 % |
 
 - Las dos capas superan el **85 % de líneas exigido por separado**. Los comandos de cobertura
@@ -85,7 +85,7 @@ a un servicio externo por accidente. Las integraciones reales se verifican apart
 | **Creación de carpetas** | `ea3.test.js`: "flujo integrado de dos ofertas reutiliza candidato y mantiene separados los CV privados", "un fallo al persistir el CV revierte el alta y permite reintentar", "reemplaza únicamente el CV de la solicitud y valida PDF, permisos y archivos previos", "transcripción de la entrevista: exige autorización, valida formato, restringe acceso y queda en la bitácora". Frontend: `postular.spec.jsx`, `transcripcion.spec.jsx`, `archivo-descargable.spec.jsx`. |
 | **Control de acceso** | `ea3.test.js`: "login emite JWT verificable y las rutas exigen rol y sesión", "jefatura consulta el avance de todas las solicitudes, pero no modifica ni abre documentos privados", "dominio corporativo: solo @aquachile.cl o cuentas de prueba autorizadas acceden y se registran", "administración de cuentas…", "Entra ID simulado: flujo OIDC con PKCE…", "CORS habilita solo orígenes configurados…". `ep2.test.js` (registro solo para admin). Frontend: `autenticacion.spec.jsx`, `api-interceptores.spec.jsx`, `entra.spec.jsx`, `layouts.spec.jsx`, `usuarios.spec.jsx`. |
 | **Envíos mediante Resend** | `ea3.test.js`: "Resend real: confirmación, aviso al analista, asignación, avance, rechazo y entrevista con registro de resultados", "simulación registra postulación y cambios de responsable sin duplicados…", "fallo del registro no revierte la postulación y fallo de proveedor simulado se sanitiza". `prueba-correo-resend.test.js`: errores 401, 403, 429 y 500 de Resend, timeout, idempotencia y destinatario autorizado. |
-| **Agendamiento Calendar/Meet** | `agenda-google.test.js`: "programa, reprograma, consulta y cancela un evento real con Meet e invitaciones", "solo invita correos autorizados e informa a quién omitió", "si Google falla, la programación se conserva con error y se puede reintentar sin duplicar". `google-calendar.test.js` (horario de verano e invierno en Santiago), `oauth-calendario.test.js`, `prueba-google-calendar.test.js`. Frontend: `agenda-google.spec.jsx`. |
+| **Agendamiento Calendar/Meet** | `agenda-google.test.js`: "programa, reprograma, consulta y cancela un evento real con Meet e invitaciones", "solo invita correos autorizados e informa a quién omitió", "si Google falla, la programación se conserva con error y se puede reintentar sin duplicar", "cambiar de evaluador con la entrevista agendada traspasa el evento y avisa al nuevo evaluador". `google-calendar.test.js` (horario de verano e invierno en Santiago), `oauth-calendario.test.js`, `prueba-google-calendar.test.js`. Frontend: `agenda-google.spec.jsx`. |
 | **Cambios de estado** | `solicitud-campos.test.js` (30 pruebas: transiciones Pendiente → En proceso → Finalizada, resultado final, permisos), `ea3.test.js`: "bitácora: registra postulación, asignación, estado, agenda, archivos, evaluaciones y resultado con autor y fecha", "cierre de oferta con motivo y fecha…". Frontend: `panel.spec.jsx` (Kanban), `solicitud-detalle.spec.jsx`, `bitacora.spec.jsx`, `cierre-oferta.spec.jsx`. |
 | **Pruebas de componentes e interfaz React** | Los 36 archivos de `frontend/src/pruebas` (detalle en la sección 5). |
 
@@ -95,7 +95,7 @@ Resend o Google. Se comprueba qué se envía y cómo se registra la respuesta, s
 
 ## 5. Detalle por archivo
 
-### Backend (290 pruebas)
+### Backend (291 pruebas)
 
 | Archivo | Pruebas | Qué cubre |
 |---|---:|---|
@@ -109,7 +109,7 @@ Resend o Google. Se comprueba qué se envía y cómo se registra la respuesta, s
 | `transporte-loopback.test.js` | 14 | Transporte HTTP contra un servidor local: cuerpo, límites y compresión |
 | `preseleccion.test.js` | 7 | Preselección determinística: excluyentes, deseables, datos faltantes |
 | `transporte-gemini-controlado.test.js` | 7 | Transporte de Gemini con respuestas controladas |
-| `agenda-google.test.js` | 5 | Agenda con Google Calendar y Meet: crear, reprogramar, cancelar, invitados, fallos |
+| `agenda-google.test.js` | 6 | Agenda con Google Calendar y Meet: crear, reprogramar, cancelar, invitados, fallos, cambio de evaluador |
 | `prueba-correo-resend.test.js` | 5 | Script de envío de prueba de Resend y sus errores |
 | `prueba-google-calendar.test.js` | 5 | Script de evento de prueba de Calendar y sus errores |
 | `transporte-groq-controlado.test.js` | 5 | Transporte de Groq con respuestas controladas |
@@ -211,7 +211,7 @@ su enlace de Meet, y el panel "Notificaciones por correo" del detalle de la soli
 
 | Aspecto | EA3 (30-11-2026) | EFT (14-12-2026) |
 |---|---|---|
-| Pruebas backend | 229 | 290 |
+| Pruebas backend | 229 | 291 |
 | Pruebas frontend | 444 | 528 |
 | Líneas backend | 94,46 % | 95,17 % |
 | Líneas frontend | 96,63 % | 98,11 % |
@@ -225,6 +225,11 @@ su enlace de Meet, y el panel "Notificaciones por correo" del detalle de la soli
   (`EncabezadoPagina`, `EstadoCarga`, `EstadoVacio`, `TituloSeccion`), que figuraban con 0 % de
   cobertura. También se corrigió una prueba del dashboard que usaba `vi.waitFor` en vez del
   `waitFor` de Testing Library, lo que dejaba un aviso `act(...)` en la consola.
+- **Error encontrado en el ensayo del video (15-12-2026):** al cambiar de evaluador con una
+  entrevista ya agendada, el evento de Google Calendar seguía invitando al evaluador anterior y
+  la agenda mostraba "Programada" y "Sin registro". Ahora el evento pasa al nuevo evaluador
+  (mismo evento, nueva invitación), este recibe el correo de la entrevista y queda en la
+  bitácora. La prueba nueva de `agenda-google.test.js` falla sin la corrección.
 
 ## 8. Límites de las pruebas
 

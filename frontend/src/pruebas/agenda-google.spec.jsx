@@ -71,6 +71,8 @@ describe("AgendaEntrevista con Google Calendar", () => {
     await usuario.click(screen.getByRole("button", { name: "Cancelar programación" }));
     expect(screen.getByText("Google Calendar · Evento real con Google Meet e invitaciones")).toBeTruthy();
     expect(screen.getByText(/se eliminará el evento de Google Calendar; Google avisará a los invitados/)).toBeTruthy();
+    expect(screen.getByText(/Se enviará un correo al evaluador cuando corresponda/)).toBeTruthy();
+    expect(screen.queryByText(/notificación simulada/)).toBeNull();
   });
 
   it("en simulación mantiene los textos de simulación", async () => {
@@ -79,5 +81,6 @@ describe("AgendaEntrevista con Google Calendar", () => {
     expect(screen.getByText("Evento simulado")).toBeTruthy();
     await usuario.click(screen.getByRole("button", { name: "Cancelar programación" }));
     expect(screen.getByText("Google Calendar · Simulación")).toBeTruthy();
+    expect(screen.getByText(/Se registrará una notificación simulada para el evaluador/)).toBeTruthy();
   });
 });

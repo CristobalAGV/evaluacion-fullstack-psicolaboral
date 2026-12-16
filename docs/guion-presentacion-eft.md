@@ -124,7 +124,7 @@ devuelve 401 → login con **Ingresar con Microsoft Entra ID** (indicar que es s
 **Pantalla:** terminal con el resultado final de `npm run test:cobertura` en backend y frontend
 (grabado antes; las suites tardan varios minutos) → `docs/plan-mantenimiento.md`.
 
-> "El backend tiene 290 pruebas y el frontend 528, todas en verde, con 95 % y 98 % de cobertura
+> "El backend tiene 291 pruebas y el frontend 528, todas en verde, con 95 % y 98 % de cobertura
 > de líneas; la pauta pide 85 % por capa. Las pruebas usan una base de datos en memoria y
 > proveedores simulados, así que no envían correos reales. El plan de mantenimiento define
 > auditorías de seguridad semanales, plazos para aplicar parches según la severidad, respaldos con

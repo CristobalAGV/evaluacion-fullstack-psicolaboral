@@ -198,6 +198,32 @@ function cambiarCalendario(accion) {
   };
 }
 
+// Al cambiar de evaluador con una entrevista vigente, el evento pasa al nuevo evaluador: se crea
+// una nueva versión (Google actualiza la invitación) y se le avisa por correo. Sin entrevista
+// vigente, o si el evento ya es del evaluador actual, no hace nada.
+export async function reasignarAgenda(solicitudId, usuario) {
+  let despachos = [];
+  const cambio = await mongoose.connection.transaction(async (session) => {
+    despachos = [];
+    const solicitud = await Solicitud.findById(solicitudId).select("+eventoCalendario").session(session);
+    const evento = solicitud?.eventoCalendario;
+    if (!solicitud?.fechaEvaluacion || !evento || evento.estado === "cancelado" || solicitud.estado === "Finalizada") return false;
+    if (String(evento.evaluadorId) === String(responsableId(solicitud))) return false;
+    guardarEvento(solicitud, usuario);
+    const despacho = await registrarConfirmacion(solicitud, "programada", usuario, session, solicitud.fechaEvaluacion);
+    if (despacho) despachos.push(despacho);
+    await registrarBitacora({
+      solicitud: solicitud._id, usuario, accion: "agenda", session,
+      detalle: `Entrevista del ${fechaBitacora(solicitud.fechaEvaluacion)} traspasada al nuevo evaluador.`,
+    });
+    await solicitud.save({ session });
+    return true;
+  });
+  if (!cambio) return;
+  await Promise.all(despachos.map((despachar) => despachar()));
+  if (modoCalendario() === "google") await sincronizarAgenda(solicitudId);
+}
+
 export const programarEntrevista = cambiarCalendario("programar");
 export const simularCalendario = cambiarCalendario("simular");
 export const cancelarEntrevista = cambiarCalendario("cancelar");

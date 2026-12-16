@@ -13,7 +13,8 @@ import { listarBitacora, registrarBitacora } from "../services/bitacora.js";
 import {
   notificarAsignacion, notificarEstadoPostulante, resumenNotificaciones, tipoCorreoEstado,
 } from "../services/notificacionesEmail.js";
-import { resumenCalendario } from "./calendarioController.js";
+import { reasignarAgenda, resumenCalendario } from "./calendarioController.js";
+import { registro } from "../utils/registro.js";
 import { esEvaluadorResponsable, puedeConsultarSolicitud } from "../middleware/auth.js";
 import { reemplazarAdjuntoSolicitud } from "../services/postulacionOferta.js";
 import { RESULTADOS, interpretarFechaEvaluacion } from "../utils/datosSolicitud.js";
@@ -62,6 +63,16 @@ async function validarProfesionalResponsable(profesionalResponsable) {
 
 function validarCvOpcional(archivo) {
   return archivo ? validarArchivo(archivo, EXTENSIONES_CV, "PDF, DOC o DOCX") : null;
+}
+
+// Lleva la entrevista agendada al nuevo evaluador. Si falla, la reasignación ya quedó guardada:
+// se registra el error y la agenda se puede corregir reprogramando.
+async function moverAgendaAlNuevoEvaluador(solicitudId, usuario) {
+  try {
+    await reasignarAgenda(solicitudId, usuario);
+  } catch (error) {
+    registro.warn("No se pudo traspasar la entrevista al nuevo evaluador:", error?.message);
+  }
 }
 
 async function registrarAsignacion(usuario, solicitudId, anteriorId, evaluador) {
@@ -350,6 +361,7 @@ export async function actualizarSolicitud(req, res) {
         ...cambios, profesionalResponsable: evaluador,
         datosCandidato: [candidato.nombre, candidato.correo, candidato.telefono].join("|"),
       });
+      await moverAgendaAlNuevoEvaluador(solicitud._id, req.usuario);
       return obtenerSolicitud(req, res);
     }
 
@@ -404,6 +416,7 @@ export async function actualizarSolicitud(req, res) {
       if (reasignada) {
         await registrarAsignacion(req.usuario, solicitud._id, antes.profesionalResponsable, evaluador);
         await notificarAsignacion(reasignada, candidato, evaluador);
+        await moverAgendaAlNuevoEvaluador(solicitud._id, req.usuario);
       }
       return obtenerSolicitud(req, res);
     }

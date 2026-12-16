@@ -7,6 +7,8 @@ import Candidato from "../src/models/Candidato.js";
 import Familia from "../src/models/FamiliaDeCargo.js";
 import Solicitud from "../src/models/Solicitud.js";
 import Usuario from "../src/models/Usuario.js";
+import Bitacora from "../src/models/Bitacora.js";
+import NotificacionEmail from "../src/models/NotificacionEmail.js";
 import { configuracionCalendario, modoCalendario } from "../src/services/agendaGoogle.js";
 
 // Agenda real con Google Calendar y Meet (GOOGLE_CALENDAR_MODE=google). Google se reemplaza por un
@@ -230,4 +232,45 @@ test("modo google sin credenciales completas deja el evento en error sin llamar 
   assert.equal(programada.evento.estado, "error");
   assert.equal(programada.evento.ultimoError, "CONFIGURACION_INCOMPLETA");
   assert.equal(google.llamadas.length, 0);
+}, mongoDisponible);
+
+test("cambiar de evaluador con la entrevista agendada traspasa el evento y avisa al nuevo evaluador", async () => {
+  const correoNuevo = "evaluadora.nueva@example.invalid";
+  activarGoogle({ CALENDAR_INVITADOS_PERMITIDOS: `${correoCandidato}, ${correoEvaluador}, ${correoNuevo}` });
+  const google = simularGoogle();
+  const nueva = await Usuario.create({ nombre: "Evaluadora Nueva", correo: correoNuevo, password: "password-ficticia", rol: "evaluador" });
+  const solicitud = await crearSolicitud();
+  const ruta = `/solicitudes/${solicitud.id}`;
+  const programada = await programar(solicitud.id, "2031-07-01T10:00");
+  const evento = programada.evento.externalEventId;
+
+  // "Editar solicitud" cambia el evaluador sin tocar la fecha.
+  await pedir(ruta, { metodo: "PUT", datos: {
+    candidatoNombre: candidato.nombre, candidatoCorreo: candidato.correo, candidatoTelefono: candidato.telefono,
+    familiaDeCargo: familia.id, cargo: "Jefe/a de Turno", profesionalResponsable: nueva.id,
+  } });
+
+  const agenda = (await pedir(ruta)).calendarioEntrevista;
+  assert.equal(agenda.estadoEntrevista, "programada");
+  assert.deepEqual(agenda.notificacion, { tipo: "entrevista_programada", estado: "simulada" });
+  assert.equal(agenda.evento.versionProgramacion, 2);
+  assert.equal(agenda.evento.estado, "sincronizado");
+  assert.equal(agenda.evento.externalEventId, evento, "se actualiza el mismo evento");
+  assert.equal(agenda.fechaEvaluacion, programada.fechaEvaluacion);
+  assert.deepEqual(agenda.evento.invitados, [{ rol: "candidato", email: correoCandidato }, { rol: "evaluador", email: correoNuevo }]);
+  const actualizacion = google.deCalendar().at(-1);
+  assert.equal(actualizacion.metodo, "PATCH");
+  assert.deepEqual(actualizacion.cuerpo.attendees.map(({ email }) => email), [correoCandidato, correoNuevo]);
+
+  const avisos = await NotificacionEmail.find({ solicitud: solicitud.id, tipo: "entrevista_programada" }).sort({ _id: 1 }).lean();
+  assert.deepEqual(avisos.map(({ destinatario }) => destinatario), [correoEvaluador, correoNuevo]);
+  assert.ok(await Bitacora.exists({ solicitud: solicitud.id, accion: "agenda", detalle: /traspasada al nuevo evaluador/ }));
+
+  // Guardar de nuevo sin cambiar el evaluador no crea otra versión ni otro aviso.
+  await pedir(ruta, { metodo: "PUT", datos: {
+    candidatoNombre: candidato.nombre, candidatoCorreo: candidato.correo, candidatoTelefono: candidato.telefono,
+    familiaDeCargo: familia.id, cargo: "Jefe/a de Turno", profesionalResponsable: nueva.id, observaciones: "Sin cambios de agenda",
+  } });
+  assert.equal((await pedir(ruta)).calendarioEntrevista.evento.versionProgramacion, 2);
+  assert.equal(await NotificacionEmail.countDocuments({ solicitud: solicitud.id, tipo: "entrevista_programada" }), 2);
 }, mongoDisponible);

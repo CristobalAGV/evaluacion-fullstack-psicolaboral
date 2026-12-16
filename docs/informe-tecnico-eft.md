@@ -30,7 +30,7 @@ solo consulta. Cada paso queda en una bitácora. Todos los datos son ficticios.
 | Integraciones | Resend (correo), Google Calendar con Meet (agenda), Groq o Gemini (IA) |
 | Acceso corporativo | Dominio `@aquachile.cl` y Microsoft Entra ID simulado (OIDC con PKCE) |
 | Infraestructura | Vercel (frontend), Render (backend), MongoDB Atlas (datos) |
-| Pruebas | node:test (290) y Vitest con Testing Library (528); 95 % y 98 % de líneas |
+| Pruebas | node:test (291) y Vitest con Testing Library (528); 95 % y 98 % de líneas |
 
 ## 2. Arquitectura
 
@@ -289,7 +289,7 @@ límite de intentos propio.
 
 | Capa | Herramientas | Resultado | Cobertura de líneas |
 |---|---|---|---|
-| Backend | node:test, Express real, MongoDB en memoria (replica set), proveedores simulados | 290/290 | 95,2 % |
+| Backend | node:test, Express real, MongoDB en memoria (replica set), proveedores simulados | 291/291 | 95,2 % |
 | Frontend | Vitest, React Testing Library, user-event, jsdom | 528/528 | 98,1 % |
 
 Comandos: `npm run test:cobertura` en `backend` y en `frontend` (falla si la cobertura baja del
